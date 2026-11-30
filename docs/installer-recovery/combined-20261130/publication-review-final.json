@@ -1,0 +1,60 @@
+{
+  "verdict": "PASS for the reviewed TEST installer/package publication scope",
+  "firmware_source": "8c92eaa1ea45924d7f121b9de7d7db2be8247b0f",
+  "site_source_commit": "29691c9fd53749de14b2731339be17cc9774fcc3",
+  "site_source_tree": "63bd92dac7163280da6375bf5aab7ec9db4025c0",
+  "pages_candidate_commit": "bdc70c74cf613c41e3f24f245001154bb6cef67f",
+  "pages_candidate_tree": "ce007ce53f7c7f6b548fa9b0c17c8d667142b473",
+  "pages_base": "041614b51726cabea0f2bb38841395e7067d324e",
+  "installer_sha256": "da3111c5f887f740fe4fe8bae4165de56c2e131987581cb53a4b5f18600eaa28",
+  "publication_paths": [
+    "A\tartifacts/nightly-dev/1b70304dc4e1abc8dc99a91dc0c5dfb9c10ba7a4e0050cc9b1631109ec8c57d3/DnBOX-0.0.31-SMK37-Pro.fwsc",
+    "A\tartifacts/nightly-dev/78618c1b42f97f42502b95a1a02399cc8ef96dc57c1ff12343e64b01cc59dc1b/DnBOX-0.0.31-SMK37-Elite.fwsc",
+    "M\tinstall/index.html",
+    "M\tpackage-version-assignments.json",
+    "M\tversions.json"
+  ],
+  "catalog_existing_rows_unchanged": 41,
+  "catalog_replaced_test_id": "nightly-2743ed2d-synthone-controls-dev",
+  "catalog_new_test_id": "nightly-8c92eaa1-consolidated-dev",
+  "default_stable_unchanged": "0.0.26",
+  "protocol": {
+    "request_hex": "f07d464c32f7",
+    "reply_payload_bytes": 33,
+    "payload": "gfx_xdata_ok byte, then 16 XDATA header bytes encoded low7/high1",
+    "font_header_flash_offset": "0xad000",
+    "info_semantics": "NUL-terminated X0X version; no INFO font flag is assumed",
+    "source_file_sha256": {
+      "firmware/src/app/editor.c": "2f70231644dffc4bb9350941d27b2d5d25acdfbcce804a34f737b2b52e559f63",
+      "firmware/src/gfx.c": "f1026e67e4601fc775d830fc368607b67c55b1e2c6208365cecd8b1ecff2420e",
+      "firmware/src/app/xdata.h": "0d76d746a6e138c328ac907d382460382bfd95e6c3acfb8c2b2449471bad8c52",
+      "firmware/hal/fm1_flash_map.h": "58aebc9a3c0bde9b9dd68f38fb186fd634612261bbaac9d140bab81205206637"
+    },
+    "models": {
+      "elite": {
+        "compiled_info_string": "X0X 0.0.31",
+        "package_xdata_header_hex": "585844317e1f00001905009419050094",
+        "native_gfx_xdata_ok": 1
+      },
+      "pro": {
+        "compiled_info_string": "X0X 0.0.31",
+        "package_xdata_header_hex": "585844317e1f00001905009419050094",
+        "native_gfx_xdata_ok": 1
+      }
+    }
+  },
+  "independent_installer_tests": {
+    "passed": 227,
+    "failed": 0,
+    "skipped": 0,
+    "receipt": "installer-focused-da3111c5.json"
+  },
+  "resolved_finding": "Known opaque raw-slot body read failure no longer enters unprotected local fallback; callback records occupancy before async read. Independent real-wire probe cancels snapshot with no OTA/sample writes.",
+  "coverage_limits": [
+    "No physical device boot or installation",
+    "Browser gate NOT_RUN",
+    "No full factory parity or product-gate claim",
+    "56 preexisting external archived package entries are metadata-identical; their remote bytes were not re-downloaded",
+    "Remote UI changes are source-only and excluded from five-path Pages deployment"
+  ]
+}

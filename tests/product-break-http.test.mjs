@@ -62,12 +62,12 @@ test('built five previews survive real static hosting at root and nested paths',
  const manifest=JSON.parse(await readFile(new URL('../web/product-site/SOURCE-MANIFEST.json',import.meta.url)));
  const aliases=contract.assets.flatMap(({id})=>[`private-audio/${id}`,`private-audio/${id}.wav`]);
  const assignments='package-version-assignments.json';
- const expected=[...manifest.files.map(row=>row.path),...aliases,assignments].sort();
+ const expected=[...new Set([...manifest.files.map(row=>row.path),...aliases,assignments])].sort();
  const entries=await readdir(output,{recursive:true,withFileTypes:true});
  const actual=entries.filter(entry=>entry.isFile()).map(entry=>
   relative(output,join(entry.parentPath,entry.name)).split(sep).join('/')).sort();
  assert.deepEqual(actual,expected);
- assert.deepEqual(await readFile(join(output,assignments)),await readFile(new URL('../'+assignments,import.meta.url)));
+ assert.deepEqual(await readFile(join(output,assignments)),await readFile(new URL('../web/product-site/'+assignments,import.meta.url)));
  assert.equal(buildProductSite({output,check:true}).files,expected.length);
 });
 

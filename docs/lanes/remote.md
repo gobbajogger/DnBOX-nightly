@@ -92,3 +92,35 @@ It keeps PR #206's device controls in their existing lane.
 
 No files deleted. Firmware-backed Remote acceptance and whole-lane completion
 remain open.
+
+
+## 2026-11-30 combined source reconciliation
+
+PR #206 is reconciled with the later #210 accessibility and editing repairs. The current More actions and Open draft buttons, focus restoration, endpoint note geometry, Motion keyboard control and Patterns/Song routes remain. DNR3 pages, firmware controls, connection and tempo handling come from #206. Retired Remote-emulator journeys remain as historical files; the active browser chain tests the dedicated emulator route. This is source integration; browser and physical-device acceptance are separate.
+
+## Typed Remote product draft · 2026-11-25
+The both-engine bridge is applied to product source with the ARP & Steps route beside (not replacing) Bass track notes. See [focused evidence and release blockers](../remote-verification/typed-product-admission/README.md). The website and full typed release are not promoted; native owner-generation and sandboxed Chromium gates remain.
+The client now negotiates the coherent synth owner token; a typed receiver without it is read-only in the new editor. Local typed host round-trips pass with the updated receiver; the touch browser and real target runtime gate are still open. Nothing is promoted or published.
+
+## Mobile MIDI admission checks · 2026-11-25
+- The product connection test now explicitly exercises a missing Web MIDI API and denial of its SysEx permission. Both must remain Disconnected with usable Draft controls and no outgoing edits; the denied case must actually request `{sysex: true}`.
+- Focused Node suite: 217 passed, eight skipped, zero failures. The new touch fixture compiles, but sandboxed Chromium did not start because the browser executable was missing. A mock touch pass would verify Remote gestures and navigation, not a real phone's USB or SysEx connection. No phone connection or new release is claimed.
+
+## Same-candidate Remote acceptance still open
+- In a connected Init-only fixture, open Bass Sound with a settled typed owner and verify that its controls replace Draft bank and preset selectors. Separately verify that a fallback Draft preset choice produces no PARAM_SET. Source bank names are not a list of installed banks.
+- Exercise actual pad ingress on the same firmware candidate the page is connected to, then capture the resulting VOICE and a separate POSITION witness. A note injected over external MIDI proves transport, not the pad input path. VOICE identifies a sounding row, not its source or step. Keep this separate from protocol-only and mobile mock tests.
+
+### Combined source check, 2026-11-30
+
+The reconciled Remote Node suite passes 217 tests, with eight firmware-runtime checks skipped because their optional native artifacts are absent. The Workspace unit suite passes 92 tests; all source-event regression programs pass, including correction, sound, draft round-trip and lifecycle checks. These checks are not browser or physical-device acceptance. Browser review remains required before publication.
+
+Three incoming expectations were stale relative to the newer integration source: named Open/Download draft file actions are allowed while a separate Draft connection mode is not; a download request is not a confirmed saved project; and Sequence routes drum parts through the shared sequenceView helper while manual Notes remains accessible. The fixtures now check those retained behaviors. The event-double Projects click now supplies the dataset that actual element targets have. No product file was deleted.
+
+### Publication disposition, 2026-11-30
+
+The combined Remote source is retained in integration. `npm run test:remote`
+passes220 tests with eight optional native-artifact checks skipped; Workspace
+unit and source-event regressions pass. Browser acceptance is NOT_RUN: the
+required standard headless-shell executable is absent, its CDN download returns
+HTTP403, and the cloud test devices are offline. No sandbox or gate was changed.
+The Remote live overlay is held; the installer/package publication is separate.

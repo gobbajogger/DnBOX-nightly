@@ -1,0 +1,118 @@
+TAP version 13
+# Subtest: canonical candidate is pinned and qualified rendering retains its complete bytes
+ok 1 - canonical candidate is pinned and qualified rendering retains its complete bytes
+  ---
+  duration_ms: 31.12051
+  type: 'test'
+  ...
+# Subtest: product generation and qualified staging retain every installer dependency byte
+ok 2 - product generation and qualified staging retain every installer dependency byte
+  ---
+  duration_ms: 312.341273
+  type: 'test'
+  ...
+# Subtest: full-file parity rejects loss of restoration, OPFS, error, recovery and restart protections
+ok 3 - full-file parity rejects loss of restoration, OPFS, error, recovery and restart protections
+  ---
+  duration_ms: 47.733836
+  type: 'test'
+  ...
+# Subtest: catalog projection preserves complete and recovery revisions, pins and the stable default
+ok 4 - catalog projection preserves complete and recovery revisions, pins and the stable default
+  ---
+  duration_ms: 0.794444
+  type: 'test'
+  ...
+# BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+# BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+# BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+# BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+# BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+# BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+# BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+# BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+# BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+# BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+# BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+# BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+# Subtest: current source-generated pages retain all nine published versions and pass read-only parity
+ok 5 - current source-generated pages retain all nine published versions and pass read-only parity
+  ---
+  duration_ms: 320.892843
+  type: 'test'
+  ...
+# Subtest: recovery confirmation moved outside its install step is refused
+ok 6 - recovery confirmation moved outside its install step is refused
+  ---
+  duration_ms: 68.217067
+  type: 'test'
+  ...
+# Subtest: stale generated docs cannot hide changed Breaks and Projects source
+ok 7 - stale generated docs cannot hide changed Breaks and Projects source
+  ---
+  duration_ms: 42.082342
+  type: 'test'
+  ...
+# Subtest: a changed canonical product installer invalidates the staged installer
+ok 8 - a changed canonical product installer invalidates the staged installer
+  ---
+  duration_ms: 57.275065
+  type: 'test'
+  ...
+# Subtest: qualification fingerprint retains the shared Samples and Projects module
+ok 9 - qualification fingerprint retains the shared Samples and Projects module
+  ---
+  duration_ms: 32.047905
+  type: 'test'
+  ...
+# Subtest: file-open styling does not enter the qualified hosted pages
+ok 10 - file-open styling does not enter the qualified hosted pages
+  ---
+  duration_ms: 79.525994
+  type: 'test'
+  ...
+# Subtest: self-consistent empty preview pages cannot replace a retained catalog
+ok 11 - self-consistent empty preview pages cannot replace a retained catalog
+  ---
+  duration_ms: 117.583512
+  type: 'test'
+  ...
+# Subtest: coherently altered package metadata still fails retained-catalog comparison
+ok 12 - coherently altered package metadata still fails retained-catalog comparison
+  ---
+  duration_ms: 212.193325
+  type: 'test'
+  ...
+# Subtest: renumbered assignments and stale history are reported by their exact paths
+ok 13 - renumbered assignments and stale history are reported by their exact paths
+  ---
+  duration_ms: 49.693285
+  type: 'test'
+  ...
+# Subtest: a missing staged page is a failing path instead of a partial pass
+ok 14 - a missing staged page is a failing path instead of a partial pass
+  ---
+  duration_ms: 43.919881
+  type: 'test'
+  ...
+# Subtest: missing runtime JavaScript and changed CSS invalidate a fully rendered candidate
+ok 15 - missing runtime JavaScript and changed CSS invalidate a fully rendered candidate
+  ---
+  duration_ms: 35.487317
+  type: 'test'
+  ...
+# Subtest: binary dependency parity compares the original font bytes
+ok 16 - binary dependency parity compares the original font bytes
+  ---
+  duration_ms: 47.579993
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1276.768459
