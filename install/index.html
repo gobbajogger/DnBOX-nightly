@@ -56,6 +56,7 @@
         </details>
         <p class="install-hint" id="installhint" aria-live="polite"></p><progress id="bar" max="100" value="0" aria-label="Firmware installation progress"></progress><p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
         <section id="install-check" aria-label="Install checks" hidden><h3>Install checks</h3><p id="receipt-result" role="status"></p><p id="receipt-next"></p><details><summary>Install receipt</summary><pre id="receipt-json" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><button type="button" id="report-install" disabled>Report this install</button><p class="small">Review on GitHub before submitting.</p></section>
+        <p id="nightly-recovery-notice" class="backup-confirmation" role="note" data-t="nightlyrecoverynotice">0.0.28 installs are paused. If the keyboard says UPDATE, do not start a different build. DnBOX Safe Mode is a separate startup failure, not a completed install.</p>
         <p id="backup-warning" class="backup-confirmation" role="alert" aria-live="assertive" hidden></p>
         <details class="diagnostics"><summary data-t="diagnostics">Activity log</summary><pre id="log"></pre></details>
       </section>
@@ -828,8 +829,13 @@ class Updater {
     await sleep(3000);
     const split = await packageSplitBank(image);
     const ota = await this.waitFor(id => IS_OTA(id) && (!split || id.model === "ota-" + model), 30000);
+    if (!ota && split) throw fail("splitrecovery", "Split-bank update loader was not detected", "No update loader was detected.");
     if (!ota) throw fail("noloader", "the update loader did not appear. Replug the USB cable and press Install again: the device stays in update mode until it is finished.");
     const s2 = await this.write(ota, image, step);
+    if (!s2.finished && split) {
+      const detail = `The update ${s2.lost ? "lost its USB connection" : "stopped responding"} after ${s2.served} requests. The count is not a flash-write confirmation.`;
+      throw fail("splitrecovery", detail, detail);
+    }
     if (!s2.finished) throw fail(s2.lost ? "lost" : "stopped", `the loader ${s2.lost ? "was disconnected" : "stopped"} after ${s2.served} requests. Replug and press Install again to resume.`);
     return this.finishApplication(product, step, checkApplication);
   }
@@ -887,7 +893,7 @@ class Updater {
   // never gets an FM-1 image, and without the identity nothing is written
   async resume(image, onStep, product = "", admitted = null) {
     if (await packageSplitBank(image))
-      throw fail("fdata", "This split-bank build requires the verified initial install flow.");
+      throw fail("splitrecovery", "This split-bank build cannot resume from update mode.");
     this.admitted = admitted;
     const ota = await this.find(IS_OTA);
     if (!ota) return false;
@@ -1969,7 +1975,7 @@ const TEXT = {
     guide2: "大切なサンプルは先に個別に書き出してください。必要時に自動バックアップしますが、別のコピーも推奨します。",
     guide3: "完了するまで USB ケーブルを抜かないでください。",
     guidebackup: "サンプルのバックアップと復元", helpbadge: "ヘルプ", helpheading: "接続と復旧",
-    helptext: "見つからない場合は他の MIDI アプリを閉じてください。中断した更新は再開できます。",
+    helptext: "見つからない場合は他の MIDI アプリを閉じてください。中断した更新はブラウザから再開できない場合があります。",
     helpmanual: "マニュアルを開く", hintblocked: "検証済みの機種別パッケージが必要です。",
     hintverifying: "パッケージの読み込み・整合性確認を待ってください。",
     hintack: "開発版の注意事項を確認し、チェックを入れてください。",
@@ -1992,7 +1998,10 @@ const TEXT = {
     install: "ファームウェアを書き込む", other: "English", connect: "USB 接続",
     connhelp: "Chrome か Edge で開き、USB でつないでから接続を押してください。",
     connected: "接続済み", notconnected: "未接続", looking: "探しています…",
-    otahelp: "書き込みモードです。パッケージを選んでインストールを押すと続きから書けます。",
+    otahelp: "書き込みモードです。別のビルドを選んで再開しないでください。",
+    splitrecovery: "この画面から更新を再開できません。USB を挿し直して更新したり、別のビルドを選んだりせず、キーボードの画面を確認してください。 ",
+    installhold: "起動時の問題を調査中のため、Elite と Pro の 0.0.28 のインストールを停止しています。",
+    nightlyrecoverynotice: "0.0.28 のインストールを停止しています。キーボードに UPDATE が表示されている間は別のビルドを試さないでください。DNBOX SAFE MODE / FACTORY DATA: REINSTALL は起動時のデータ確認エラーです。",
     flashother: "別の機種名で書き込む",
     modelwhy: "同じファームウェアを別の機種名で書き込みます。キーボード本来の機種（古い Elite は Pro と出ることがあります）を選ぶと、あとで M-VAVE の純正に戻せます。Starrykey 37 Play は SMK-37 Pro を使います。",
     manual: "マニュアル（英語）", whatsnew: "更新内容", download: "このパッケージをダウンロード",
@@ -2078,7 +2087,7 @@ const TEXT = {
     guide2: "Export important samples first. Automatic slot backup runs when needed, but keep a separate copy.",
     guide3: "Keep USB connected until the installation finishes.",
     guidebackup: "Backup and restore samples", helpbadge: "Need help?", helpheading: "Connection or recovery",
-    helptext: "Close other MIDI apps if the keyboard is not detected. Interrupted updates can be resumed.",
+    helptext: "Close other MIDI apps if the keyboard is not detected. Some interrupted updates cannot be resumed from the browser.",
     helpmanual: "Open the manual", hintblocked: "Choose a verified package for the selected keyboard model.",
     hintverifying: "Waiting for the firmware download and integrity check.",
     hintack: "Confirm the model and consent above to continue.",
@@ -2101,7 +2110,10 @@ const TEXT = {
     install: "Install firmware", other: "日本語", connect: "Connect USB",
     connhelp: "USB · Chrome or Edge",
     connected: "Connected", notconnected: "Not connected", looking: "Looking for the device…",
-    otahelp: "Update mode. Choose a package and press Install to finish (or resume) the write.",
+    otahelp: "Update mode. The keyboard has not returned to its normal firmware. Do not select a different build to force a resume.",
+    splitrecovery: "This update cannot resume here. Do not replug and retry or select a different build. Check the keyboard screen. ",
+    installhold: "0.0.28 installation is paused on Elite and Pro while a startup failure is investigated.",
+    nightlyrecoverynotice: "0.0.28 installs are paused. If the keyboard says UPDATE, do not try another build from that screen. If it says DnBOX SAFE MODE / FACTORY DATA: REINSTALL, the app started but its startup data check failed.",
     flashother: "Flash another keyboard version",
     modelwhy: "The same firmware under another model name. Pick your keyboard's own model (an Elite running an older build may report SMK-37 Pro), so M-VAVE's updater accepts its factory firmware again. Starrykey 37 Play: use SMK-37 Pro.",
     manual: "The manual", whatsnew: "What's new", download: "Download firmware",
@@ -2751,6 +2763,13 @@ function isCatalogChecked(v,p) {
       u.href === p.pkg && u.pathname.includes(p.sha256);
   } catch { return false; }
 }
+function nightlyInstallHold(v,p) {
+  if (!v || !p) return false;
+  return v.version === "nightly-d42b9337-906-presets-dev" || [
+    "ba43e0646e760a4381bfa3883845bba51a6e9451297a06cdc362634583450cb2",
+    "8e1527fa9bc680fc0484c1d61d6d4071e38b4b198baf184b0f6a39b392909a20"
+  ].includes(p.sha256);
+}
 function hasVerifiedNightlySelection(v,p) {
   try {
     return isCatalogChecked(v,p) && !!image && selectedProduct === p.product &&
@@ -2762,15 +2781,17 @@ function hasVerifiedNightlySelection(v,p) {
 
 function hasCurrentVerifiedSelection() {
   const { version, pkg } = currentSelection();
-  return hasVerifiedNightlySelection(version, pkg);
+  return !nightlyInstallHold(version, pkg) && hasVerifiedNightlySelection(version, pkg);
 }
 function updateInstallGate() {
   const { version: v, pkg: p } = currentSelection();
   const checked = isCatalogChecked(v,p);
   const needsAck = checked && !$("devagree").checked;
-  $("go").disabled = writing || !hasVerifiedNightlySelection(v,p) || needsAck;
+  const held = nightlyInstallHold(v,p);
+  $("go").disabled = writing || held || !hasVerifiedNightlySelection(v,p) || needsAck;
   // This is explanatory UI only; the existing hash, package and write guards remain authoritative.
   $("installhint").textContent = t(writing ? "hintbusy"
+    : held ? "installhold"
     : !checked ? "hintblocked"
     : !image ? "hintverifying"
     : needsAck ? "hintack"
@@ -3352,7 +3373,7 @@ async function run(img, product, opts = {}) {
     if (opts.admitted && !opts.admitted()) { ota?.link.close(); throw new Error(t("unapproved")); }
     if (ota && opts.factoryData) {
       ota.link.close();
-      throw new Error("An atomic sample snapshot cannot start in update mode. No browser update was started; use the matching recovery instructions and retain your backup.");
+      throw fail("splitrecovery", "This factory-data build cannot start from update mode.");
     }
     if (ota) {
       // Interrupted upgrade/downgrade/stock write: finish with this package (same keyboard family).
@@ -3413,11 +3434,15 @@ const installBlocked = (why) => { $("status").textContent = why; $("installhint"
 $("go").parentElement.addEventListener("click", (e) => {
   if (e.target !== $("go") && !(e.target.contains && e.target.contains($("go")))) return;
   if (!$("go").disabled || writing) return;
+  const { version, pkg } = currentSelection();
+  if (nightlyInstallHold(version, pkg)) { installBlocked(t("installhold")); return; }
   installBlocked(!$("devagree").checked ? "Install is locked: tick the firmware consent box above, then press Install."
     : "Install is locked: the selected package is not downloaded and verified yet. Choose the model/version again and wait for 'Ready to install'.");
 });
 $("go").addEventListener("click", async () => {
   if (writing) { installBlocked("An install is already running."); return; }
+  const selection = currentSelection();
+  if (nightlyInstallHold(selection.version, selection.pkg)) { installBlocked(t("installhold")); return; }
   if (!$("devagree").checked) { installBlocked("Tick the firmware consent box above, then press Install."); return; }
   if ($("go").disabled || !hasCurrentVerifiedSelection()) { installBlocked("The selected package is not verified yet. Choose the model/version again and wait for 'Ready to install'."); return; }
   $("status").textContent = "Starting install…";
