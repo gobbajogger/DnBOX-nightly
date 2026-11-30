@@ -48,13 +48,12 @@
         <label id="devagreewrap" hidden><input type="checkbox" id="devagree"><span id="consent-copy" data-t="devagree"></span></label>
         <button id="go" disabled data-t="install">Install firmware</button>
         <div id="inconfirm" role="alertdialog" aria-live="assertive" hidden><div id="inconfirmtext"></div><button id="inconfirmok" type="button">OK — write firmware</button><button id="inconfirmno" type="button">Cancel</button></div>
-        <section id="strict-backup-panel" class="backup-confirmation" aria-label="Retain sample backup" hidden>
-          <p>Save the sample backup before updating. If you can’t keep it, cancel the install.</p>
-          <p><a id="strict-backup-download">Download recovery backup</a></p>
-          <label>Select the saved backup to verify <input type="file" id="strict-backup-file" accept=".x0xslots"></label>
+        <details class="backup-confirmation">
+          <summary>Sample backups</summary>
+          <p>When an install requires a sample backup, it saves and verifies it in this browser before writing firmware. Download a copy before clearing site data.</p>
+          <button type="button" id="strict-backup-download">Download latest sample backup</button>
           <p id="strict-backup-status" role="status" aria-live="polite"></p>
-          <button type="button" id="strict-backup-cancel">Cancel install</button>
-        </section>
+        </details>
         <p class="install-hint" id="installhint" aria-live="polite"></p><progress id="bar" max="100" value="0" aria-label="Firmware installation progress"></progress><p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
         <section id="install-check" aria-label="Install checks" hidden><h3>Install checks</h3><p id="receipt-result" role="status"></p><p id="receipt-next"></p><details><summary>Install receipt</summary><pre id="receipt-json" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><button type="button" id="report-install" disabled>Report this install</button><p class="small">Review on GitHub before submitting.</p></section>
         <p id="backup-warning" class="backup-confirmation" role="alert" aria-live="assertive" hidden></p>
@@ -1898,7 +1897,7 @@ async function installKeepingSlots(up, image, product, board, hooks) {
           } catch (e) { throw fail("slotbackup", e.message); }
           let retained;
           try { retained = await (strict ? h.saveStrict : h.save)(file, st.name); }
-          catch (e) { throw fail("slotbackup", "The recovery backup could not be downloaded (" + e.message + ")."); }
+          catch (e) { throw fail("slotbackup", "The recovery backup could not be saved (" + e.message + ")."); }
           if (retained !== true)
             throw fail("slotbackupconfirm", "The browser could not confirm saving the recovery backup.", st.name);
           // SMP_INFO can change while the backup is read. Use the exact verified
@@ -3108,7 +3107,7 @@ function confirmWrite(product, strict = false) {
   confirmPending = true;
   const from = lastId ? lastId.text : "(not connected yet — Connect first if you can)";
   const box = $("inconfirm");
-  $("inconfirmtext").textContent = t("confirm") + from + t("confirmto") + product + (strict ? "\n\nThe test build is not hardware qualified. The browser will require an atomic sample snapshot and verify any required recovery backup before starting. Keep USB connected." : t("confirmrisk"));
+  $("inconfirmtext").textContent = t("confirm") + from + t("confirmto") + product + (strict ? "\n\nThe test build is not hardware qualified. The browser will automatically save and verify the sample backup before writing firmware. Keep USB connected." : t("confirmrisk"));
   box.hidden = false; box.scrollIntoView && box.scrollIntoView({ block: "center" });
   return new Promise((resolve) => {
     const done = (v) => { confirmPending = false; box.hidden = true; $("inconfirmok").onclick = $("inconfirmno").onclick = null; resolve(v); };
@@ -3241,42 +3240,72 @@ async function saveSlotBackup(file, name) {
   return true; // Requested only; the browser cannot prove the file was retained.
 }
 
-// The download click alone is not retention. Require the specific saved
-// file back, byte-for-byte, before consuming the pending atomic snapshot.
+// Preserve the atomic prewrite gate: acknowledge only after the browser
+// commits the backup and a fresh read matches the complete archive.
 async function saveVerifiedSlotBackup(file, name) {
-  const panel=$("strict-backup-panel"), download=$("strict-backup-download");
-  const fileInput=$("strict-backup-file"), reject=$("strict-backup-cancel");
-  const status=$("strict-backup-status"), url=URL.createObjectURL(new Blob([file], {type:"application/octet-stream"}));
-  download.href=url;download.download=name;fileInput.value="";panel.hidden=false;
-  status.textContent="Download the backup, then select that saved file here.";
-  panel.scrollIntoView({block:"center"});
-  return new Promise(resolve=>{
-    let closed=false;
-    const finish=retained=>{
-      if (closed) return;closed=true;
-      clearTimeout(timer);window.removeEventListener("pagehide",cancel);
-      fileInput.onchange=reject.onclick=null;fileInput.value="";
-      download.removeAttribute("href");panel.hidden=true;
-      URL.revokeObjectURL(url);resolve(retained);
-    };
-    const cancel=()=>finish(false);
-    const timer=setTimeout(cancel,45000);
-    reject.onclick=cancel;
-    window.addEventListener("pagehide",cancel,{once:true});
-    fileInput.onchange=async()=>{
-      const saved=fileInput.files?.[0];
-      if(!saved || saved.size!==file.length){status.textContent="Choose the full backup file you just downloaded.";return;}
-      try{
-        const bytes=new Uint8Array(await saved.arrayBuffer());
-        if (closed) return;
-        if(bytes.length!==file.length || !bytes.every((b,i)=>b===file[i])){
-          status.textContent="That file is different from this install’s backup. Choose the saved backup.";return;
-        }
-        finish(true);
-      }catch{if(!closed)status.textContent="The saved backup could not be read. Try again or cancel.";}
-    };
-  });
+  const status = $("strict-backup-status");
+  status.textContent = "Saving and verifying sample backup…";
+  let folder, filename, output;
+  try {
+    readArchive(file);
+    folder = await sampleBackupFolder(true);
+    filename = `${Date.now()}-${crypto.randomUUID()}-${String(name).replace(/[^a-zA-Z0-9_.-]/g, "_")}`;
+    const handle = await folder.getFileHandle(filename, { create: true });
+    output = await handle.createWritable();
+    await output.write(file);
+    await output.close();
+    output = null;
+    const saved = await handle.getFile();
+    if (saved.size !== file.length) throw new Error("Saved backup size differs.");
+    const bytes = new Uint8Array(await saved.arrayBuffer());
+    if (bytes.length !== file.length || !bytes.every((b,i) => b === file[i]))
+      throw new Error("Saved backup differs.");
+    status.textContent = "Sample backup saved and verified in this browser.";
+    log(status.textContent);
+    return true;
+  } catch (error) {
+    if (output) try { await output.abort(); } catch (_) {}
+    if (folder && filename) try { await folder.removeEntry(filename); } catch (_) {}
+    status.textContent = "Could not save and verify the sample backup. Firmware was not written.";
+    throw new Error(status.textContent, {cause:error});
+  }
 }
+
+async function sampleBackupFolder(create = false) {
+  if (typeof navigator.storage?.getDirectory !== "function")
+    throw new Error("Browser backup storage is unavailable.");
+  const root = await navigator.storage.getDirectory();
+  return root.getDirectoryHandle("dnbox-sample-backups-v1", {create});
+}
+
+async function downloadLatestSampleBackup() {
+  const status = $("strict-backup-status");
+  try {
+    const folder = await sampleBackupFolder();
+    const backups = [];
+    for await (const [name,handle] of folder.entries()) {
+      if (handle.kind === "file" && /^\d{13}-[a-f0-9-]{36}-[a-zA-Z0-9_.-]+\.x0xslots$/.test(name))
+        backups.push({name,handle});
+    }
+    backups.sort((a,b) => b.name.localeCompare(a.name));
+    for (const {name,handle} of backups) {
+      let bytes;
+      try {
+        const saved = await handle.getFile();
+        if (saved.size < 20 || saved.size > 4 * 1024 * 1024) continue;
+        bytes = new Uint8Array(await saved.arrayBuffer());
+        readArchive(bytes);
+      } catch (_) { continue; }
+      await saveSlotBackup(bytes, name.slice(51));
+      status.textContent = "Download requested. Your original copy stays in this browser.";
+      return true;
+    }
+  } catch (_) {}
+  status.textContent = "No readable sample backup is saved in this browser.";
+  return false;
+}
+
+$("strict-backup-download").onclick = downloadLatestSampleBackup;
 
 async function run(img, product, opts = {}) {
   if (writing || !workspaceActive) { $("status").textContent = writing ? "An install is already running." : "Open the Firmware tab, then press Install again."; updateInstallGate(); return; }
