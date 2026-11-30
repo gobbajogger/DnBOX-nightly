@@ -5,6 +5,40 @@
   "latest": "nightly-94197fc8-dev",
   "versions": [
     {
+      "version": "nightly-d42b9337-906-presets-dev",
+      "display_version": "0.0.28",
+      "label": "TEST BUILD — DEVICE NOT TESTED",
+      "status": "dev-checked",
+      "config": "X0X_DEV_PADCAL=0",
+      "hardware_tested": false,
+      "test_build": true,
+      "source_commit": "d42b93372037b3e7735ce94f38ac7d5494b563ac",
+      "source_tree": "7b2351ea56730fbd5241372d011e020186b9e0c9",
+      "title": "DnBOX 0.0.28 — 906 Synth One presets (test build)",
+      "description": "Elite and Pro test build with all 906 Synth One presets, compact Delay and Room, and the updated input controls. Replaces the legacy preset bank. Sample slots remain in place; the installer requires a verified backup and refuses oversized samples before writing. The stable default is unchanged. Device not tested.",
+      "evidence_url": "https://github.com/gobbajogger/DnBOX/commit/d42b93372037b3e7735ce94f38ac7d5494b563ac",
+      "models": {
+        "elite": {
+          "product": "SMK-37 Elite_900",
+          "sha256": "ba43e0646e760a4381bfa3883845bba51a6e9451297a06cdc362634583450cb2",
+          "size": 751124,
+          "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
+          "controller_size": 61552,
+          "controller_strategy": "bundled",
+          "pkg": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/ba43e0646e760a4381bfa3883845bba51a6e9451297a06cdc362634583450cb2/DnBOX-0.0.28-SMK37-Elite-d42b9337-test.fwsc"
+        },
+        "pro": {
+          "product": "SMK-37 Pro_900",
+          "sha256": "8e1527fa9bc680fc0484c1d61d6d4071e38b4b198baf184b0f6a39b392909a20",
+          "size": 751124,
+          "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
+          "controller_size": 61552,
+          "controller_strategy": "bundled",
+          "pkg": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/8e1527fa9bc680fc0484c1d61d6d4071e38b4b198baf184b0f6a39b392909a20/DnBOX-0.0.28-SMK37-Pro-d42b9337-test.fwsc"
+        }
+      }
+    },
+    {
       "version": "nightly-73749f55-dev",
       "display_version": "0.0.27",
       "label": "TEST BUILD — DEVICE NOT TESTED",

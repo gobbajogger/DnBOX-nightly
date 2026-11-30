@@ -16,7 +16,7 @@ const keys = [
   'hasInstallSnapshot', 'beginInstallSnapshot', 'cancelInstallSnapshot',
   'readSlotLayout', 'flashMap', 'packageSlotMap', 'atRisk', 'backupSlots',
   'archiveStamp', 'makeArchive', 'readArchive', 'commitInstallSnapshot',
-  'planMigration', 'guardMigrationLoopMenu', 'restoreMapped'
+  'planMigration', 'guardMigrationLoopMenu', 'restoreMapped', 'packageSplitBank'
 ];
 const flow = new Function(...keys, section('async function installKeepingSlots(', 'const $ =')
   + '\nreturn installKeepingSlots;');
@@ -59,7 +59,7 @@ async function mockInstall(o = {}) {
     guardMigrationLoopMenu: (...args) => ({ todo: args[6], skipped: args[7] }),
     restoreMapped: async () => { log.restores++; }
   };
-  const install = flow(...keys.map(k => d[k]));
+  const install = flow(...keys.map(k => k === "packageSplitBank" ? async () => null : d[k]));
   const updater = {
     async find() { return device; },
     bind() {},
@@ -143,9 +143,9 @@ test('firmware exact model identity ignores USB port naming', () => {
 
 test('bundled Bluetooth image mismatch still prevents update', async () => {
   const body = section('function bundledController(', 'function isCatalogChecked');
-  const verify = new Function('controllerOf', 'sha256Hex', 't', body
+  const verify = new Function('controllerOf', 'sha256Hex', 't', 'packageSplitBank', body
     + '\nreturn verifyBundledController;')(
-    () => new Uint8Array([1, 2, 3]), async () => 'actual-hash', k => k);
+    () => new Uint8Array([1, 2, 3]), async () => 'actual-hash', k => k, async () => null);
   await assert.rejects(verify(null,
     { controller_size: 3, controller_sha256: 'a334208b' }));
   await assert.doesNotReject(verify(null,
@@ -159,7 +159,7 @@ test('iPhone WebMIDI: warning is in-page, with no second backup approval', () =>
   assert.ok(!html.includes('confirmUnprotectedInstall('));
   assert.ok(!html.includes('id="backup-retained"'));
   assert.ok(html.includes('navigator.requestMIDIAccess({ sysex: true })'));
-  assert.ok(html.includes('function confirmWrite(product)'));
+  assert.ok(html.includes('function confirmWrite(product, strict = false)'));
 });
 
 test('all inline JavaScript compiles; no catalog mutation', () => {
