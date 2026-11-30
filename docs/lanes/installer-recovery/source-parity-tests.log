@@ -1,0 +1,72 @@
+✔ canonical source is the exact independently reviewed installer and qualified rendering retains it (33.635889ms)
+✔ product generation and qualified staging retain every installer dependency byte (328.427032ms)
+✔ full-file parity rejects loss of restoration, OPFS, error, recovery and restart protections (57.790067ms)
+✔ catalog projection preserves complete and recovery revisions, pins and the stable default (1.104509ms)
+BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+BUILD PASS — self-contained nightly installer, samples, projects and empty catalog; no firmware files
+✔ current source-generated pages retain all nine published versions and pass read-only parity (277.86371ms)
+✔ recovery confirmation moved outside its install step is refused (73.54353ms)
+✔ stale generated docs cannot hide changed Breaks and Projects source (56.36991ms)
+✔ a changed canonical product installer invalidates the staged installer (49.82711ms)
+✔ qualification fingerprint retains the shared Samples and Projects module (34.952627ms)
+✔ file-open styling does not enter the qualified hosted pages (78.286722ms)
+✔ self-consistent empty preview pages cannot replace a retained catalog (108.175203ms)
+✔ coherently altered package metadata still fails retained-catalog comparison (161.285987ms)
+✔ renumbered assignments and stale history are reported by their exact paths (49.135059ms)
+✔ a missing staged page is a failing path instead of a partial pass (54.104905ms)
+✔ missing runtime JavaScript and changed CSS invalidate a fully rendered candidate (45.385237ms)
+✔ binary dependency parity compares the original font bytes (50.827185ms)
+✔ bundled BREAKs write only slots1 and2 and verify each complete image (7.450201ms)
+✔ existing or non-erased samples are preserved: {"occupied":true} (1.383432ms)
+✔ existing or non-erased samples are preserved: {"nonerased":true} (0.537608ms)
+✔ exact defaults already present require no writes; custom replacements are refused (6.62121ms)
+✔ revoked consent, changed layout and write failures cannot complete (1.600951ms)
+✔ failed first readback does not write the second slot (1.954982ms)
+✔ only a normal backed-up complete install may request the bundled writes (1.263643ms)
+✔ normal deterministic source build/check never changes Pages/catalog/source (8.463419ms)
+✔ unsafe destinations and malformed paths fail closed (6.835127ms)
+✔ private/binary assets, duplicate inputs and symlinks are refused (7.337006ms)
+✔ source ancestor symlink and output symlink never escape the scoped build tree (2.21017ms)
+✔ a stale unrelated output is not silently carried into a later publisher input (1.540085ms)
+✔ recognized output hardlink cannot overwrite a protected synthetic catalog (1.190112ms)
+✔ recognized output special files refuse without opening or blocking (8.164769ms)
+✔ FIFO manifest rejects after import-ready without blocking the operation (89.975568ms)
+ℹ {"code":0,"signal":null,"result":{"phase":"result","outcome":"threw","message":"Regular source manifest required"},"timedOut":null,"stderr":"","ready":true,"operationStarted":true,"startupElapsedMs":76.65001899999999,"operationElapsedMs":5.084688000000028}
+✔ slow child startup does not consume the500ms FIFO operation watchdog (815.576361ms)
+ℹ {"code":0,"signal":null,"result":{"phase":"result","outcome":"threw","message":"Regular source manifest required"},"timedOut":null,"stderr":"","ready":true,"operationStarted":true,"startupElapsedMs":803.64162,"operationElapsedMs":6.125836000000163}
+✔ symlink manifest refuses without reading an outside manifest (1.161429ms)
+✔ build uses current editable source and check detects stale output (2.493145ms)
+✔ built catalog renames only legacy transport fields and preserves pinned package metadata (3.948595ms)
+✔ complete source manifest builds byte-identical local output without deployment (504.790511ms)
+✔ both manual families, 197 historical records and the new release survive source integration (90.430188ms)
+✔ source admission remains explicit, no original-format or remote capability fabricated (0.943048ms)
+✔ R16 composed source names exact workspace and contains safe local editing endpoints only (0.627933ms)
+✔ R21 captured presentation and v6 port identity remain explicit without admission (4.459485ms)
+✔ entry availability distinguishes drafts, separate browser audio and unavailable device providers (12.829582ms)
+✔ historical manual never presents a descriptive retirement name as a hardware label (0.715716ms)
+✔ retired build branches link to the archived source and evidence commits (2.399738ms)
+✔ all nineteen musician routes and both legacy entry redirects survive the build (163.417115ms)
+✔ starting-breaks publication navigation uses existing live destinations without unrelated route rollout (0.605479ms)
+✔ What’s New has one page heading and keeps the archived notes (0.42768ms)
+✔ release notices identify the two tested models, the withdrawal and the fallback (5.469883ms)
+✔ published release records, backup workflows and history bookmarks survive site composition (3.132927ms)
+✔ Loopy clip mode names DnBOX when returning from the host grid (1.920157ms)
+✔ the project guide opens the musician workflow and keeps protocol details optional (0.94722ms)
+ℹ tests 50
+ℹ suites 0
+ℹ pass 50
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1272.899268

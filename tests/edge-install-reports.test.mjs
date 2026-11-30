@@ -43,6 +43,7 @@ function scanPage(f, check) {
   const midiAccess = Object.assign(async () => f.access, {restartCheck: check});
   return runInNewContext('let scanSerial=0, writing=false, lastId=null;\n' + body + '\nscanWorkspaceDevice()', {
     midiAccess, Updater, $: () => ({}), t: key => key, led() {}, setConnected() {}, suggestModel() {},
+    resetSafeModeRecovery() {}, refreshSafeModeRecovery() {}, safeModeAppModel: () => null,
   });
 }
 

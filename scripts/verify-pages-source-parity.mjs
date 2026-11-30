@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
-import { renderInstaller } from './render-qualified-nightly.mjs';
+import { renderInstaller, installerRuntimeFiles } from './render-qualified-nightly.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const source = path => readFileSync(join(root, path), 'utf8');
@@ -66,8 +66,13 @@ export function verifyPagesSourceParity(candidateDirectory, retainedCatalogPath)
   });
   check('breaks/index.html', renderBreaks);
   check('projects/index.html', renderProjects);
-  check('package-version-assignments.json', () => source('package-version-assignments.json'));
-  check('build-status.json', () => source('build-status.json'));
+  check('package-version-assignments.json', () => source('web/product-site/package-version-assignments.json'));
+  check('build-status.json', () => source('web/product-site/build-status.json'));
+  // The canonical page relies on external modules, styles, metadata and media.
+  // Compare original bytes, including binary fonts/audio; HTML alone is not parity.
+  const checkedAlready = new Set(checked);
+  for (const path of installerRuntimeFiles) if (!checkedAlready.has(path))
+    check(path, () => readFileSync(join(root, 'web/product-site', path)));
 
   return { ok: mismatches.length === 0, scope: 'source-parity-only',
     retained_versions: retained?.versions?.length ?? null, checked_paths: checked, mismatches };

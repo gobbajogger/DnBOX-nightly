@@ -19,7 +19,8 @@ function fixture(path, phase, {holdDigest = phase === 'digest'} = {}) {
     elite.controller_strategy = 'bundled';
   }
   const ver = {version: 'v', models: {pro, elite}};
-  const ui = {devagree: {checked: true}, go: {disabled: false}, installhint: {}};
+  const ui = {devagree: {checked: true}, go: {disabled: false}, installhint: {},
+    'safe-mode-recovery': {checked: false}, 'install-safety': {}, 'quick-build': {}};
   const timers = new Map(), messages = [], bundledFailures = [], controllers = new Map();
   let now = 0, id = 0, signal, resolveDigest;
   const pending = s => new Promise((_, reject) =>
@@ -36,6 +37,8 @@ function fixture(path, phase, {holdDigest = phase === 'digest'} = {}) {
     refreshMeta: () => c.updateInstallGate(),
     currentSelection: () => ({version: ver, pkg: ver.models[c.chosenModel]}),
     currentVersion: () => ver,
+    catalogLive: {latest: null}, ownerTestedRelease: () => false, nightlyInstallHold: () => false,
+    currentSafeModeRecovery: () => null, refreshSafeModeRecovery() {},
     isCatalogChecked: (version, pkg) => version === ver && pkg === ver.models[c.chosenModel],
     selectionIdentity: (version, pkg) => `${version.version}:${pkg.pkg}`,
     sayK: (...args) => messages.push(args),
@@ -58,6 +61,7 @@ function fixture(path, phase, {holdDigest = phase === 'digest'} = {}) {
       : Promise.resolve('good'),
     productOf: raw => raw[0] === 2 ? 'Elite' : 'Pro',
     logicalImage: raw => raw,
+    packageDefaultBreaks: async () => null,
     verifyBundledController: (logical, pkg) => new Promise((resolve, reject) => {
       controllers.set(pkg.product, {logical, resolve, reject});
     }),

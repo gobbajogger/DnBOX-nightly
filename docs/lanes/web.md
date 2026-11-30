@@ -1,5 +1,26 @@
 # Web lane · PR #156
 
+## Installer recovery source retention · 30 November 2026
+
+The published installer at Pages commit `5fda6075f5a4b4edc13365ee14f5e74540e2bc07` is now the canonical product source. Its SHA-256 is `055e48097cc1fcdfc09e23cb54dbe8b5b3a0349906088f42dfc10c208f55e873`. Both product generation and qualified publication retain this complete page: the corrected complete-package flow, the stable 0.0.26 default, OPFS sample backups, package/controller checks, explicit SAFE MODE selection, exact recovery pins, and terminal loader-error reporting.
+
+The qualified renderer reads `web/product-site/install/index.html`, replaces only its catalog/hardware/assignment data fields, and copies the 34 declared installer runtime files. Its download verifier uses the same package decoder as the canonical browser page. The product builder reads its current product assignment snapshot. The separate empty preview, legacy templates/libraries, Samples/Projects presentation, Remote source and firmware bytes are unchanged.
+
+**No-loss proof:** this lane branches directly from authoritative consolidated `cdd958c6e00e3aa5013006620132c58b7a628218`; `git merge-base --is-ancestor cdd958c6e00e3aa5013006620132c58b7a628218 HEAD` passes, and the source delta deletes no files. The earlier pre-publication source snapshot remains in the named local checkpoint stash. No main-branch or hardware write is part of this source backport.
+
+**Focused verification:** the following commands passed against the final production source and fixtures. Counts overlap; they are separate suites, not a combined total.
+
+- `node --test tests/edge-*.test.mjs`: **565/565 PASS** — [raw output](installer-recovery/source-edge-tests.log).
+- `node --test tests/edge-live-installer-full-diff.test.mjs tests/edge-pages-source-parity.test.mjs tests/installer-starting-breaks.test.mjs tests/product-site-content.test.mjs tests/product-site-build.test.mjs`: **50/50 PASS** — [raw output](installer-recovery/source-parity-tests.log).
+- `node --test tests/installer-download-deadline.test.mjs tests/product-musician-copy.test.mjs tests/product-mounted-disclosure.test.mjs tests/product-starting-break-preview.test.mjs`: **46/46 PASS** — [raw output](installer-recovery/source-affected-ui-tests.log).
+- `node tests/qualified-catalog.test.mjs`: **333 rejection cases and the download-byte verifier PASS** — [raw output](installer-recovery/source-qualified-tests.log).
+- `node scripts/build-preview.mjs --check`, `node scripts/build-product-site.mjs --check`, and `git diff --check`: **PASS**. The local 248-file product output has the exact canonical installer SHA above. The qualified output preserves its full runtime and pins, with catalog key order normalized for comparison.
+
+Independent source review found and resolved two concrete durability gaps: the qualification fingerprint again includes the shared `web/x0x_breaks.js`, and staged source parity now compares all runtime dependency bytes. Recheck passed with 37 checked paths, missing JavaScript and corrupt CSS reported by their exact paths, and a changed binary font rejected. The test fixtures retain legacy preview transport coverage and exercise current generated transport/confirmation code; obsolete assumptions that the published page equals the old preview template have been replaced by full canonical-page parity.
+
+**Published evidence:** [the independent HTTP audit](installer-recovery/published-http-audit.json) confirms all 49 checked URLs, including the 34 runtime files and both exact recovery packages, at Pages tree `94f33b74d7eb1a0536b218bf421a98334c86262c`. Root also verified the final published page in cloud Chrome: a simulated Elite connection and explicit SAFE MODE selection choose 0.0.28.1 and show the corrected no-fresh-backup acknowledgment and sample/project-preservation text. Earlier browser transfer checks covered Elite and Pro 22/1780 request flows and the protective Pro 19-request/-20 refusal. These are browser/protocol simulations and served-byte checks; no physical-device completion is claimed.
+
+
 Merged [#189](https://github.com/gobbajogger/DnBOX-nightly/pull/189) as `42d47424`: Projects can check a file when browser MIDI export is unavailable ([Rule 9 proof](https://github.com/gobbajogger/DnBOX-nightly/pull/189#issuecomment-7089227917)).
 
 ## Emulator runtime inputs for the Remote live-first build

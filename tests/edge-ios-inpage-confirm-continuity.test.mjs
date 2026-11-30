@@ -1,19 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Live iOS in-page confirm and SysEx-identity continuity: function-body
-// parity with gh-pages 6a9953de / install blob 15d43a0a, plus behaviour.
+// Current canonical iOS in-page confirm and SysEx-identity continuity:
+// publication function-body parity, plus actual confirmation/reconnect behavior.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { execSync } from 'node:child_process';
 import { Script, createContext } from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { renderInstaller } from '../scripts/render-qualified-nightly.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const LIVE_INSTALL_BLOB = '15d43a0a8398a69c70e73aa7b6a6dc6bbe5bace0';
-const LIVE_CATALOG_BLOB = '24a8b208aa01d539b5ef4e23af73d9c4aa2ac3d8';
-const gitBlob = sha => execSync(`git cat-file -p ${sha}`, { cwd: root, encoding: 'utf8', maxBuffer: 10e6 });
 
 function extractFn(text, sig) {
   const idx = text.indexOf(sig);
@@ -31,15 +27,17 @@ function extractFn(text, sig) {
 }
 const norm = s => s.replace(/\r\n/g, '\n').replace(/[ \t]+$/gm, '').trim();
 
-const live = gitBlob(LIVE_INSTALL_BLOB);
-const catalog = JSON.parse(gitBlob(LIVE_CATALOG_BLOB));
+const live = readFileSync(join(root, 'web/product-site/install/index.html'), 'utf8');
+const catalog = JSON.parse(readFileSync(join(root, 'web/product-site/versions.json'), 'utf8'));
 const rendered = renderInstaller(catalog);
-const srcOta = readFileSync(join(root, 'web/fm1ota.js'), 'utf8');
-const srcHtml = readFileSync(join(root, 'web/x0x_installer.html'), 'utf8');
+const otaBegin = live.indexOf('const HS_QUERY =');
+const otaEnd = live.indexOf('// SPDX-License-Identifier:', live.indexOf('  async resume', otaBegin));
+const srcOta = live.slice(otaBegin, otaEnd);
+const srcHtml = live;
 
 test('rendered installer and source function bodies match live iOS confirm and SysEx continuity', () => {
   const pairs = [
-    ['function confirmWrite(product)', srcHtml, rendered],
+    ['function confirmWrite(product,', srcHtml, rendered],
     ['singlePort(selected = null)', srcOta, rendered],
     ['assertContinuous(dev)', srcOta, rendered],
     ['  bind(dev)', srcOta, rendered],
@@ -56,7 +54,7 @@ test('rendered installer and source function bodies match live iOS confirm and S
   assert.match(rendered, /const installBlocked/);
   assert.match(rendered, /id="backup-warning"/);
   assert.match(rendered, /Continuity = same device-reported model/);
-  assert.doesNotMatch(extractFn(rendered, 'function confirmWrite(product)'), /window\.confirm\s*\(/);
+  assert.doesNotMatch(extractFn(rendered, 'function confirmWrite(product,'), /window\.confirm\s*\(/);
 });
 
 test('in-page confirm dialog gates write: Cancel does not write, OK does', async () => {
@@ -67,9 +65,9 @@ test('in-page confirm dialog gates write: Cancel does not write, OK does', async
   $('inconfirm'); $('inconfirmtext'); $('inconfirmok'); $('inconfirmno');
   const t = (k) => k;
   const lastId = { text: 'SMK-37 Elite_900' };
-  const fn = extractFn(srcHtml, 'function confirmWrite(product)');
+  const fn = extractFn(srcHtml, 'function confirmWrite(product,');
   const realm = createContext({ $, t, lastId, Promise });
-  new Script(fn + '\nthis.confirmWrite=confirmWrite;').runInContext(realm);
+  new Script('let confirmPending = false;\n' + fn + '\nthis.confirmWrite=confirmWrite;').runInContext(realm);
 
   const windowConfirm = () => { confirmCalls++; return true; };
   const pending = realm.confirmWrite('SMK-37 Elite_901');
@@ -96,7 +94,7 @@ function otaApi() {
   const hostSetTimeout = setTimeout, hostClearTimeout = clearTimeout;
   let clock = 0, timerId = 0;
   const cleared = new Set(), hosts = new Map();
-  const context = { TextEncoder, Date: class extends Date { static now() { return clock; } },
+  const context = { TextEncoder, packageSplitBank: async () => null, Date: class extends Date { static now() { return clock; } },
     setTimeout(fn, ms) {
       const id = ++timerId;
       if (!ms) { queueMicrotask(() => { if (!cleared.has(id)) fn(); }); return id; }
