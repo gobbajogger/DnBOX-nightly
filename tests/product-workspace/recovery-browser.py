@@ -19,11 +19,96 @@ async def readable(page, selector):
  assert result['font']>=11 and result['visible'] and result['viewport'],(selector,'Text must be readable without clipping',result)
  return result['box']
 
+async def draft_dialogs(page, origin):
+ await page.goto(origin+'/remote/')
+ await expect(page.locator('main')).to_have_attribute('aria-busy','false')
+ projects=page.get_by_role('button',name='Projects',exact=True)
+ sound=page.locator('[data-tab][data-view="sound"]')
+ patterns=page.locator('[data-tab][data-view="patterns"]')
+ more=page.get_by_label('More actions')
+ await projects.click()
+ project_review=page.get_by_role('button',name='Review changes',exact=True)
+ project_open=page.get_by_role('button',name='Open draft',exact=True)
+ review=page.get_by_role('dialog',name='Local changes',exact=True)
+ opened=page.get_by_role('dialog',name='Open draft',exact=True)
+
+ await project_review.press('Enter')
+ await expect(review).to_be_visible()
+ await expect(review.locator('#changes')).to_have_text('No changes.')
+ await page.keyboard.press('Escape')
+ await expect(project_review).to_be_focused()
+
+ await patterns.click()
+ await page.locator('[data-launch-part="0"][data-pattern="0"]').click()
+ await page.locator('[data-launch-part="4"][data-pattern="31"]').click()
+ await sound.click()
+ await page.locator('[data-engine="chicago"]').click()
+ await page.locator('#sound-bank').select_option('MIAMI')
+ await page.locator('[data-engine="miami"]').click()
+ await page.locator('#sound-bank').select_option('CHICAGO')
+ await more.press('Enter')
+ more_review=page.get_by_role('button',name='Review',exact=True)
+ await more_review.press('Enter')
+ await expect(review).to_be_visible()
+ for line in ('Launch · 909: P1','Launch · BREAK: P32','Sound bank · Bass A: CHICAGO → MIAMI','Sound bank · Bass B: MIAMI → CHICAGO'):
+  await expect(review.locator('#changes')).to_contain_text(line)
+ await review.get_by_role('button',name='Return').click()
+ await expect(more_review).to_be_focused()
+ async with page.expect_download() as requested:
+  await page.get_by_role('button',name='Download draft',exact=True).click()
+ saved_sound=Path(await (await requested.value).path()).read_bytes()
+ await more.press('Enter')
+
+ await projects.click()
+ async with page.expect_download() as requested:
+  await page.get_by_role('button',name='Save draft',exact=True).click()
+ saved_projects=Path(await (await requested.value).path()).read_bytes()
+
+ async def choose(button, data):
+  async with page.expect_file_chooser() as chosen:
+   await button.press('Enter')
+  await (await chosen.value).set_files({'name':'draft.json','mimeType':'application/json','buffer':data})
+  await expect(opened).to_be_visible()
+
+ await choose(project_open,b'invalid')
+ await expect(opened.get_by_role('button',name='Replace local draft')).to_be_disabled()
+ await opened.get_by_role('button',name='Cancel').click()
+ await expect(project_open).to_be_focused()
+ await choose(project_open,saved_projects)
+ await page.keyboard.press('Escape')
+ await expect(project_open).to_be_focused()
+ await choose(project_open,saved_projects)
+ await opened.get_by_role('button',name='Replace local draft').click()
+ await expect(project_open).to_be_focused()
+ await choose(project_open,saved_sound)
+ await opened.get_by_role('button',name='Replace local draft').click()
+ await expect(sound).to_be_focused()
+ await expect(page.locator('#sound-bank')).to_have_value('CHICAGO')
+ await expect(page.get_by_role('button',name='Undo',exact=True)).to_be_disabled()
+
+ await more.press('Enter')
+ more_open=page.locator('.overflow').get_by_role('button',name='Open draft',exact=True)
+ await choose(more_open,saved_sound)
+ await opened.get_by_role('button',name='Cancel').click()
+ await expect(more_open).to_be_focused()
+ await choose(more_open,saved_sound)
+ await page.keyboard.press('Escape')
+ await expect(more_open).to_be_focused()
+ await choose(more_open,saved_projects)
+ await opened.get_by_role('button',name='Replace local draft').click()
+ await expect(page.locator('[data-project-action="open"]')).to_be_visible()
+ await expect(more_open).to_be_focused()
+
 async def cases(origin):
  async with async_playwright() as pw:
   browser=await pw.chromium.launch(chromium_sandbox=True)
   try:
    for width,height in [(1440,900),(390,844),(844,390)]:
+    context=await browser.new_context(viewport={'width':width,'height':height},accept_downloads=True)
+    try:
+     await draft_dialogs(await context.new_page(),origin)
+     print(f'PASS draft dialogs {width}x{height}: named dialogs, Review targets and banks, picker and replacement focus',flush=True)
+    finally:await context.close()
     for bad in (['trace','catalog','components','source-sounds','malformed'] if width==1440 else ['malformed']):
      context=await browser.new_context(viewport={'width':width,'height':height});page=await context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
      try:
@@ -36,9 +121,7 @@ async def cases(origin):
       main_geometry=await geometry(page)
       await page.locator('#draft-file').set_input_files({'name':'bad.json','mimeType':'application/json','buffer':b'invalid'})
       await expect(page.locator('#draft-dialog')).to_be_visible();await expect(page.locator('#draft-replace')).to_be_disabled();assert await page.locator('#draft-preview').inner_text();await readable(page,'#draft-preview')
-      # The dialog close event is queued and invalidates in-flight reads; let it fire before choosing the next file.
-      await page.evaluate("()=>{window.__draftClosed=new Promise(r=>document.getElementById('draft-dialog').addEventListener('close',r,{once:true}))}")
-      await page.locator('#draft-cancel').click();await page.evaluate('()=>window.__draftClosed');await expect(wave).to_have_value('1')
+      await page.locator('#draft-cancel').click();await expect(wave).to_have_value('1')
       assert await geometry(page)==main_geometry,('Feedback must not shrink editing geometry',main_geometry,await geometry(page))
       status_box=await readable(page,'#status');assert status_box['width']>=100 and status_box['height']>=16,('Feedback must be visibly readable',status_box)
       # This longer real validation failure wraps on phones; every word remains available.
