@@ -64,7 +64,6 @@
         </details>
         <p class="install-hint" id="installhint" aria-live="polite"></p><progress id="bar" max="100" value="0" aria-label="Firmware installation progress"></progress><p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
         <section id="install-check" aria-label="Install checks" hidden><h3>Install checks</h3><p id="receipt-result" role="status"></p><p id="receipt-next"></p><details><summary>Install receipt</summary><pre id="receipt-json" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details><button type="button" id="report-install" disabled>Report this install</button><p class="small">Review on GitHub before submitting.</p></section>
-        <p id="nightly-recovery-notice" class="backup-confirmation" role="note" data-t="nightlyrecoverynotice">The original 0.0.28 was withdrawn. Select the corrected 0.0.28 in Other firmware or model options. If the keyboard says UPDATE, do not start a different build. DnBOX Safe Mode is a separate startup failure, not a completed install.</p>
         <p id="backup-warning" class="backup-confirmation" role="alert" aria-live="assertive" hidden></p>
         <details class="diagnostics"><summary data-t="diagnostics">Activity log</summary><pre id="log"></pre></details>
       </section>
@@ -2366,7 +2365,6 @@ const TEXT = {
     otahelp: "書き込みモードです。別のビルドを選んで再開しないでください。",
     splitrecovery: "この画面から更新を再開できません。USB を挿し直して更新したり、別のビルドを選んだりせず、キーボードの画面を確認してください。 ",
     installhold: "元の 0.0.28 パッケージは公開を取り消しました。通常のインストールには修正版の 0.0.28 を選んでください。",
-    nightlyrecoverynotice: "元の 0.0.28 は公開を取り消しました。通常のインストールには5個のBREAKを含む修正版の0.0.28を選んでください。DnBOX SAFE MODEの場合は接続して画面表示を確認する復旧オプションを使います。UPDATEが表示されている間は別のビルドを試さないでください。",
     flashother: "別の機種名で書き込む",
     modelwhy: "同じファームウェアを別の機種名で書き込みます。キーボード本来の機種（古い Elite は Pro と出ることがあります）を選ぶと、あとで M-VAVE の純正に戻せます。Starrykey 37 Play は SMK-37 Pro を使います。",
     manual: "マニュアル（英語）", whatsnew: "更新内容", download: "このパッケージをダウンロード",
@@ -2491,7 +2489,6 @@ const TEXT = {
     otahelp: "Update mode. The keyboard has not returned to its normal firmware. Do not select a different build to force a resume.",
     splitrecovery: "This update cannot resume here. Do not replug and retry or select a different build. Check the keyboard screen. ",
     installhold: "The original 0.0.28 package is withdrawn. For a normal install, select the corrected complete 0.0.28.",
-    nightlyrecoverynotice: "The original 0.0.28 is withdrawn. The corrected complete 0.0.28 includes five BREAKs. If the keyboard shows DnBOX SAFE MODE, connect it and use the screen-confirmed recovery option when available. If it shows UPDATE, do not try another build from that screen.",
     flashother: "Flash another keyboard version",
     modelwhy: "The same firmware under another model name. Pick your keyboard's own model (an Elite running an older build may report SMK-37 Pro), so M-VAVE's updater accepts its factory firmware again. Starrykey 37 Play: use SMK-37 Pro.",
     manual: "The manual", whatsnew: "What's new", download: "Download firmware",
