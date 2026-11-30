@@ -912,37 +912,13 @@
     },
     {
       "package_version": "0.0.28",
-      "catalog_id": "nightly-d42b9337-906-presets-dev",
-      "source_commit": "d42b93372037b3e7735ce94f38ac7d5494b563ac",
-      "source_tree": "7b2351ea56730fbd5241372d011e020186b9e0c9",
-      "models": {
-        "elite": {
-          "product": "SMK-37 Elite_900",
-          "sha256": "ba43e0646e760a4381bfa3883845bba51a6e9451297a06cdc362634583450cb2",
-          "size": 751124,
-          "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
-          "controller_strategy": "bundled",
-          "controller_size": 61552
-        },
-        "pro": {
-          "product": "SMK-37 Pro_900",
-          "sha256": "8e1527fa9bc680fc0484c1d61d6d4071e38b4b198baf184b0f6a39b392909a20",
-          "size": 751124,
-          "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
-          "controller_strategy": "bundled",
-          "controller_size": 61552
-        }
-      }
-    },
-    {
-      "package_version": "0.0.29",
       "catalog_id": "nightly-f6ecccfc-complete-dev",
       "source_commit": "f6ecccfc94d31d619ef95c6207f66472d46d3679",
       "source_tree": "e683da5a44bbd7c4daa68cf51f061e128e2d920e",
       "models": {
         "elite": {
           "product": "SMK-37 Elite_900",
-          "sha256": "9c5911e565e790b80173939076d966fa8c64021516a858ec0717f3a70168a068",
+          "sha256": "251b0f7f03034aedb215770094d97c95572825a9807e0dc914d9f99354205b96",
           "size": 857505,
           "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
           "controller_size": 61552,
@@ -950,7 +926,7 @@
         },
         "pro": {
           "product": "SMK-37 Pro_900",
-          "sha256": "dcedd22fb2a3107fbfbbe91583d131bb49894742e0b70d6fff429538e03d9faa",
+          "sha256": "fa06ab6e227d2dfadeaa83c777f31d41cded81ed3d05843f538d69acd2d4431f",
           "size": 857505,
           "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
           "controller_size": 61552,

@@ -14,9 +14,9 @@ test("retire only the separate compact effects build", () => {
     assert.ok(!index.versions.some(v=>v.version==="nightly-6d62fc38-compact-fx-dev"));
     assert.ok(!index.versions.some(v=>v.version==="nightly-d42b9337-906-presets-dev"));
     const build=index.versions.find(v=>v.version==="nightly-f6ecccfc-complete-dev");
-    assert.equal(build.display_version,"0.0.29");
+    assert.equal(build.display_version,"0.0.28");
     const item=assignments.find(x=>x.catalog_id===build.version);
-    assert.equal(item.package_version,"0.0.29");
+    assert.equal(item.package_version,"0.0.28");
     for (const model of ["elite","pro"]) assert.equal(build.models[model].sha256,item.models[model].sha256);
   }
 });
