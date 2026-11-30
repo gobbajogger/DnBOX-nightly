@@ -100,9 +100,9 @@ async def draft_dialogs(page, origin):
  await choose(more_open,saved_projects)
  await opened.get_by_role('button',name='Replace local draft').click()
  await expect(page.locator('[data-project-action="open"]')).to_be_visible()
- await expect(more_open).to_be_focused()
+ await expect(more).to_be_focused()
+ assert not await page.locator('.overflow').evaluate('menu => menu.open')
 
- await more.press('Enter')
  sequence_file=json.loads(saved_projects)
  sequence_file['context'].update(part='chicago',view='roll',zoom=1.25,selected='n1',selection=['n1'])
  await choose(project_open,json.dumps(sequence_file).encode())

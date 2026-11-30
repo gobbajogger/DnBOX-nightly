@@ -72,3 +72,23 @@ Current owner handoff supersedes older Dot/Codex execution guidance and preserve
 - 2026-11-23: #185 merged as 9951781f9153932068b38aff77984fba2fa8dbb8; [exact focused proof](https://github.com/gobbajogger/DnBOX-nightly/pull/185#issuecomment-7088266364) at head 0fc68bbd verified step 16 edits only the in-window hit, keeps the terminal pulse, and restores the exact Draft on Undo.
 - 2026-11-23: #187 merged as 9253b0a6bdefb272345badfc2d31825ff65558e6; [exact-head proof](https://github.com/gobbajogger/DnBOX-nightly/pull/187#issuecomment-7088418623) at 9c155fa3 passed Shift+wheel horizontal pan and unchanged wheel, pinch and note state; independent 10/10 at three browser sizes.
 - 2026-11-23: #191 merged as `99add075`; [exact-head proof](https://github.com/gobbajogger/DnBOX-nightly/pull/191#issuecomment-7090914705) qualifies the isolated Miami Carrier WAVE edit, fresh readback and Undo fixture, not production Remote admission.
+
+## 2026-11-30 live Remote repairs
+
+This slice starts from integration and targets the published browser workspace.
+It keeps PR #206's device controls in their existing lane.
+
+- Sequence opens the drum grid for 808/909. Notes, Song, Motion, and More
+  actions are reachable by keyboard and on phones. Roll navigation can reach
+  every note, including the trace-end pulse.
+- Draft files retain their schema. Opening one restores engine selection and
+  visible roll geometry. Draft Review includes pattern targets and bank choices.
+- Connect diagnostics reflect browser support and reviewed catalog admission.
+  The published build still requests no MIDI access without a reviewed bundle.
+- Stage the already integrated BREAK labels with their shared module and panel.
+  Stage the current emulator loader using the pinned artifact and scoped
+  compression fix documented in the web lane. Compare the full Pages overlay
+  against its parent before promotion.
+
+No files deleted. Firmware-backed Remote acceptance and whole-lane completion
+remain open.

@@ -759,8 +759,8 @@
     },
     {
       "path": "remote/app.mjs",
-      "bytes": 68088,
-      "sha256": "426bc57d43d3d85b3351055bf0f525aa34f0541e61403f49267b06d71432456b"
+      "bytes": 73777,
+      "sha256": "502d333d049c6ddb90a02404053c9b3faeb1874d461fe0b72177f3ccae89825f"
     },
     {
       "path": "remote/assets/Barlow-OFL.txt",
@@ -874,8 +874,8 @@
     },
     {
       "path": "remote/draft-ui.mjs",
-      "bytes": 2909,
-      "sha256": "a3021f3e3f995dd8c1d5917329a39ccaa77b057d2be2f11b66a252f66d2c7cbc"
+      "bytes": 3198,
+      "sha256": "5538063471d4cfef3ea8d9d53da92d722e3e1d57672d680a8c9976afb736e366"
     },
     {
       "path": "remote/envelope-observations.mjs",
@@ -889,8 +889,8 @@
     },
     {
       "path": "remote/firmware-link.mjs",
-      "bytes": 7423,
-      "sha256": "93d859f66e503f6645641b0403234ea29487432e99e1cb8f78c21213c912f154"
+      "bytes": 7864,
+      "sha256": "7b4b41b233249861e0f3bb503f589b6cb88371000a017c9da11ad2971fb095c7"
     },
     {
       "path": "remote/frame.mjs",
@@ -899,8 +899,8 @@
     },
     {
       "path": "remote/funkybeats-view.mjs",
-      "bytes": 9811,
-      "sha256": "16b31727418011124697795a87c178c659aa93e3587fb3ea07cab48e11569e2c"
+      "bytes": 9822,
+      "sha256": "072dc5f140a78fa67b82e27ab0394d84ea9efcfef7480f4c769891d6173c1bb8"
     },
     {
       "path": "remote/glyph-live.mjs",
@@ -944,8 +944,8 @@
     },
     {
       "path": "remote/index.html",
-      "bytes": 7964,
-      "sha256": "ec5075ddff2df9347a6149e744d51c2ab89a2d3633bf5d86dc03a95c0a4fbbbd"
+      "bytes": 8969,
+      "sha256": "1c437981a2b41e7c463ea69c7e41b2aea2943cae454129e0d87d6b276b55c202"
     },
     {
       "path": "remote/lane.mjs",
@@ -1074,8 +1074,8 @@
     },
     {
       "path": "remote/style.css",
-      "bytes": 34954,
-      "sha256": "cfb447d07fd3adf8f038ae5e3698154513731bd1fc95c897d8dec5730533be20"
+      "bytes": 35190,
+      "sha256": "3382269d225f93db6224866755600ad6aff4fdf39158c94fcc8ff9f95451f3c1"
     },
     {
       "path": "remote/timeline.mjs",
