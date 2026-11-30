@@ -43,8 +43,8 @@
 <button id="rec" class="btn" type="button" aria-pressed="false">REC</button>
 </div>
 <div class="history"><button id="undo" class="btn icon" type="button" aria-label="Undo" title="Undo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4 2.5 7.5 6 11M3 7.5h6.5a3.5 3.5 0 0 1 0 7H8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="redo" class="btn icon" type="button" aria-label="Redo" title="Redo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 4l3.5 3.5L10 11M13 7.5H6.5a3.5 3.5 0 0 0 0 7H8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
-<details class="overflow">
-<summary class="btn" aria-label="More actions">…</summary>
+<details class="overflow" id="more-actions">
+<summary class="btn" id="more-actions-toggle" aria-label="More actions">…</summary>
 <div class="overflow-list">
 <button id="review" class="btn" type="button">Review</button>
 <button id="draft-save" class="btn" type="button">Download draft</button>
@@ -79,12 +79,15 @@
 <aside id="connection-result" aria-labelledby="connection-heading" hidden><h2 id="connection-heading">Connection</h2><p id="connection-message" role="status"></p><button type="button" id="close-connection">Return to draft</button></aside>
 <main>
 <nav id="break-views" aria-label="BREAK editor" hidden><button type="button" data-break-view="slices" aria-pressed="true">Slices</button><button type="button" data-break-view="notes" aria-pressed="false">Notes</button></nav>
+<nav id="drum-views" class="view-switch" aria-label="Drum editor" hidden><button type="button" data-drum-view="drums" aria-pressed="true">Steps</button><button type="button" data-drum-view="roll" aria-pressed="false">Notes</button></nav>
+<nav id="pattern-views" class="view-switch" aria-label="Patterns and song" hidden><button type="button" data-pattern-view="patterns" aria-pressed="true">Patterns</button><button type="button" data-pattern-view="song" aria-pressed="false">Song</button></nav>
 <section id="roll-view">
 <div class="roll-panel">
 <div class="roll-head"><span class="key-head"></span><div class="beat-ruler" id="beat-ruler" aria-hidden="true"></div></div>
 <div class="roll-body">
 <div id="pitch-rail" aria-hidden="true"></div>
-<div id="roll-scroll" tabindex="0" aria-label="Piano roll"><div id="roll-grid"></div></div>
+<p id="roll-shortcuts" class="sr-only">Page Up and Page Down select notes in time order. Arrow keys change pitch and time. Delete or Backspace removes the focused note.</p>
+<div id="roll-scroll" tabindex="0" aria-label="Piano roll" aria-describedby="roll-shortcuts" aria-keyshortcuts="PageUp PageDown ArrowUp ArrowDown ArrowLeft ArrowRight Delete Backspace"><div id="roll-grid"></div></div>
 </div>
 <div class="lane">
 <button type="button" id="lane-param" aria-controls="velocity"><span class="lane-word">VELOCITY</span><output id="lane-value"></output><i class="lane-dots" aria-hidden="true"></i></button>

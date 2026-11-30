@@ -41,11 +41,11 @@ MARK = '''()=>{let n=window.__unboundProbe||0;const out=[];for(const e of docume
  const id='c'+(n++);e.dataset.unboundProbe=id;
  const label=(e.getAttribute('aria-label')||e.textContent||e.id||'').trim().replace(/\\s+/g,' ').slice(0,60);
  out.push({id,tag:e.tagName.toLowerCase(),type:e.type||'',role:e.getAttribute('role')||'',href:e.getAttribute('href'),
-  key:[e.tagName.toLowerCase(),e.id&&'#'+e.id,...[...e.attributes].filter(a=>/^data-(view|engine|param|mix-|sound-|project-|tab|mode|break-view|note|lane-step|step|cell|pattern|song|lock|voice|action)/.test(a.name)).map(a=>a.name+'='+a.value)].filter(Boolean).join(' '),
+  key:[e.tagName.toLowerCase(),e.id&&'#'+e.id,...[...e.attributes].filter(a=>/^data-(view|engine|param|mix-|sound-|project-|tab|mode|break-view|drum-view|drum-note|drum-step|note|lane-step|step|cell|pattern|song|lock|voice|action)/.test(a.name)).map(a=>a.name+'='+a.value)].filter(Boolean).join(' '),
   label,current:e.getAttribute('aria-current')==='page'||(e.getAttribute('aria-pressed')==='true'&&!e.matches('#rec,#multi,#snap'))});}
  window.__unboundProbe=n;return out;}'''
 
-SIBLING = '''id=>{const e=document.querySelector('[data-unbound-probe="'+id+'"]');if(!e)return 'none';
+SIBLING = '''e=>{
  const kind=x=>x.tagName+'|'+[...x.attributes].map(a=>a.name).filter(n=>n.startsWith('data-')&&n!=='data-unbound-probe').sort().join(',')+'|'+x.className;
  for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement){const same=[...p.querySelectorAll(e.tagName)].filter(x=>x!==e&&kind(x)===kind(e)&&x.getBoundingClientRect().width>0);
   if(same.length){const ok=same.find(x=>!x.disabled);if(!ok)return 'disabled';ok.click();return 'clicked';}}
@@ -62,6 +62,8 @@ async def open_view(page, view):
         if not await page.locator('.overflow').evaluate('e=>e.open'):
             await page.locator('.overflow summary').click()
     await page.locator(f'[data-view="{view}"]').first.click()
+    if view == 'roll' and await page.locator('[data-drum-view="roll"]').is_visible():
+        await page.locator('[data-drum-view="roll"]').click()
     if await page.locator('.overflow').evaluate('e=>e.open'):
         await page.locator('.overflow summary').click()
 
@@ -107,6 +109,9 @@ async def gesture(page, item):
     elif item['tag'] == 'input' and item['type'] == 'range':
         before = await loc.input_value()
         await loc.press('ArrowRight')
+        loc = await resolve(page, item)
+        if loc is None:
+            return 'gone'
         if await loc.input_value() == before:
             await loc.press('ArrowLeft')
     elif item['tag'] == 'input' and item['type'] == 'number':
@@ -222,7 +227,8 @@ async def walk(browser, size):
                 after = await page.evaluate(STATE)
                 if note not in ('download', 'file') and after == before and item.get('current'):
                     # Already selected: select a sibling of the same kind, then selecting this one must switch back.
-                    sibling = await page.evaluate(SIBLING, item['id'])
+                    active = await resolve(page, item)
+                    sibling = await active.evaluate(SIBLING) if active is not None else 'none'
                     if sibling == 'disabled':
                         allowed.append(f'{engine}/{view}: {item["key"]} {item["label"]!r} (alternatives unavailable in Draft)')
                         continue
@@ -238,7 +244,10 @@ async def walk(browser, size):
                 if note not in ('download', 'file') and after == before:
                     unbound.append(f'{engine}/{view}: {item["key"]} {item["label"]!r}' + (f' ({note})' if note else ''))
                     print('UNBOUND', unbound[-1], flush=True)
-                left = await page.evaluate("""v=>{const on=document.querySelector('[data-view="'+v+'"][aria-current="page"],[data-view="'+v+'"][aria-pressed="true"]');return !!document.querySelector('dialog[open]')||location.pathname!=='/remote/'||!on}""", view)
+                left = await page.evaluate("""v=>{const active=document.querySelector('[data-view="'+v+'"][aria-current="page"]');
+                  return !!document.querySelector('dialog[open],.overflow[open]')||location.pathname!=='/remote/'||!active||
+                    v==='roll'&&!!document.querySelector('[data-view="drums"][aria-current="page"]')||
+                    v==='patterns'&&!!document.querySelector('[data-view="song"][aria-current="page"]');}""", view)
                 dirty = dirty or left or bool(pre)
             print(f'VIEW {engine}/{view} items={len(items)} checked={checked} unbound={len(unbound)}', flush=True)
     # A selection control that was only ever already selected never proved it switches anything.

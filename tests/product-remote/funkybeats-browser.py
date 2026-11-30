@@ -51,7 +51,7 @@ async def roll(page):
 async def sequencer(page):
     await page.locator('.overflow summary').click()
     await page.locator('[data-view="drums"]').click()
-    await page.locator('.overflow summary').click()
+    await expect(page.locator('.overflow-list')).to_be_hidden()
     cells = page.locator('.funkybeats-sequencer [data-drum-note]')
     await expect(cells).to_have_count(176)
     cell = cells.first
@@ -316,6 +316,149 @@ async def load_draft(page, state):
     await page.locator('#draft-file').set_input_files({'name':'step-roundtrip.json','mimeType':'application/json','buffer':json.dumps(state).encode()})
     await page.locator('#draft-replace').click()
 
+async def tap_at_center(page, control):
+    box = await control.bounding_box()
+    assert box, 'The touch target must be rendered'
+    x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+    assert 0 <= x < page.viewport_size['width'] and 0 <= y < page.viewport_size['height'], box
+    assert await control.evaluate('(el, [x,y]) => el.contains(document.elementFromPoint(x,y))', [x, y])
+    await page.touchscreen.tap(x, y)
+
+
+async def reachable_navigation(page):
+    menu = page.locator('.overflow')
+    more = menu.get_by_label('More actions')
+    action_list = menu.locator('.overflow-list')
+    for width, height in [(844,390), (667,375), (320,568)]:
+        await page.set_viewport_size({'width':width, 'height':height})
+        await tap_at_center(page, more)
+        rect = await action_list.bounding_box()
+        assert rect and rect['x'] >= 0 and rect['x'] + rect['width'] <= width, (width, height, rect)
+        assert rect['y'] >= 0 and rect['y'] + rect['height'] <= height, rect
+        if await action_list.evaluate('el => el.scrollHeight > el.clientHeight'):
+            client = await page.context.new_cdp_session(page)
+            x, y = rect['x'] + rect['width'] / 2, rect['y'] + rect['height'] - 25
+            await client.send('Input.dispatchTouchEvent', {'type':'touchStart', 'touchPoints':[{'x':x,'y':y}]})
+            for delta in range(20, 181, 20):
+                await client.send('Input.dispatchTouchEvent', {'type':'touchMove', 'touchPoints':[{'x':x,'y':y-delta}]})
+            await client.send('Input.dispatchTouchEvent', {'type':'touchEnd', 'touchPoints':[]})
+            await client.detach()
+            await page.wait_for_function('document.querySelector(".overflow-list").scrollTop > 0')
+        menu_song = menu.get_by_role('button', name='Song', exact=True)
+        await expect(menu_song).to_be_in_viewport(ratio=1)
+        await tap_at_center(page, menu_song)
+        await expect(page.get_by_role('button', name='Add launch selection')).to_be_visible()
+        await expect(action_list).to_be_hidden()
+
+        await tap_at_center(page, more)
+        await menu.get_by_role('button', name='Review', exact=True).focus()
+        await page.keyboard.press('Escape')
+        await expect(action_list).to_be_hidden()
+        await expect(more).to_be_focused()
+
+        await tap_at_center(page, more)
+        await tap_at_center(page, page.get_by_role('button', name='Patterns & Song'))
+        await expect(action_list).to_be_hidden()
+        await tap_at_center(page, page.get_by_role('button', name='Song', exact=True))
+        await expect(page.get_by_role('button', name='Add launch selection')).to_be_visible()
+        await tap_at_center(page, page.get_by_role('button', name='Patterns', exact=True))
+        await expect(page.locator('[data-launch-part]')).to_have_count(160)
+
+        for kit in ['909','808']:
+            await tap_at_center(page, page.get_by_role('button', name=kit, exact=True))
+            await tap_at_center(page, page.get_by_role('button', name='Sequence', exact=True))
+            await expect(page.locator('[data-drum-note]')).to_have_count(176)
+            await tap_at_center(page, page.get_by_role('button', name='Notes', exact=True))
+            await expect(page.get_by_label('Piano roll')).to_be_visible()
+            await tap_at_center(page, page.get_by_role('button', name='Steps', exact=True))
+            await expect(page.locator('[data-drum-note]')).to_have_count(176)
+
+
+async def keyboard_note_navigation(page):
+    state = await draft_state(page)
+    end = json.loads((ROOT / 'web/product-site/remote/trace.json').read_text())['endSample']
+    pulse = dict(track='drum909', note=36, velocity=88, channel=9, sourceOrder=None, pulse=True)
+    state['notes'] = [dict(pulse, id=f'draft{id}', start=at, end=at)
+                      for id, at in [(903,end), (902,end//2), (901,0)]]
+    state['context'].update(part='drum909', view='roll', selected='draft901', selection=['draft901'])
+    await load_draft(page, state)
+    roll = page.get_by_label('Piano roll')
+    await expect(roll).to_be_visible()  # Explicit view in an older draft stays a roll.
+    await expect(roll).to_have_accessible_description(re.compile(r'Page Up.*Page Down.*Delete', re.I))
+    first, middle, terminal = (roll.locator(f'[data-note="draft{id}"]') for id in [901,902,903])
+    await page.locator('#zoom').evaluate('el => {el.value="2"; el.dispatchEvent(new Event("input"));}')
+    await roll.press('PageDown')
+    await expect(first).to_be_focused()
+    await expect(terminal).not_to_be_in_viewport()
+    await page.keyboard.press('PageDown')
+    await expect(middle).to_be_focused()
+    await page.keyboard.press('PageDown')
+    await expect(terminal).to_be_focused()
+    await expect(terminal).to_be_in_viewport()
+    await page.keyboard.press('PageDown')
+    await expect(terminal).to_be_focused()
+    await page.keyboard.press('PageUp')
+    await expect(middle).to_be_focused()
+    await expect(page.get_by_role('button', name='Undo', exact=True)).to_be_disabled()
+    assert (await draft_state(page))['notes'] == state['notes']
+
+    await middle.press('Delete')
+    await expect(middle).to_have_count(0)
+    await expect(terminal).to_be_focused()
+    await page.keyboard.press('Backspace')
+    await expect(terminal).to_have_count(0)
+    await expect(first).to_be_focused()
+    await page.keyboard.press('Delete')
+    await expect(first).to_have_count(0)
+    await expect(roll).to_be_focused()
+
+
+async def redraw_keyboard_focus(page):
+    await page.get_by_role('button', name='909', exact=True).click()
+    await page.get_by_role('button', name='Sequence', exact=True).click()
+    cell = page.locator('[data-drum-note]').last
+    before = await cell.get_attribute('aria-pressed')
+    await cell.focus()
+    await expect(cell).to_be_in_viewport()
+    await cell.press('Enter')
+    await expect(cell).to_have_attribute('aria-pressed', 'false' if before == 'true' else 'true')
+    await expect(cell).to_be_focused()
+    await expect(cell).to_be_in_viewport()
+    lane = page.locator('[data-lane-cycle]')
+    await lane.press('Space')
+    await expect(lane).to_have_accessible_name('CHANCE')
+    await expect(lane).to_be_focused()
+    voice = page.get_by_role('combobox', name='Sound voice')
+    await voice.focus()
+    await voice.select_option('1')
+    await expect(voice).to_have_value('1')
+    await expect(voice).to_be_focused()
+
+    await page.get_by_role('button', name='BASS A', exact=True).click()
+    await page.get_by_role('button', name='Sound', exact=True).click()
+    bank = page.get_by_role('combobox', name='Engine')
+    await bank.focus()
+    await bank.select_option('JUNO')
+    await expect(bank).to_have_value('JUNO')
+    await expect(bank).to_be_focused()
+
+
+async def motion_keyboard_selection(page):
+    await page.get_by_label('More actions').click()
+    await page.get_by_role('button', name='Motion', exact=True).click()
+    step = page.get_by_role('spinbutton', name='Step')
+    value = page.get_by_role('spinbutton', name='Value')
+    undo = page.locator('#motion-undo')
+    for number, key in [(6,'Enter'), (9,'Space')]:
+        cell = page.get_by_role('button', name=f'Step {number}, unset', exact=True)
+        await cell.press(key)
+        await expect(cell).to_be_focused()
+        await expect(cell).to_have_attribute('aria-pressed', 'true')
+        await expect(step).to_have_value(str(number))
+        await expect(value).to_have_value('')
+        await expect(undo).to_be_disabled()
+
+
 async def step_roll(page):
     state = await draft_state(page)
     first = next(n for n in state['notes'] if n['track']=='chicago')
@@ -389,9 +532,7 @@ async def step_roll(page):
 async def step_drums(page):
     for kit in ['909','808']:
         await page.locator('[data-engine="drum'+kit+'"]').click()
-        await page.locator('.overflow summary').click()
-        await page.locator('[data-view="drums"]').click()
-        await page.locator('.overflow summary').click()
+        await page.get_by_role('button', name='Sequence', exact=True).click()
         cells = page.locator('#drum-lane [data-lane-step]')
         await expect(cells).to_have_count(16)
         if kit=='808':
@@ -411,9 +552,9 @@ async def step_drums(page):
                 assert (a['note'],a['start'],a['end'])==(b['note'],b['start'],b['end'])
                 if kind=='pitch': assert b['pitchOffset']==1
             if kind=='pitch':
-                await page.locator('[data-view="roll"]').click()
+                await page.get_by_role('button', name='Notes', exact=True).click()
                 await expect(page.locator('#lane-value')).to_have_text('+1st')
-                await page.locator('[data-view="drums"]').evaluate('e=>e.click()')
+                await page.get_by_role('button', name='Steps', exact=True).click()
             await page.locator('#undo').click()
             assert (await draft_state(page))['notes']==before
             await page.locator('[data-lane-cycle]').click()
@@ -537,7 +678,9 @@ async def break_and_tape(page):
     await expect(page.locator('[data-break-step="15"]')).to_have_value('0')
     await expect(page.locator('[data-break-loop="0"]')).to_have_value('')
     assert not await page.locator('#roll-view').is_visible()
+    await page.get_by_label('More actions').click()
     await page.locator('[data-break-view="notes"]').click()
+    await expect(page.locator('.overflow-list')).to_be_hidden()
     legacy = page.locator('[data-note="draft998"]')
     await expect(legacy).to_be_visible()
     await legacy.press('ArrowUp')
@@ -563,7 +706,7 @@ async def browser_cases():
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(chromium_sandbox=True)
         try:
-            for case in (roll, sequencer, mixer, launcher, synth, gesture_edits, gesture_delete, gesture_navigation, shift_wheel_pan, no_tool_row, step_roll, step_drums, step_window_boundary, thin_step_lanes, break_and_tape, full_envelopes):
+            for case in (reachable_navigation, keyboard_note_navigation, redraw_keyboard_focus, motion_keyboard_selection, roll, sequencer, mixer, launcher, synth, gesture_edits, gesture_delete, gesture_navigation, shift_wheel_pan, no_tool_row, step_roll, step_drums, step_window_boundary, thin_step_lanes, break_and_tape, full_envelopes):
                 context = await browser.new_context(viewport={'width': 844, 'height': 390}, has_touch=True)
                 await context.route('**/*', serve)
                 page = await context.new_page()
@@ -578,7 +721,7 @@ async def browser_cases():
                 await context.close()
         finally:
             await browser.close()
-    print('FUNKYBEATS-BROWSER pages=16 failures=0')
+    print('FUNKYBEATS-BROWSER pages=20 failures=0')
 
 async def main():
     global SOURCE
