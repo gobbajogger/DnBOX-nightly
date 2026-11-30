@@ -7,7 +7,8 @@ export function waitWithAbort(promise,signal){
 }
 export async function boundedBytes(response,max,exact,signal){
  if(!response.ok)throw Error('Local build input HTTP '+response.status);const declared=response.headers.get('content-length');
- if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>max||(exact!==undefined&&Number(declared)!==exact)))throw Error('Local build input size mismatch');
+ const encoding=response.headers.get('content-encoding')?.trim().toLowerCase()||'identity';
+ if(declared!==null&&(!/^\d+$/.test(declared)||(encoding==='identity'&&(Number(declared)>max||(exact!==undefined&&Number(declared)!==exact)))))throw Error('Local build input size mismatch');
  if(!response.body?.getReader)throw Error('Bounded response stream unavailable');const reader=response.body.getReader(),chunks=[];let length=0,complete=false;
  try{while(true){const part=await waitWithAbort(reader.read(),signal);if(part.done){complete=true;break;}length+=part.value.length;if(length>max)throw Error('Local build input size mismatch');chunks.push(part.value);}}
  finally{if(!complete)reader.cancel().catch(()=>{});reader.releaseLock();}
