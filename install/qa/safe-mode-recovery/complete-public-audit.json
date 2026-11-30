@@ -1,0 +1,88 @@
+{
+  "status": "PASS",
+  "published_preview_commit": "1632e5a6761f6aa70a15713dd92de658c71e59f6",
+  "live_baseline": "707842ae692d7866bf6fe49b642227228740328f",
+  "hardware_access": false,
+  "results": [
+    {
+      "name": "elite",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346/DnBOX-0.0.28.1-SMK37-Elite-recovery.fwsc",
+      "http_status": 200,
+      "bytes": 857761,
+      "sha256": "baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346",
+      "expected_sha256": "baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:47:22 GMT"
+    },
+    {
+      "name": "pro",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10/DnBOX-0.0.28.1-SMK37-Pro-recovery.fwsc",
+      "http_status": 200,
+      "bytes": 857761,
+      "sha256": "9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10",
+      "expected_sha256": "9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:47:22 GMT"
+    },
+    {
+      "name": "preview-index.html",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/previews/safe-mode-recovery/index.html",
+      "http_status": 200,
+      "bytes": 336041,
+      "sha256": "4e8c0606cb5cdeec6ae79312f3822eda82e14ed9d77ada638f8933d01368b902",
+      "expected_sha256": "4e8c0606cb5cdeec6ae79312f3822eda82e14ed9d77ada638f8933d01368b902",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:47:22 GMT"
+    },
+    {
+      "name": "preview-bootstrap.js",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/previews/safe-mode-recovery/bootstrap.js",
+      "http_status": 200,
+      "bytes": 15884,
+      "sha256": "483e9e1392382708ba0a2e641b4272fd78c262e52e789a85662f4e4c054479b5",
+      "expected_sha256": "483e9e1392382708ba0a2e641b4272fd78c262e52e789a85662f4e4c054479b5",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:47:22 GMT"
+    },
+    {
+      "name": "preview-manifest.json",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/previews/safe-mode-recovery/manifest.json",
+      "http_status": 200,
+      "bytes": 2419,
+      "sha256": "ab025cfccd1f6182d6208fd4db73eea88d00fa88f755855b0d50da67b0ddf8cd",
+      "expected_sha256": "ab025cfccd1f6182d6208fd4db73eea88d00fa88f755855b0d50da67b0ddf8cd",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:47:22 GMT"
+    },
+    {
+      "name": "live-install/index.html",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/install/index.html",
+      "http_status": 200,
+      "bytes": 316084,
+      "sha256": "2276a917c6eb3b401840cce82799479c66162269d334dd7efef83f105cd387bc",
+      "expected_sha256": "2276a917c6eb3b401840cce82799479c66162269d334dd7efef83f105cd387bc",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:47:22 GMT"
+    },
+    {
+      "name": "live-versions.json",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/versions.json",
+      "http_status": 200,
+      "bytes": 91925,
+      "sha256": "b0a2c1acdba90603ed27db6ce24a90f04b832140dd24af69d90cc2e373f67c92",
+      "expected_sha256": "b0a2c1acdba90603ed27db6ce24a90f04b832140dd24af69d90cc2e373f67c92",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:47:22 GMT"
+    },
+    {
+      "name": "live-package-version-assignments.json",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/package-version-assignments.json",
+      "http_status": 200,
+      "bytes": 37903,
+      "sha256": "c5b4eae9852cd44d58020a54e478ad724c8aef81f7ff0967d984a765fbb1372f",
+      "expected_sha256": "c5b4eae9852cd44d58020a54e478ad724c8aef81f7ff0967d984a765fbb1372f",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:47:22 GMT"
+    }
+  ]
+}

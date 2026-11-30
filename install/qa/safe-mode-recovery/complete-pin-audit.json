@@ -1,0 +1,64 @@
+{
+  "status": "PASS",
+  "scope": "Final local complete-application recovery candidate; public bytes recorded separately",
+  "page_sha256": "623df0ce14fe4b4814b9321c3bd91d998cbad70d3da15299af17795bf8810c78",
+  "source_commit": "5d658f83f0d88e3e4d5fdd2a8c5354d13aceaace",
+  "source_tree": "6a84494773c09d0b4b1d5efbe58bc4763e2fb26c",
+  "remote_source_tree_verified": true,
+  "remote_native_manifest_blob": "71f5f06fac60d13bab1f0d5b54b2ae90c0c711f4",
+  "catalog_baseline": "707842ae692d7866bf6fe49b642227228740328f",
+  "catalog_id": "nightly-5d658f83-safe-mode-recovery-dev",
+  "display_version": "0.0.28.1",
+  "underlying_firmware_version": "0.0.28",
+  "inline_catalog_matches_external": true,
+  "inline_assignments_match_external": true,
+  "all_actual_707_catalog_and_assignment_rows_preserved": true,
+  "provisional_9891_row_removed": true,
+  "stable_default_unchanged": true,
+  "results": [
+    {
+      "model": "elite",
+      "package_url": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346/DnBOX-0.0.28.1-SMK37-Elite-recovery.fwsc",
+      "local_path": "/workspace/scratch/f0545310814d/installer-pages/artifacts/nightly-dev/baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346/DnBOX-0.0.28.1-SMK37-Elite-recovery.fwsc",
+      "size": 857761,
+      "sha256": "baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346",
+      "ota_size": 8724,
+      "ota_sha256": "800c5ea56487f85c047466ed4e3970b2d070c4f73551582c926e3de82622d4fa",
+      "fittab_layout": "app-9be00",
+      "exact_candidate_bytes": true,
+      "strict_package_inspection": "PASS",
+      "all_payload_crcs": "PASS",
+      "package_types": [
+        0,
+        100,
+        101,
+        104,
+        105,
+        106,
+        107
+      ]
+    },
+    {
+      "model": "pro",
+      "package_url": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10/DnBOX-0.0.28.1-SMK37-Pro-recovery.fwsc",
+      "local_path": "/workspace/scratch/f0545310814d/installer-pages/artifacts/nightly-dev/9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10/DnBOX-0.0.28.1-SMK37-Pro-recovery.fwsc",
+      "size": 857761,
+      "sha256": "9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10",
+      "ota_size": 8718,
+      "ota_sha256": "67ffe2a63fc555e0462f0e0ab783f510cecb7a64fa870a4d3a1a007644a6b9b4",
+      "fittab_layout": "app-9be00",
+      "exact_candidate_bytes": true,
+      "strict_package_inspection": "PASS",
+      "all_payload_crcs": "PASS",
+      "package_types": [
+        0,
+        100,
+        101,
+        104,
+        105,
+        106,
+        107
+      ]
+    }
+  ]
+}

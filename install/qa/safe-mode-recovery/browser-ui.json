@@ -1,0 +1,81 @@
+{
+  "status": "PASS",
+  "method": "Cloud Chrome UI via CUA against published isolated simulation",
+  "preview_commit": "1632e5a6761f6aa70a15713dd92de658c71e59f6",
+  "hardware_access": false,
+  "cases": [
+    {
+      "model": "elite",
+      "refuse": false,
+      "hardwareAccess": false,
+      "result": "PASS",
+      "packageSha256": "baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346",
+      "sourceHtmlSha256": "623df0ce14fe4b4814b9321c3bd91d998cbad70d3da15299af17795bf8810c78",
+      "errors": [],
+      "stats": {
+        "stage1": 22,
+        "stage2": 1780,
+        "upgrade": 2,
+        "editorBefore": 2,
+        "postflight": [
+          51,
+          52,
+          15
+        ],
+        "bytes": 921124,
+        "unexpected": []
+      },
+      "terminalCode": null,
+      "byteMismatches": 0,
+      "appStatus": "Recovery installed. Application, FITTAB, factory bank and sample layout verified. No fresh sample backup was made in SAFE MODE."
+    },
+    {
+      "model": "pro",
+      "refuse": false,
+      "hardwareAccess": false,
+      "result": "PASS",
+      "packageSha256": "9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10",
+      "sourceHtmlSha256": "623df0ce14fe4b4814b9321c3bd91d998cbad70d3da15299af17795bf8810c78",
+      "errors": [],
+      "stats": {
+        "stage1": 22,
+        "stage2": 1780,
+        "upgrade": 2,
+        "editorBefore": 2,
+        "postflight": [
+          51,
+          52,
+          15
+        ],
+        "bytes": 921118,
+        "unexpected": []
+      },
+      "terminalCode": null,
+      "byteMismatches": 0,
+      "appStatus": "Recovery installed. Application, FITTAB, factory bank and sample layout verified. No fresh sample backup was made in SAFE MODE."
+    },
+    {
+      "model": "pro",
+      "refuse": true,
+      "hardwareAccess": false,
+      "result": "PASS",
+      "packageSha256": "9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10",
+      "sourceHtmlSha256": "623df0ce14fe4b4814b9321c3bd91d998cbad70d3da15299af17795bf8810c78",
+      "errors": [],
+      "stats": {
+        "stage1": 22,
+        "stage2": 19,
+        "upgrade": 2,
+        "editorBefore": 2,
+        "postflight": [],
+        "bytes": 19990,
+        "unexpected": []
+      },
+      "terminalCode": -20,
+      "byteMismatches": 0,
+      "appStatus": "Error: The update loader stopped to protect your samples: a sample header is unreadable, invalid or larger than its new slot (error -20). The application and factory-data writes were not started."
+    }
+  ],
+  "subsequent_change": "Consent and safety copy corrected for SAFE MODE; no transfer or admission behavior changed.",
+  "final_html_sha256": "055e48097cc1fcdfc09e23cb54dbe8b5b3a0349906088f42dfc10c208f55e873"
+}

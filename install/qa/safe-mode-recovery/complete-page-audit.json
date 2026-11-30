@@ -1,0 +1,43 @@
+{
+  "status": "PASS",
+  "page_sha256": "623df0ce14fe4b4814b9321c3bd91d998cbad70d3da15299af17795bf8810c78",
+  "hardware_access": false,
+  "results": [
+    {
+      "model": "elite",
+      "raw_sha256": "baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346",
+      "bytes": 857761,
+      "ota_sha256": "800c5ea56487f85c047466ed4e3970b2d070c4f73551582c926e3de82622d4fa",
+      "fittab_sha256": "61843a9848fed7afe2551e1dbd1e0c9407c9cfbc4567a1e9da197b90fac589f8",
+      "bundled_break_sizes": [
+        60237,
+        50061
+      ],
+      "recovery_editor_commands": [
+        1,
+        51,
+        52,
+        15
+      ],
+      "only_legacy_upgrade_written": true
+    },
+    {
+      "model": "pro",
+      "raw_sha256": "9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10",
+      "bytes": 857761,
+      "ota_sha256": "67ffe2a63fc555e0462f0e0ab783f510cecb7a64fa870a4d3a1a007644a6b9b4",
+      "fittab_sha256": "61843a9848fed7afe2551e1dbd1e0c9407c9cfbc4567a1e9da197b90fac589f8",
+      "bundled_break_sizes": [
+        60237,
+        50061
+      ],
+      "recovery_editor_commands": [
+        1,
+        51,
+        52,
+        15
+      ],
+      "only_legacy_upgrade_written": true
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "purpose": "Public isolated UI simulation; no hardware evidence",
-  "source_html_sha256": "623df0ce14fe4b4814b9321c3bd91d998cbad70d3da15299af17795bf8810c78",
+  "source_html_sha256": "055e48097cc1fcdfc09e23cb54dbe8b5b3a0349906088f42dfc10c208f55e873",
   "harness_sha256": "7e4228eef44f8b32955ffd6403d0dc9246e16c0e31c7401f2c2b4676ba873db5",
   "fake_midi_sha256": "2f5b0b8d820516da6a1855c508b2704c32eb748959a2c13431fd57f5f152528c",
   "fake_midi_change": "Only replace Web MIDI property installation with resolution of the already-installed immutable fake-access promise.",
@@ -47,7 +47,7 @@
     "byte_mismatches": 0,
     "postflight": []
   },
-  "preview_html_sha256": "4e8c0606cb5cdeec6ae79312f3822eda82e14ed9d77ada638f8933d01368b902",
-  "bootstrap_sha256": "483e9e1392382708ba0a2e641b4272fd78c262e52e789a85662f4e4c054479b5",
+  "preview_html_sha256": "e1e4bfb3028b8daf1ecfdcce5cfd5859637b299bf164d3fa229b25e106d83061",
+  "bootstrap_sha256": "2e83a030c08c119e0ae7d1d353f3b8b7363d4b92b60bfcaf99383887f1e091e0",
   "fixture_builder_sha256": "813353b6ea5f59baf3ecb2c0ead16fb34baf562f1e49fd1180c19024b3edf922"
 }

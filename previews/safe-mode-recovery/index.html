@@ -2935,6 +2935,11 @@ function refreshSafeModeRecovery() {
   const panel = $("safe-mode-recovery-panel"), choice = recoveryChoiceForDevice();
   panel.hidden = !safeModeRecoveryDevice;
   $("safe-mode-recovery").disabled = writing || !choice;
+  const recoverySelected = $("safe-mode-recovery").checked && !!choice;
+  $("consent-copy").textContent = recoverySelected
+    ? "I understand this recovery build is hardware-untested and SAFE MODE cannot create a fresh backup."
+    : t(ownerTestedRelease(currentSelection().version) ? "releaseagree" : "devagree");
+  if (recoverySelected) $("install-safety").textContent = "Recovery preserves existing samples and projects. Keep USB connected until verification finishes.";
   $("safe-mode-recovery-note").textContent = !choice
     ? "No verified recovery package is available for this keyboard. Normal installation still requires its sample backup."
     : "Select only if the keyboard screen says DnBOX SAFE MODE. This selects the corrected recovery build automatically. SAFE MODE cannot make a fresh sample backup. The recovery loader keeps samples and projects in place and refuses unsafe sample headers or samples that exceed the available space. Existing browser backups remain available below.";

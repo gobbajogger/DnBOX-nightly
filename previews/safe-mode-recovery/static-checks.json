@@ -1,7 +1,7 @@
 {
   "status": "PASS",
   "scope": "Static fixture parity and fail-closed Web MIDI override; browser UI still requires manual scenarios",
-  "source_html_sha256": "623df0ce14fe4b4814b9321c3bd91d998cbad70d3da15299af17795bf8810c78",
+  "source_html_sha256": "055e48097cc1fcdfc09e23cb54dbe8b5b3a0349906088f42dfc10c208f55e873",
   "source_modules_preserved": true,
   "missing_bootstrap_keeps_native_midi_blocked": true,
   "bootstrap_syntax_valid": true,

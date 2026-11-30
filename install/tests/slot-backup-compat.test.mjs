@@ -161,7 +161,7 @@ test('iPhone WebMIDI: warning is in-page, with no second backup approval', () =>
   assert.ok(!html.includes('confirmUnprotectedInstall('));
   assert.ok(!html.includes('id="backup-retained"'));
   assert.ok(html.includes('navigator.requestMIDIAccess({ sysex: true })'));
-  assert.match(html, /function confirmWrite\(product, strict = false, quick = false, defaults = false\)/);
+  assert.ok(html.includes('function confirmWrite(product, strict = false, quick = false, defaults = false, recovery = false)'));
 });
 
 test('all inline JavaScript compiles; no catalog mutation', () => {

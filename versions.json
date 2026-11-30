@@ -5,6 +5,41 @@
   "latest": "nightly-94197fc8-dev",
   "versions": [
     {
+      "version": "nightly-5d658f83-safe-mode-recovery-dev",
+      "display_version": "0.0.28.1",
+      "label": "TEST BUILD — DEVICE NOT TESTED",
+      "status": "dev-checked",
+      "config": "X0X_DEV_PADCAL=0",
+      "hardware_tested": false,
+      "test_build": true,
+      "source_commit": "5d658f83f0d88e3e4d5fdd2a8c5354d13aceaace",
+      "source_tree": "6a84494773c09d0b4b1d5efbe58bc4763e2fb26c",
+      "title": "DnBOX 0.0.28.1 — SAFE MODE recovery (test build)",
+      "description": "Recovery revision of the current complete 0.0.28 application for Elite and Pro. Corrects updater refusal on unsupported recovery-shadow headers and reports terminal errors. Restores the application, embedded startup tables and all 906 Synth One presets while preserving existing samples and projects. SAFE MODE cannot make a fresh backup; recovery keeps existing sample contents instead of installing the bundled BREAKs. Unsafe or oversized samples still stop the update before writes. Device not tested.",
+      "evidence_url": "https://github.com/gobbajogger/DnBOX/tree/5d658f83f0d88e3e4d5fdd2a8c5354d13aceaace/docs/installer/safe-mode-recovery-f6",
+      "models": {
+        "elite": {
+          "product": "SMK-37 Elite_900",
+          "sha256": "baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346",
+          "size": 857761,
+          "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
+          "controller_size": 61552,
+          "controller_strategy": "bundled",
+          "pkg": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346/DnBOX-0.0.28.1-SMK37-Elite-recovery.fwsc"
+        },
+        "pro": {
+          "product": "SMK-37 Pro_900",
+          "sha256": "9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10",
+          "size": 857761,
+          "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
+          "controller_size": 61552,
+          "controller_strategy": "bundled",
+          "pkg": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10/DnBOX-0.0.28.1-SMK37-Pro-recovery.fwsc"
+        }
+      },
+      "app_source_commit": "f6ecccfc94d31d619ef95c6207f66472d46d3679"
+    },
+    {
       "version": "nightly-f6ecccfc-complete-dev",
       "display_version": "0.0.28",
       "label": "TEST BUILD — DEVICE NOT TESTED",

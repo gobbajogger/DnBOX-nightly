@@ -933,6 +933,30 @@
           "controller_strategy": "bundled"
         }
       }
+    },
+    {
+      "package_version": "0.0.28",
+      "catalog_id": "nightly-5d658f83-safe-mode-recovery-dev",
+      "source_commit": "5d658f83f0d88e3e4d5fdd2a8c5354d13aceaace",
+      "source_tree": "6a84494773c09d0b4b1d5efbe58bc4763e2fb26c",
+      "models": {
+        "elite": {
+          "product": "SMK-37 Elite_900",
+          "sha256": "baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346",
+          "size": 857761,
+          "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
+          "controller_size": 61552,
+          "controller_strategy": "bundled"
+        },
+        "pro": {
+          "product": "SMK-37 Pro_900",
+          "sha256": "9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10",
+          "size": 857761,
+          "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
+          "controller_size": 61552,
+          "controller_strategy": "bundled"
+        }
+      }
     }
   ]
 }
