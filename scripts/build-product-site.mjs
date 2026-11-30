@@ -39,6 +39,24 @@ import {readFirmwareReference} from './firmware-reference-runtime.mjs';
 import {adminAssets} from './build-admin.mjs';
 import {readEmulatorRuntime,readEmulatorPin} from './emulator-runtime.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
+
+// Fetch exposes decoded chunks, while Content-Length describes the wire representation.
+const originalLengthGuard = String.raw` if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>max||(exact!==undefined&&Number(declared)!==exact)))throw Error('Local build input size mismatch');`;
+const encodingAwareLengthGuard = String.raw` const encoding=response.headers.get('content-encoding')?.trim().toLowerCase()||'identity';
+ if(declared!==null&&(!/^\d+$/.test(declared)||(encoding==='identity'&&(Number(declared)>max||(exact!==undefined&&Number(declared)!==exact)))))throw Error('Local build input size mismatch');`;
+
+function deriveNativeSessionLoader(bytes) {
+ const start = bytes.indexOf(originalLengthGuard);
+ if (start < 0 || bytes.indexOf(originalLengthGuard, start + 1) >= 0) {
+  throw Error('Expected one original native session length guard');
+ }
+ return Buffer.concat([
+  bytes.subarray(0, start),
+  Buffer.from(encodingAwareLengthGuard),
+  bytes.subarray(start + Buffer.byteLength(originalLengthGuard)),
+ ]);
+}
+
 export function buildProductSite({repoRoot=root,output=join(repoRoot,'.output/product-site'),check=false,emulatorRuntime,firmwareReferenceRuntime,firmwareReferenceRevision,pagesBase}={}){
  function noLinks(path,base){let at=base;if(existsSync(at)&&lstatSync(at).isSymbolicLink())throw Error('Build symlink refused');for(const part of relative(base,path).split(sep).filter(Boolean)){at=join(at,part);if(existsSync(at)&&lstatSync(at).isSymbolicLink())throw Error('Build symlink refused');}}
  const source=join(repoRoot,'web/product-site'),target=resolve(output),manifestPath=join(source,'SOURCE-MANIFEST.json');
@@ -159,7 +177,8 @@ export function buildProductSite({repoRoot=root,output=join(repoRoot,'.output/pr
    }
   }
   for(const [name,data] of editions){
-   if(seen.has(name))throw Error('Native runtime output collision');seen.add(name);inputs.push([name,data]);
+   if(seen.has(name))throw Error('Native runtime output collision');seen.add(name);
+   inputs.push([name,name==='emu/native-session.mjs'?deriveNativeSessionLoader(data):data]);
   }
  }
  // No stale private/unrelated files may ride along in a publisher input.

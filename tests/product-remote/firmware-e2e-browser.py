@@ -47,7 +47,7 @@ PAGE_ONLY = [
     ('data-mix-mode=', 'switches mixer page'),
     ('data-break-view=', 'switches break page'),
     ('data-project-action=', 'page file actions'),
-    ('#draft-save', 'downloads the page draft'), ('#draft-file', 'opens a page draft'), ('#review', 'opens the review dialog'),
+    ('#draft-save', 'downloads the page draft'), ('#draft-open', 'opens a page draft'), ('#review', 'opens the review dialog'),
     ('#emulator-start', 'starts the emulator'), ('#emulator-stop', 'stops the emulator'),
     ('summary', 'opens a menu'), ('#close-connection', 'closes a dialog'),
     ('#zoom', 'page zoom'), ('#snap', 'page snap'), ('#multi', 'page multi-select'),

@@ -2,6 +2,22 @@
 
 Merged [#189](https://github.com/gobbajogger/DnBOX-nightly/pull/189) as `42d47424`: Projects can check a file when browser MIDI export is unavailable ([Rule 9 proof](https://github.com/gobbajogger/DnBOX-nightly/pull/189#issuecomment-7089227917)).
 
+## Emulator runtime inputs for the Remote live-first build
+
+Extract `emu/` (including `emu/previous/`) and `reference/screens/` from the immutable Pages commit `e3fa6cd679a5df666984a51ef38a25456068bc89`. The build reads these as `DNBOX_EMULATOR_RUNTIME` and `DNBOX_FWUI_RUNTIME` and verifies each admitted file against the repository pins.
+
+```sh
+runtime_input=$(mktemp -d)
+git archive e3fa6cd679a5df666984a51ef38a25456068bc89 emu reference/screens | tar -x -C "$runtime_input"
+export DNBOX_EMULATOR_RUNTIME="$runtime_input/emu"
+export DNBOX_FWUI_RUNTIME="$runtime_input/reference/screens"
+node scripts/build-product-site.mjs
+node scripts/build-product-site.mjs --check
+python3 tests/emulator-http-browser.py
+```
+
+The current `emu/native-session.mjs` input has SHA-256 `077161f1641a927df241112b71bfa46e25023d3808d08469851838dd9c876360`. After admission the build derives the served loader, SHA-256 `f510aa470dca7a16fabbaad5485fb8c25683f6cc0ca4bd7ffe7278c704fcb3a0`. For compressed HTTP responses, `Content-Length` counts compressed bytes and Fetch exposes decoded chunks. The loader validates header syntax for every encoding and compares the declared size only for identity responses. It enforces the streamed decoded bounds and WASM digest for every encoding. The WASM, metadata and archived emulator are copied byte for byte.
+
 ## Current Web delivery · 21 November 2026
 
 The [current gate, independent review and nightly publication ledger](https://github.com/gobbajogger/DnBOX-nightly/pull/156#issuecomment-7059684119) records the tested Web commit, the seven gate results, the reviewer’s disposition and the deployed tree and byte counts. Each result applies to the exact commit named there. Earlier sections below are dated checkpoints.

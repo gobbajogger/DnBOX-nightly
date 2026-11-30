@@ -41,7 +41,7 @@ class El{
 function dom(){
  const nodes=new Map();
  const document={createElement(tag){const el=new El(tag);el.owner={nodes};return el;},getElementById(id){return nodes.get(id)??null;}};
- for(const id of ['connect','apply','conn-state','firmware-safety','firmware-controls']){const el=new El('node');el.owner={nodes};el.id=id;el.textContent=id==='connect'?'Connect':'';}
+ for(const id of ['connect','apply','conn-state','firmware-safety','firmware-controls','connection-result','connection-message','close-connection']){const el=new El('node');el.owner={nodes};el.id=id;el.textContent=id==='connect'?'Connect':'';}
  return {document,nodes};
 }
 function midi(fixture,ops,replies){
@@ -51,7 +51,51 @@ function midi(fixture,ops,replies){
 }
 async function until(read,label){const start=Date.now();let value;while(Date.now()-start<3000){value=read();if(value)return value;await new Promise(resolve=>setTimeout(resolve,10));}throw Error(`${label}: ${value}`);}
 
-test('a page with no reviewed catalog sends nothing and leaves Apply disabled',async()=>{const {document,nodes}=dom();let calls=0;mountFirmwareLink({document,navigator:{requestMIDIAccess(){calls++;throw Error('should not be called');}},bundle:null});assert.equal(nodes.get('firmware-safety').textContent,'No reviewed firmware catalog. Apply stays off.');await nodes.get('connect').click();assert.equal(calls,0);assert.match(nodes.get('conn-state').textContent,/Apply stays off/);assert.equal(nodes.get('apply').disabled,true);});
+test('missing Web MIDI reports browser support before catalog admission',async()=>{
+ const {document,nodes}=dom();
+ mountFirmwareLink({document,navigator:{},bundle:null});
+ await nodes.get('connect').click();
+ assert.equal(nodes.get('conn-state').textContent,'MIDI unavailable');
+ assert.match(nodes.get('connection-message').textContent,/browser that supports Web MIDI/);
+ assert.equal(nodes.get('apply').disabled,true);
+});
+
+test('a missing or invalid reviewed catalog never requests MIDI access',async()=>{
+ const invalid=bundle(controls);
+ invalid.admission.catalogCrc++;
+ for(const candidate of [null,invalid]){
+  const {document,nodes}=dom();let calls=0;
+  mountFirmwareLink({document,navigator:{requestMIDIAccess(){calls++;throw Error('should not be called');}},bundle:candidate});
+  assert.match(nodes.get('firmware-safety').textContent,/no reviewed firmware catalog/i);
+  await nodes.get('connect').click();
+  assert.equal(calls,0);
+  assert.equal(nodes.get('conn-state').textContent,'Not connected');
+  assert.match(nodes.get('connection-message').textContent,/this Remote build/i);
+  assert.equal(nodes.get('apply').disabled,true);
+ }
+});
+
+for(const name of ['NotAllowedError','SecurityError']){
+ test(`${name} reports denied MIDI access and permits a retry`,async()=>{
+  const {document,nodes}=dom();let requests=0;
+  mountFirmwareLink({document,navigator:{async requestMIDIAccess(options){
+   assert.deepEqual(options,{sysex:true});
+   if(++requests===1)throw new DOMException('Permission rejected',name);
+   return {inputs:new Map(),outputs:new Map()};
+  }},bundle:bundle(controls)});
+  await nodes.get('connect').click();
+  await until(()=>nodes.get('conn-state').textContent!=='Connecting','permission result');
+  assert.equal(nodes.get('conn-state').textContent,'Access denied');
+  assert.match(nodes.get('connection-message').textContent,/allow MIDI access/i);
+  assert.equal(nodes.get('apply').disabled,true);
+  await nodes.get('connect').click();
+  await until(()=>nodes.get('conn-state').textContent!=='Connecting','retry result');
+  assert.equal(requests,2);
+  assert.equal(nodes.get('conn-state').textContent,'No MIDI ports');
+  assert.match(nodes.get('connection-message').textContent,/No MIDI input and output pair/);
+  assert.equal(nodes.get('apply').disabled,true);
+ });
+}
 
 test('the C fixture handshake reads confirmed values and Apply is the only write',async()=>{
  const fixture=host(),ops=[],replies=[];const {document,nodes}=dom();const ports=midi(fixture,ops,replies);

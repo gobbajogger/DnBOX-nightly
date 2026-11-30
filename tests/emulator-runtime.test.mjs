@@ -49,3 +49,45 @@ test('repository runtime pin refuses links, FIFO and oversized input',t=>{
  const result=spawnSync(process.execPath,['--input-type=module','-e',`import {readEmulatorPin} from ${JSON.stringify(new URL('../scripts/emulator-runtime.mjs',import.meta.url).href)};try{readEmulatorPin(process.argv[1]);process.exitCode=2;}catch(e){if(!/Regular runtime pin/.test(e.message))throw e;}`,path],{timeout:1500,encoding:'utf8'});
  assert.equal(result.error,undefined);assert.equal(result.status,0,result.stderr);rmSync(path);writeFileSync(path,' '.repeat(65537));assert.throws(()=>readEmulatorPin(path),/size/);
 });
+
+test('product build still requires exactly one original length guard in the admitted current runtime', t => {
+ const guard = String.raw` if(declared!==null&&(!/^\d+$/.test(declared)||Number(declared)>max||(exact!==undefined&&Number(declared)!==exact)))throw Error('Local build input size mismatch');`;
+ const repoRoot = mkdtempSync(join(tmpdir(), 'emu-product-'));
+ t.after(() => rmSync(repoRoot, {recursive:true, force:true}));
+ mkdirSync(join(repoRoot, 'web/product-site'), {recursive:true});
+ mkdirSync(join(repoRoot, 'scripts/firmware-emulator'), {recursive:true});
+ writeFileSync(join(repoRoot, 'web/product-site/SOURCE-MANIFEST.json'), JSON.stringify({schema:'dnbox-product-site-source/1',publicationQualified:false,files:[]}));
+ const current = fixture(t), previous = fixture(t);
+ current.pin.previousFirmware = previous.pin.firmware;
+ const previousPath = join(current.directory, 'previous');
+ mkdirSync(previousPath);
+ for (const name of names) writeFileSync(join(previousPath, name), readFileSync(join(previous.directory, name)));
+ writeFileSync(join(repoRoot, 'scripts/firmware-emulator/previous-runtime.json'), JSON.stringify(previous.pin));
+ const build = {repoRoot, emulatorRuntime:current.directory};
+ const loader = join(current.directory, 'native-session.mjs');
+ const pin = join(repoRoot, 'scripts/emulator-runtime-pin.json');
+ for (const original of ['', `${guard}\n${guard}`]) {
+  const bytes = Buffer.from(`const unrelated = true;\n${original}\n`);
+  writeFileSync(loader, bytes);
+  current.pin.files['native-session.mjs'] = {bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};
+  writeFileSync(pin, JSON.stringify(current.pin));
+  assert.throws(() => buildProductSite(build), /Expected one original native session length guard/);
+ }
+ const bytes = Buffer.from(`const unrelated = true;\n${guard}\n`);
+ writeFileSync(loader, bytes);
+ current.pin.files['native-session.mjs'] = {bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex')};
+ writeFileSync(pin, JSON.stringify(current.pin));
+ const {output} = buildProductSite(build);
+ const generated = readFileSync(join(output, 'emu/native-session.mjs'));
+ assert.notDeepEqual(generated, bytes);
+ assert.deepEqual(readFileSync(loader), bytes);
+ for (const name of names.filter(name => name !== 'native-session.mjs')) {
+  assert.deepEqual(readFileSync(join(output, 'emu', name)), readFileSync(join(current.directory, name)), name);
+ }
+ for (const name of names) assert.deepEqual(readFileSync(join(output, 'emu/previous', name)), readFileSync(join(previousPath, name)), name);
+ assert.equal(buildProductSite({...build, check:true}).output, output);
+ buildProductSite(build);
+ assert.deepEqual(readFileSync(join(output, 'emu/native-session.mjs')), generated);
+ writeFileSync(loader, bytes.toString().replace('unrelated', 'tampering'));
+ assert.throws(() => buildProductSite(build), /Native runtime hash mismatch: native-session.mjs/);
+});
