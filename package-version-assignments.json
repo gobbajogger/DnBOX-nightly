@@ -984,13 +984,13 @@
     },
     {
       "package_version": "0.0.31",
-      "catalog_id": "nightly-2743ed2d-synthone-controls-dev",
-      "source_commit": "2743ed2dd109fb4ae555466b6134ef437923bef7",
-      "source_tree": "6481f19efbf80f5596c7aab3bf09b74017da72a0",
+      "catalog_id": "nightly-8c92eaa1-consolidated-dev",
+      "source_commit": "8c92eaa1ea45924d7f121b9de7d7db2be8247b0f",
+      "source_tree": "45e6321b7e99c43173737cabb97be6b2b861be08",
       "models": {
         "elite": {
           "product": "SMK-37 Elite_900",
-          "sha256": "e1234af807acd0c8720197359b4c469db00bc07cf1afb1b7210f83c45f93e840",
+          "sha256": "78618c1b42f97f42502b95a1a02399cc8ef96dc57c1ff12343e64b01cc59dc1b",
           "size": 857761,
           "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
           "controller_size": 61552,
@@ -998,7 +998,7 @@
         },
         "pro": {
           "product": "SMK-37 Pro_900",
-          "sha256": "c4c6d240e0526d6173c972d71263d9f0b2256027ab69a4ea2d994503fc1a120f",
+          "sha256": "1b70304dc4e1abc8dc99a91dc0c5dfb9c10ba7a4e0050cc9b1631109ec8c57d3",
           "size": 857761,
           "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
           "controller_size": 61552,
