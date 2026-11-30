@@ -59,6 +59,7 @@
           <summary>Sample backups</summary>
           <p>When an install requires a sample backup, it saves and verifies it in this browser before writing firmware. Download a copy before clearing site data.</p>
           <button type="button" id="strict-backup-download">Download latest sample backup</button>
+          <button type="button" id="strict-raw-backup-download">Download preserved raw slot data</button>
           <p id="strict-backup-status" role="status" aria-live="polite"></p>
         </details>
         <p class="install-hint" id="installhint" aria-live="polite"></p><progress id="bar" max="100" value="0" aria-label="Firmware installation progress"></progress><p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
@@ -1764,10 +1765,34 @@ async function readSlotImage(link, k, nz, onPart, capacity = SLOT_SIZE, strict =
 
 // every slot -> {layout, images} (x0x_slots.backup): SMP_INFO and SMP_READ only
 async function backupSlots(link, onPart, strict = false) {
-  const layout = await readSlotLayout(link, 3000, 3, strict), images = [];
-  for (let k = 0; k < layout.count; k++)
-    images.push(await readSlotImage(link, k, layout.slots[k].nz, onPart && ((d, n) => onPart(k, d, n)), slotSize(layout, k), strict));
-  return { layout, images };
+  const layout = await readSlotLayout(link, 3000, 3, strict), images = [], rawSlots = [];
+  for (let k = 0; k < layout.count; k++) {
+    const sl = layout.slots[k], capacity = slotSize(layout, k);
+    const report = onPart && ((d,n) => onPart(k,d,n));
+    let raw = null, img = null;
+    if (strict && !sl.nz) {
+      // Firmware's scan marks unrecognized/invalid data empty; this does NOT
+      // imply erased flash. Preserve opaque bytes, never erase them as defaults.
+      const header = await readSlotBytes(link, k, 0, SLOT_HDR_AREA, undefined, true);
+      if (header.some(b => b !== 255)) {
+        raw = await readSlotBytes(link, k, 0, capacity, report, true);
+        if (raw.length !== capacity || !header.every((b,i) => b === raw[i]))
+          throw new Error(`slot ${k+1}: raw data changed during backup`);
+      }
+    } else {
+      img = await readSlotImage(link,k,sl.nz,report,capacity,strict);
+    }
+    images.push(img); rawSlots.push(raw);
+  }
+  return { layout, images, rawSlots };
+}
+
+function splitBackupFits(saved, board) {
+  const map = flashMap(saved.layout, board);
+  return saved.layout.ext && map.length === 3 && saved.images.length === 3 &&
+    saved.rawSlots.length === 3 && SPLIT_SAMPLE_MAP.every(([off,cap],k) =>
+      map[k].off === off && map[k].size >= cap && (saved.images[k]?.length || 0) <= cap &&
+      (!saved.rawSlots[k] || (map[k].size === cap && saved.rawSlots[k].length === cap)));
 }
 
 // erase slot k and write the image (null: erase only); throws on a device error (x0x_slots.write_slot)
@@ -1951,19 +1976,19 @@ async function installDefaultBreaks(link, images, admitted, progress = () => {})
 }
 
 async function installBundledBreaksSafely(link, defaults, saved, admitted, progress, say) {
-  if (!saved || saved.images.length !== 3)
+  if (!saved || saved.images.length !== 3 || saved.rawSlots.length !== 3)
     throw fail("slotbackup", "Verified sample backup missing", "Bundled samples were not written.");
-  // Adding defaults to earlier empty slots can change saved LOOP A/B indices.
-  if (saved.images.some(img => img !== null)) {
+  // Never insert defaults into a non-pristine layout: this would change LOOP
+  // indices or erase opaque data that the scanner does not recognize.
+  if (!defaults || saved.images.some(Boolean) || saved.rawSlots.some(Boolean)) {
     say("keepingbreaks");
     const current = await backupSlots(link, undefined, true);
     if (!current.layout.ext || current.layout.count !== 3 || current.images.length !== 3 ||
         current.layout.slots.some((sl,k) => sl.off !== SPLIT_SAMPLE_MAP[k][0] || sl.size !== SPLIT_SAMPLE_MAP[k][1]))
       throw fail("slots", "The installed sample layout does not match the package", "Keep your backup.");
+    const equal = (a,b) => a === null ? b === null : b !== null && a.length === b.length && b.every((v,j) => v === a[j]);
     for (let k = 0; k < saved.images.length; k++) {
-      const before = saved.images[k], after = current.images[k];
-      if ((before === null) !== (after === null) ||
-          (before !== null && (before.length !== after.length || !after.every((b,j) => b === before[j]))))
+      if (!equal(saved.images[k], current.images[k]) || !equal(saved.rawSlots[k], current.rawSlots[k]))
         throw fail("slots", "Existing sample readback differs", `Slot ${k+1} changed during the install. Keep your backup.`);
     }
     return;
@@ -2020,14 +2045,11 @@ async function installKeepingSlots(up, image, product, board, hooks) {
           h.say("slotsave", risk.map((k) => k + 1).join(", "));
           let saved;
           try {
-            saved = await backupSlots(dev.link, (k, d, n) => h.progress((k + d / n) / layout.count), Boolean(defaults));
+            saved = await backupSlots(dev.link, (k, d, n) => h.progress((k + d / n) / layout.count), Boolean(split));
           } catch (e) { throw fail("slotbackup", e.message); }
           if (split) {
-            const savedMap=flashMap(saved.layout,board);
-            if (!saved.layout.ext || savedMap.length !== 3 || saved.images.length !== 3 ||
-                SPLIT_SAMPLE_MAP.some(([off,cap],k)=>savedMap[k].off !== off ||
-                  (defaults && savedMap[k].size < cap) || (saved.images[k]?.length || 0) > cap))
-              throw fail("slotbackup", "A sample does not fit its existing slot in this build. Nothing was written.");
+            if (!splitBackupFits(saved, board))
+              throw fail("slotbackup", "Existing sample or unrecognized slot data would overlap a changed flash extent. Nothing was written.");
           }
           const st = archiveStamp();
           let file;
@@ -2036,7 +2058,7 @@ async function installKeepingSlots(up, image, product, board, hooks) {
             readArchive(file);                                // verify the in-memory archive
           } catch (e) { throw fail("slotbackup", e.message); }
           let retained;
-          try { retained = await (protect ? h.saveStrict : h.save)(file, st.name); }
+          try { retained = await (protect ? h.saveStrict : h.save)(file, st.name, saved.rawSlots, saved.layout); }
           catch (e) { throw fail("slotbackup", "The recovery backup could not be saved (" + e.message + ")."); }
           if (retained !== true)
             throw fail("slotbackupconfirm", "The browser could not confirm saving the recovery backup.", st.name);
@@ -2070,7 +2092,7 @@ async function installKeepingSlots(up, image, product, board, hooks) {
         if (!layout.ext || JSON.stringify(flashMap(layout,board)) !== JSON.stringify(strictMap))
           throw fail("slots", "The installed sample layout does not match the package. Keep your backup.");
       }
-      if (defaults) {
+      if (split) {
         await installBundledBreaksSafely(link, defaults, splitBackup, () => {
           up.singlePort();
           return !link.lost && h.admitted();
@@ -3643,30 +3665,50 @@ async function saveSlotBackup(file, name) {
 
 // Preserve the atomic prewrite gate: acknowledge only after the browser
 // commits the backup and a fresh read matches the complete archive.
-async function saveVerifiedSlotBackup(file, name) {
+function makeRawSlotArchive(rawSlots, layout) {
+  const slots = [];
+  rawSlots.forEach((bytes,k) => {
+    if (!bytes) return;
+    const sl=layout.slots[k];
+    if (sl.nz || bytes.length !== sl.size || !Number.isSafeInteger(sl.off))
+      throw new Error(`Slot ${k+1}: invalid raw backup extent`);
+    const data_hex=Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+    slots.push({slot:k+1,flash:sl.off,size:sl.size,crc32:crc32(bytes),data_hex});
+  });
+  return slots.length ? new TextEncoder().encode(JSON.stringify({format:"dnbox-raw-slots",version:1,slots})) : null;
+}
+
+async function saveVerifiedSlotBackup(file, name, rawSlots = [], layout = null) {
   const status = $("strict-backup-status");
   status.textContent = "Saving and verifying sample backup…";
   let folder, filename, output;
-  try {
-    readArchive(file);
-    folder = await sampleBackupFolder(true);
-    filename = `${Date.now()}-${crypto.randomUUID()}-${String(name).replace(/[^a-zA-Z0-9_.-]/g, "_")}`;
-    const handle = await folder.getFileHandle(filename, { create: true });
+  const created = [];
+  async function retain(bytes, target) {
+    const handle = await folder.getFileHandle(target, { create: true });
+    created.push(target);
     output = await handle.createWritable();
-    await output.write(file);
+    await output.write(bytes);
     await output.close();
     output = null;
     const saved = await handle.getFile();
-    if (saved.size !== file.length) throw new Error("Saved backup size differs.");
-    const bytes = new Uint8Array(await saved.arrayBuffer());
-    if (bytes.length !== file.length || !bytes.every((b,i) => b === file[i]))
+    if (saved.size !== bytes.length) throw new Error("Saved backup size differs.");
+    const back = new Uint8Array(await saved.arrayBuffer());
+    if (back.length !== bytes.length || !back.every((b,i) => b === bytes[i]))
       throw new Error("Saved backup differs.");
-    status.textContent = "Sample backup saved and verified in this browser.";
+  }
+  try {
+    readArchive(file);
+    const raw = makeRawSlotArchive(rawSlots,layout);
+    folder = await sampleBackupFolder(true);
+    filename = `${Date.now()}-${crypto.randomUUID()}-${String(name).replace(/[^a-zA-Z0-9_.-]/g, "_")}`;
+    if (raw) await retain(raw,filename+".raw-slots.json");
+    await retain(file,filename);
+    status.textContent = raw ? "Sample backup and unrecognized raw slot data saved and verified in this browser." : "Sample backup saved and verified in this browser.";
     log(status.textContent);
     return true;
   } catch (error) {
     if (output) try { await output.abort(); } catch (_) {}
-    if (folder && filename) try { await folder.removeEntry(filename); } catch (_) {}
+    if (folder) for (const name of created) try { await folder.removeEntry(name); } catch (_) {}
     status.textContent = "Could not save and verify the sample backup. Firmware was not written.";
     throw new Error(status.textContent, {cause:error});
   }
@@ -3706,7 +3748,32 @@ async function downloadLatestSampleBackup() {
   return false;
 }
 
+async function downloadLatestRawSlotBackup() {
+  const status = $("strict-backup-status");
+  try {
+    const folder = await sampleBackupFolder();
+    const backups = [];
+    for await (const [name,handle] of folder.entries()) {
+      if (handle.kind === "file" && /^\d{13}-[a-f0-9-]{36}-[a-zA-Z0-9_.-]+\.x0xslots\.raw-slots\.json$/.test(name))
+        backups.push({name,handle});
+    }
+    backups.sort((a,b) => b.name.localeCompare(a.name));
+    for (const {name,handle} of backups) {
+      try { await folder.getFileHandle(name.slice(0,-".raw-slots.json".length)); }
+      catch (_) { continue; }
+      const file = await handle.getFile();
+      if (file.size > 4*1024*1024) continue;
+      await saveSlotBackup(new Uint8Array(await file.arrayBuffer()), name.slice(51));
+      status.textContent = "Raw-slot backup download requested. The original remains in this browser.";
+      return true;
+    }
+  } catch (_) {}
+  status.textContent = "No preserved raw slot data is saved in this browser.";
+  return false;
+}
+
 $("strict-backup-download").onclick = downloadLatestSampleBackup;
+$("strict-raw-backup-download").onclick = downloadLatestRawSlotBackup;
 
 async function run(img, product, opts = {}) {
   if (writing || !workspaceActive) { $("status").textContent = writing ? "An install is already running." : "Open the Firmware tab, then press Install again."; updateInstallGate(); return; }
