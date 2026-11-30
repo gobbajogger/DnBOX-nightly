@@ -1740,15 +1740,21 @@ async function readSlotBytes(link, k, off, n, onPart, strict = false) {
 
 // slot k as an image (the 512-byte header area, then the data), or null if it is empty. Reads only.
 // Layout-aware callers pass the actual capacity; standalone legacy reads retain the 80 KiB default.
-async function readSlotImage(link, k, nz, onPart, capacity = SLOT_SIZE) {
-  if (!nz) return null;
+async function readSlotImage(link, k, nz, onPart, capacity = SLOT_SIZE, strict = false) {
+  if (!nz && !strict) return null;
   if (!Number.isSafeInteger(capacity) || capacity < SLOT_HDR_AREA)
     throw new Error(`slot ${k + 1}: invalid sample slot capacity`);
-  const area = await readSlotBytes(link, k, 0, SLOT_HDR_AREA), h = parseHeader(area.subarray(0, SLOT_HDR_LEN));
-  if (!h) throw new Error(`slot ${k + 1}: occupied sample slot has an invalid header; backup stopped`);
+  const area = await readSlotBytes(link, k, 0, SLOT_HDR_AREA, undefined, strict);
+  if (!nz) {
+    if (area.some(b => b !== 255))
+      throw new Error(`slot ${k + 1}: empty sample metadata but header is not erased; backup stopped`);
+    return null;
+  }
+  const h = parseHeader(area.subarray(0, SLOT_HDR_LEN));
+  if (!h || (strict && h.nz !== nz)) throw new Error(`slot ${k + 1}: occupied sample slot has an invalid header; backup stopped`);
   if (h.dataLen > capacity - SLOT_HDR_AREA)
     throw new Error(`slot ${k + 1}: sample data exceeds slot capacity`);
-  const data = await readSlotBytes(link, k, SLOT_HDR_AREA, h.dataLen, onPart);
+  const data = await readSlotBytes(link, k, SLOT_HDR_AREA, h.dataLen, onPart, strict);
   if (crc32(data) !== h.crc) throw new Error(`slot ${k + 1}: the data read back does not match its CRC`);
   const img = new Uint8Array(SLOT_HDR_AREA + data.length);
   img.set(area);
@@ -1757,10 +1763,10 @@ async function readSlotImage(link, k, nz, onPart, capacity = SLOT_SIZE) {
 }
 
 // every slot -> {layout, images} (x0x_slots.backup): SMP_INFO and SMP_READ only
-async function backupSlots(link, onPart) {
-  const layout = await readSlotLayout(link), images = [];
+async function backupSlots(link, onPart, strict = false) {
+  const layout = await readSlotLayout(link, 3000, 3, strict), images = [];
   for (let k = 0; k < layout.count; k++)
-    images.push(await readSlotImage(link, k, layout.slots[k].nz, onPart && ((d, n) => onPart(k, d, n)), slotSize(layout, k)));
+    images.push(await readSlotImage(link, k, layout.slots[k].nz, onPart && ((d, n) => onPart(k, d, n)), slotSize(layout, k), strict));
   return { layout, images };
 }
 
@@ -1917,33 +1923,23 @@ async function cancelInstallSnapshot(link, snapshot) {
 // -> {product, move: null or {risk, todo, skipped, name}}
 // Check real erased headers, not just "zero zones"; never infer a virgin slot
 // from missing metadata. Verify the map again immediately before each write.
-async function requireFreshBreakSlots(link, written = 0, after = false, images = null) {
-  const layout = await readSlotLayout(link);
-  if (!layout.ext || ![2,3].includes(layout.count) || layout.slots.length !== layout.count ||
-      (after && layout.count !== 3) || layout.slots.some((sl,k) => sl.off !== SPLIT_SAMPLE_MAP[k][0] ||
-        (after ? sl.size !== SPLIT_SAMPLE_MAP[k][1] : sl.size < SPLIT_SAMPLE_MAP[k][1])))
+async function requireFreshBreakSlots(link, written = 0) {
+  const layout = await readSlotLayout(link, 3000, 3, true);
+  if (!layout.ext || layout.count !== 3 || layout.slots.length !== 3 ||
+      layout.slots.some((sl,k) => sl.off !== SPLIT_SAMPLE_MAP[k][0] || sl.size !== SPLIT_SAMPLE_MAP[k][1]))
     throw fail("bundlebreaks", "Wrong sample layout", "Could not verify the required sample layout. Remaining bundled samples were not written.");
-  // The two exact defaults may already be installed. Prove their actual
-  // bytes, then leave every sample slot (including user slot 3) untouched.
-  if (!written && images && layout.slots[0].nz === 3 && layout.slots[1].nz === 2) {
-    for (let k = 0; k < images.length; k++) {
-      const img = images[k], back = await readSlotBytes(link, k, 0, img.length, undefined, true);
-      if (back.length !== img.length || !back.every((b,j) => b === img[j]))
-        throw fail("bundlebreaks", "Existing samples differ from package", "The existing samples were not replaced.");
-    }
-    return "already-present";
-  }
   for (let k = written; k < layout.count; k++) {
     const sl = layout.slots[k], header = await readSlotBytes(link, k, 0, SLOT_HDR_AREA, undefined, true);
     if (sl.nz !== 0 || sl.used !== 0 || header.some(v => v !== 255))
       throw fail("bundlebreaks", "Occupied or non-erased sample slot", `Slot ${k+1} is not blank. Existing samples were not replaced.`);
   }
 }
+
 async function installDefaultBreaks(link, images, admitted, progress = () => {}) {
   const total = images[0].length + images[1].length - 2 * SLOT_HDR_AREA;
   let sent = 0;
   for (let k = 0; k < images.length; k++) {
-    if (await requireFreshBreakSlots(link, k, true, images) === "already-present") return;
+    await requireFreshBreakSlots(link, k);
     if (!admitted()) throw fail("unapproved", "The approved install changed before sending bundled BREAKs");
     const img = images[k];
     await writeSlotImage(link, k, img, (n) => progress((sent+n)/total), true);
@@ -1952,6 +1948,28 @@ async function installDefaultBreaks(link, images, admitted, progress = () => {})
       throw fail("bundlebreaks", "Bundled BREAK readback differs", `Slot ${k+1} did not verify. The bundled BREAK install is incomplete.`);
     sent += img.length - SLOT_HDR_AREA;
   }
+}
+
+async function installBundledBreaksSafely(link, defaults, saved, admitted, progress, say) {
+  if (!saved || saved.images.length !== 3)
+    throw fail("slotbackup", "Verified sample backup missing", "Bundled samples were not written.");
+  // Adding defaults to earlier empty slots can change saved LOOP A/B indices.
+  if (saved.images.some(img => img !== null)) {
+    say("keepingbreaks");
+    const current = await backupSlots(link, undefined, true);
+    if (!current.layout.ext || current.layout.count !== 3 || current.images.length !== 3 ||
+        current.layout.slots.some((sl,k) => sl.off !== SPLIT_SAMPLE_MAP[k][0] || sl.size !== SPLIT_SAMPLE_MAP[k][1]))
+      throw fail("slots", "The installed sample layout does not match the package", "Keep your backup.");
+    for (let k = 0; k < saved.images.length; k++) {
+      const before = saved.images[k], after = current.images[k];
+      if ((before === null) !== (after === null) ||
+          (before !== null && (before.length !== after.length || !after.every((b,j) => b === before[j]))))
+        throw fail("slots", "Existing sample readback differs", `Slot ${k+1} changed during the install. Keep your backup.`);
+    }
+    return;
+  }
+  say("addingbreaks");
+  await installDefaultBreaks(link, defaults, admitted, progress);
 }
 
 async function installKeepingSlots(up, image, product, board, hooks) {
@@ -1970,7 +1988,7 @@ async function installKeepingSlots(up, image, product, board, hooks) {
       JSON.stringify(strictMap) !== JSON.stringify(split ? SPLIT_SAMPLE_MAP.map(([off,size])=>({off,size})) : [
         {off:0xC2000,size:0x14000}, {off:0xD6000,size:0xF000}, {off:0xB3000,size:0x8000}
       ]))) throw fail("fdata", "Could not verify the protected factory-data and sample layout.");
-  let move = null, snapshot = null, unprotected = false;
+  let move = null, snapshot = null, unprotected = false, splitBackup = null;
   const dev = await up.find((id) => !/^ota-/i.test(id.model));
   if (!dev) throw fail("notfound", "No running keyboard was found for sample preflight; no update was started.");
   if (!h.sameKeyboard(dev.id.model, product.split("_")[0])) {
@@ -1993,7 +2011,6 @@ async function installKeepingSlots(up, image, product, board, hooks) {
         throw fail("slotbackup", `Sample layout unavailable (${e.message}); continuing without backup.`);
       }
       if (protect && !layout) throw fail("slotbackup", "Sample layout could not be verified. No update was started.");
-      if (defaults) await requireFreshBreakSlots(dev.link, 0, false, defaults);
       if (layout && !snapshot)
         throw fail("slotbackup", "Atomic sample backup unsupported; continuing without backup.");
       if (layout && (split || layout.slots.some((sl) => sl.nz))) {
@@ -2003,13 +2020,13 @@ async function installKeepingSlots(up, image, product, board, hooks) {
           h.say("slotsave", risk.map((k) => k + 1).join(", "));
           let saved;
           try {
-            saved = await backupSlots(dev.link, (k, d, n) => h.progress((k + d / n) / layout.count));
+            saved = await backupSlots(dev.link, (k, d, n) => h.progress((k + d / n) / layout.count), Boolean(defaults));
           } catch (e) { throw fail("slotbackup", e.message); }
           if (split) {
             const savedMap=flashMap(saved.layout,board);
             if (!saved.layout.ext || savedMap.length !== 3 || saved.images.length !== 3 ||
                 SPLIT_SAMPLE_MAP.some(([off,cap],k)=>savedMap[k].off !== off ||
-                  (saved.images[k]?.length || 0) > cap))
+                  (defaults && savedMap[k].size < cap) || (saved.images[k]?.length || 0) > cap))
               throw fail("slotbackup", "A sample does not fit its existing slot in this build. Nothing was written.");
           }
           const st = archiveStamp();
@@ -2023,6 +2040,7 @@ async function installKeepingSlots(up, image, product, board, hooks) {
           catch (e) { throw fail("slotbackup", "The recovery backup could not be saved (" + e.message + ")."); }
           if (retained !== true)
             throw fail("slotbackupconfirm", "The browser could not confirm saving the recovery backup.", st.name);
+          if (split) splitBackup = saved;
           // SMP_INFO can change while the backup is read. Use the exact verified
           // snapshot for preservation, just as the Python SlotMove.backup does.
           const savedMap = flashMap(saved.layout, board);
@@ -2053,11 +2071,10 @@ async function installKeepingSlots(up, image, product, board, hooks) {
           throw fail("slots", "The installed sample layout does not match the package. Keep your backup.");
       }
       if (defaults) {
-        h.say("addingbreaks");
-        await installDefaultBreaks(link, defaults, () => {
+        await installBundledBreaksSafely(link, defaults, splitBackup, () => {
           up.singlePort();
           return !link.lost && h.admitted();
-        }, h.progress);
+        }, h.progress, h.say);
       }
     } : null);
   if (!move || !move.newMap.length) return { product: ran, move, unprotected };
@@ -2244,8 +2261,9 @@ const TEXT = {
     quickwrong: "接続された機種が選択したファームウェアと一致しません。",
     quickota: "キーボードは更新モードです。標準インストールを開始できません。",
     quicklabel: "推奨",
-    freshbreakconfirm: "\n\nこのパッケージには906個のSynth Oneプリセットと5個のBREAKループが含まれます。サンプルスロットが空の初回インストール専用です。既存のサンプルは上書きしません。確認が終わるまでUSBを抜かないでください。",
+    freshbreakconfirm: "\n\nこのパッケージには906個のSynth Oneプリセットと5個のBREAKループが含まれます。すべてのサンプルスロットが空の場合のみループを追加します。既存のサンプルはバックアップし、保持して検証します。確認が終わるまでUSBを抜かないでください。",
     addingbreaks: "ファームウェアを確認しました。5個のBREAKループを書き込み、検証しています…",
+    keepingbreaks: "ファームウェアを確認しました。既存のサンプルを検証しています。同梱のBREAKループで上書きしません…",
     bundlebreaks: "同梱のBREAKループのインストールを停止しました。",
     quicksafety: "更新前にサンプルを自動で保護します。完了までUSBを抜かないでください。",
     quickconfirm: "\n\nサンプルの配置を確認し、必要に応じて検証済みのバックアップを自動保存します。保護できない場合は書き込みません。USBを抜かないでください。",
@@ -2367,8 +2385,9 @@ const TEXT = {
     quickwrong: "The connected keyboard does not match this firmware. Check the model above.",
     quickota: "The keyboard is in update mode. The standard install cannot start here.",
     quicklabel: "Recommended",
-    freshbreakconfirm: "\n\nThis package installs all 906 Synth One presets and five bundled BREAK loops. It is for a fresh install with blank sample slots. Existing samples will not be replaced. Keep USB connected until all checks finish.",
+    freshbreakconfirm: "\n\nThis package installs all 906 Synth One presets and five bundled BREAK loops. The five loops are added only when all sample slots are blank. Existing samples will be backed up, preserved and verified instead. Keep USB connected until all checks finish.",
     addingbreaks: "Firmware verified. Installing and checking five bundled BREAKs…",
+    keepingbreaks: "Firmware verified. Checking preserved samples; bundled BREAKs will not replace them…",
     bundlebreaks: "Bundled BREAK install stopped. ",
     quicksafety: "Sample protection runs automatically before the update. Keep USB connected until it finishes.",
     quickconfirm: "\n\nThe browser will check the sample layout and save a verified backup if samples need to move. If protection fails, firmware will not be written. Keep USB connected.",
