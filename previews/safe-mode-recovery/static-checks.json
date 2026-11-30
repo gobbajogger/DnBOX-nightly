@@ -1,0 +1,26 @@
+{
+  "status": "PASS",
+  "scope": "Static fixture parity and fail-closed Web MIDI override; browser UI still requires manual scenarios",
+  "source_html_sha256": "949ac0c2b650cb2c0e022ff620f9562e9c3403fc9f488818eb9821d569e437c5",
+  "source_modules_preserved": true,
+  "missing_bootstrap_keeps_native_midi_blocked": true,
+  "bootstrap_syntax_valid": true,
+  "cases": [
+    {
+      "model": "elite",
+      "package_sha256": "31e79d6c75cce179f41018767361d10066a0c5643ba48fada93489607b5663bc",
+      "logical_bytes": 751360,
+      "stage1": 22,
+      "stage2": 1804,
+      "all_bytes_requests_and_replies_equal": true
+    },
+    {
+      "model": "pro",
+      "package_sha256": "bccb89e62d7ec532186188628f30801aea97d9d8e1ea2f58f14fe284c3ef2549",
+      "logical_bytes": 751360,
+      "stage1": 22,
+      "stage2": 1804,
+      "all_bytes_requests_and_replies_equal": true
+    }
+  ]
+}
