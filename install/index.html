@@ -29,22 +29,25 @@
         <div class="connect-line"><span class="led" id="led" aria-hidden="true"></span><div class="ctext"><b id="conn">Not connected</b><span id="connDetail" data-t="connhelp"></span></div><button class="quiet" id="connbtn" type="button" data-t="connect">Connect USB</button></div>
       </div>
       <section class="step step-build" id="pick" aria-labelledby="build-title">
-        <h2 class="step-kicker" id="build-title"><span class="no">01</span> Your keyboard</h2>
+        <h2 class="step-kicker" id="build-title"><span class="no">02</span> Verify keyboard</h2>
+        <p id="quick-build" role="status" aria-live="polite"></p>
+        <details id="firmware-options" class="package-details"><summary data-t="advancedbuild">Other firmware or model options</summary>
         <p class="small" id="noversion" hidden data-t="noversion"></p>
         <fieldset class="model-select" id="modeldetails"><legend data-t="modelheading">Keyboard model</legend><div id="models" role="radiogroup" aria-label="Keyboard model"></div></fieldset>
         <div id="versionrow"><label class="field"><span data-t="versionlabel">Firmware</span><select id="version" aria-label="Firmware version"></select></label></div>
         <p id="build-kind" class="build-kind" role="status"></p>
         <div class="build-detail" id="builddetail" hidden><details id="package-details" class="package-details"><summary>Build details</summary><p class="meta" id="pkgmeta"></p><p class="small" id="public-installs" aria-live="polite"></p><div class="build-badges" id="buildbadges"></div><p class="small" id="buildsummary"></p><p class="meta" id="buildprovenance"></p><p class="small"><a id="buildevidence" href="#" rel="noopener noreferrer" target="_blank" data-t="evidencelink">Release notes</a></p><p class="small" id="controllerstatus"></p></details></div>
         <section id="ble" hidden><p class="small" data-t="blewhy"></p><label class="field"><span data-t="ctlchoose">Controller image (.img)</span><input type="file" id="ctlfile" accept=".img"></label></section>
+        </details>
       </section>
-      <section class="step step-breaks" id="starting-breaks" aria-labelledby="breaks-title">
-        <h2 class="step-kicker" id="breaks-title"><span class="no">02</span> Make it yours</h2>
+      <details class="step step-breaks" id="starting-breaks">
+        <summary id="breaks-title">Optional: choose break loops</summary>
         <div id="sample-picker"></div><p id="samples-status" role="status" aria-live="polite"></p>
         <div class="breaks-actions"><button type="button" id="download-breaks" disabled>Download chosen breaks</button><a href="#samples">Load in Samples</a></div><p id="download-status" role="status" aria-live="polite"></p>
-      </section>
+      </details>
       <section class="step step-go" aria-labelledby="install-title">
-        <h2 class="step-kicker" id="install-title"><span class="no">03</span> Ready to play</h2>
-        <p class="action-safety">Back up your <a href="#samples">samples</a> and <a href="#projects">projects</a> first. Keep USB connected until the update finishes.</p>
+        <h2 class="step-kicker" id="install-title"><span class="no">03</span> Install</h2>
+        <p class="action-safety" id="install-safety"></p>
         <label id="devagreewrap" hidden><input type="checkbox" id="devagree"><span id="consent-copy" data-t="devagree"></span></label>
         <button id="go" disabled data-t="install">Install firmware</button>
         <div id="inconfirm" role="alertdialog" aria-live="assertive" hidden><div id="inconfirmtext"></div><button id="inconfirmok" type="button">OK — write firmware</button><button id="inconfirmno" type="button">Cancel</button></div>
@@ -1845,6 +1848,7 @@ async function installKeepingSlots(up, image, product, board, hooks) {
   const h = Object.assign({ step() {}, say() {}, save() {}, progress() {}, sameKeyboard: () => true, admitted: () => true }, hooks);
   const fail = (code, msg, detail = "") => Object.assign(new Error(msg), { code, detail });
   const strict = h.factoryData === true;
+  const protect = strict || h.requireSampleSnapshot === true;
   const split = await packageSplitBank(image);
   if (split && !strict) throw fail("fdata", "Verified sample backup is required for this build.");
   const expected = !strict ? null : split || slotPackageFiles(image)?.["fdata.bin"];
@@ -1869,14 +1873,14 @@ async function installKeepingSlots(up, image, product, board, hooks) {
       try {
         if (await hasInstallSnapshot(dev.link)) snapshot = await beginInstallSnapshot(dev.link);
       } catch (e) { throw fail("slotbackup", `The sample snapshot could not be established (${e.message}). No update was started.`); }
-      if (strict && !snapshot) throw fail("slotbackup", "Atomic sample backup is required. No update was started.");
+      if (protect && !snapshot) throw fail("slotbackup", "Atomic sample backup is required. No update was started.");
       let layout;
       try { layout = await readSlotLayout(dev.link, 1000, 2); }
       catch (e) {
         // Any unsupported/failed slot INFO uses the outer warning-only path.
         throw fail("slotbackup", `Sample layout unavailable (${e.message}); continuing without backup.`);
       }
-      if (strict && !layout) throw fail("slotbackup", "Sample layout could not be verified. No update was started.");
+      if (protect && !layout) throw fail("slotbackup", "Sample layout could not be verified. No update was started.");
       if (layout && !snapshot)
         throw fail("slotbackup", "Atomic sample backup unsupported; continuing without backup.");
       if (layout && (split || layout.slots.some((sl) => sl.nz))) {
@@ -1902,7 +1906,7 @@ async function installKeepingSlots(up, image, product, board, hooks) {
             readArchive(file);                                // verify the in-memory archive
           } catch (e) { throw fail("slotbackup", e.message); }
           let retained;
-          try { retained = await (strict ? h.saveStrict : h.save)(file, st.name); }
+          try { retained = await (protect ? h.saveStrict : h.save)(file, st.name); }
           catch (e) { throw fail("slotbackup", "The recovery backup could not be saved (" + e.message + ")."); }
           if (retained !== true)
             throw fail("slotbackupconfirm", "The browser could not confirm saving the recovery backup.", st.name);
@@ -1919,7 +1923,7 @@ async function installKeepingSlots(up, image, product, board, hooks) {
       // independently by Updater.install() and admitted().
       await cancelInstallSnapshot(dev.link, snapshot);
       snapshot = null;
-      if (strict) throw e;
+      if (protect) throw e;
       move = null; // No verified recovery archive exists.
       unprotected = true;
       h.say("slotunprotectedwarning", e?.message || String(e));
@@ -1992,6 +1996,14 @@ const TEXT = {
     ctlbundlebad: "内蔵 Bluetooth コントローラーがないか、破損しているか、このビルドと一致しません。",
     evidencelink: "開発検証記録", archiveheading: "ビルド履歴", archiveintro: "SHA確認済みビルドとソースのみの状態・未入手アーカイブ・失敗ビルドを区別します。コミットだけではインストールできません。",
     choosebuild: "このビルドを選ぶ", otherbuilds: "その他のチェックポイント (インストール不可)", unapproved: "このパッケージには機種別検証記録がないため、自動インストールできません。",
+    advancedbuild: "その他のファームウェアと機種",
+    quickconnect: "キーボードを1台だけUSBで接続し、機種を確認してください。",
+    quickwrong: "接続された機種が選択したファームウェアと一致しません。",
+    quickota: "キーボードは更新モードです。標準インストールを開始できません。",
+    quicklabel: "推奨",
+    quicksafety: "更新前にサンプルを自動で保護します。完了までUSBを抜かないでください。",
+    quickconfirm: "\n\nサンプルの配置を確認し、必要に応じて検証済みのバックアップを自動保存します。保護できない場合は書き込みません。USBを抜かないでください。",
+    advancedsafety: "大切なサンプルとプロジェクトをバックアップしてください。完了までUSBを抜かないでください。",
     title: "DnBOX をインストール",
     intro: "SMK-37 Pro / Elite 向けファームウェア。USB で接続して機種とビルドを選び、サンプルのバックアップ保護を確認してインストールします。PC の Chrome または Edge をご使用ください。",
     warn: "書き込み中は USB を抜かないでください。",
@@ -2104,6 +2116,14 @@ const TEXT = {
     ctlbundlebad: "Bundled Bluetooth controller is missing, damaged or does not match this build.",
     evidencelink: "Development validation record", archiveheading: "Build history", archiveintro: "SHA-verified builds are separated from source-only checkpoints, unavailable archives and failed builds. A source commit alone is not flashable firmware.",
     choosebuild: "Select this build", otherbuilds: "Other checkpoints — not available for installation", unapproved: "No model-specific development/release validation for this package. Automatic installation is disabled.",
+    advancedbuild: "Other firmware or model options",
+    quickconnect: "Connect one keyboard via USB to verify its model.",
+    quickwrong: "The connected keyboard does not match this firmware. Check the model above.",
+    quickota: "The keyboard is in update mode. The standard install cannot start here.",
+    quicklabel: "Recommended",
+    quicksafety: "Sample protection runs automatically before the update. Keep USB connected until it finishes.",
+    quickconfirm: "\n\nThe browser will check the sample layout and save a verified backup if samples need to move. If protection fails, firmware will not be written. Keep USB connected.",
+    advancedsafety: "Keep a backup of important samples and projects. Keep USB connected until the update finishes.",
     title: "Install firmware",
     intro: "Firmware for SMK-37 Pro and Elite. Connect over USB, choose your build, and install with sample-backup safeguards. Use Chrome or Edge on a computer.",
     warn: "Do not unplug the USB cable while writing.",
@@ -2491,7 +2511,7 @@ $("download").addEventListener("click", (event) => {
   event.preventDefault();
   try {
     const { version: v, pkg: p } = currentSelection();
-    if (hasVerifiedNightlySelection(v, p) &&
+    if (!nightlyInstallHold(v, p) && hasVerifiedNightlySelection(v, p) &&
         $("download").href === verifiedDownload.href) {
       const link = document.createElement("a");
       link.href = verifiedDownload.href;
@@ -2518,6 +2538,7 @@ function setConnected(on, detail) {
   $("conn").textContent = on ? t("connected") : t("notconnected");
   $("connDetail").textContent = detail || t("connhelp");
   $("connbtn").textContent = t("connect");
+  updateInstallGate();
 }
 
 async function midiAccess() {
@@ -2676,7 +2697,7 @@ function suggestModel(deviceModel) {
   const model = String(deviceModel || "").replace(/^ota-/i, "");
   const want = MODEL_KEYS.find(k => sameKeyboard(MODELS[k], model));
   if (!want || !avail.includes(want)) return;
-  if (want) {
+  if (want !== chosenModel) {
     chosenModel = want;
     const input = document.querySelector(`#models input[value="${want}"]`);
     if (input) input.checked = true;
@@ -2730,7 +2751,7 @@ function refreshMeta() {
     return;
   }
   $("pkgmeta").textContent = `${pkg.product} · ${(pkg.size / 1024).toFixed(0)} KB`;
-  if (hasVerifiedNightlySelection(ver, pkg)) {
+  if (!nightlyInstallHold(ver, pkg) && hasVerifiedNightlySelection(ver, pkg)) {
     link.href = verifiedDownload.href;
     link.download = new URL(pkg.pkg).pathname.split("/").pop();
     link.hidden = false;
@@ -2783,16 +2804,29 @@ function hasCurrentVerifiedSelection() {
   const { version, pkg } = currentSelection();
   return !nightlyInstallHold(version, pkg) && hasVerifiedNightlySelection(version, pkg);
 }
+function quickInstallSelection(v,p) {
+  return v?.version === catalogLive.latest && ownerTestedRelease(v) && p?.controller_strategy === "bundled";
+}
+function quickInstallLinkIssue() {
+  if (!connected || !lastId) return "quickconnect";
+  if (/^ota-/i.test(lastId.model)) return "quickota";
+  return sameKeyboard(lastId.model, currentSelection().pkg?.product?.split("_")[0]) ? null : "quickwrong";
+}
 function updateInstallGate() {
   const { version: v, pkg: p } = currentSelection();
   const checked = isCatalogChecked(v,p);
-  const needsAck = checked && !$("devagree").checked;
+  const quick = quickInstallSelection(v,p);
+  const issue = quick ? quickInstallLinkIssue() : null;
+  const needsAck = checked && !quick && !$("devagree").checked;
+  $("install-safety").textContent = t(quick ? "quicksafety" : "advancedsafety");
+  $("quick-build").textContent = checked && p ? `${quick ? t("quicklabel") + " · " : ""}${buildDisplayLabel(v,p)} · ${p.product.split("_")[0]}` : "";
   const held = nightlyInstallHold(v,p);
-  $("go").disabled = writing || held || !hasVerifiedNightlySelection(v,p) || needsAck;
+  $("go").disabled = writing || held || !hasVerifiedNightlySelection(v,p) || needsAck || !!issue;
   // This is explanatory UI only; the existing hash, package and write guards remain authoritative.
   $("installhint").textContent = t(writing ? "hintbusy"
     : held ? "installhold"
     : !checked ? "hintblocked"
+    : issue ? issue
     : !image ? "hintverifying"
     : needsAck ? "hintack"
     : "hintready");
@@ -2893,7 +2927,7 @@ function renderBuildInfo(v,p) {
   const link=$("buildevidence"), evidence=evidenceUrl(v.evidence_url);link.hidden=!evidence;
   if(evidence)link.href=evidence;else link.removeAttribute("href");
   const tested = ownerTestedRelease(v);
-  $("devagreewrap").hidden = v.status !== "dev-checked" && !tested;
+  $("devagreewrap").hidden = quickInstallSelection(v,p) || (v.status !== "dev-checked" && !tested);
   $("consent-copy").textContent = t(tested ? "releaseagree" : "devagree");
   updateInstallGate();
 }
@@ -2921,7 +2955,7 @@ function renderBuildHistory() {
     el.append(m);
     if(availableModels(v).length){
       const btn=document.createElement("button");btn.type="button";btn.textContent=t("choosebuild");
-      btn.addEventListener("click",()=>{$("version").value=v.version;refreshModelUi();loadSelectedPackage();$("pick").scrollIntoView({block:"start"});});
+      btn.addEventListener("click",()=>{$("firmware-options").open=true;$("version").value=v.version;refreshModelUi();loadSelectedPackage();$("pick").scrollIntoView({block:"start"});});
       el.append(btn);
     }
     box.append(el);
@@ -3123,12 +3157,12 @@ function fillVersions() {
 
 // In-page confirmation: iOS Web MIDI app webviews block or auto-dismiss window.confirm(), which made Install always "cancelled".
 let confirmPending = false;
-function confirmWrite(product, strict = false) {
+function confirmWrite(product, strict = false, quick = false) {
   if (confirmPending) return Promise.resolve(false);
   confirmPending = true;
   const from = lastId ? lastId.text : "(not connected yet — Connect first if you can)";
   const box = $("inconfirm");
-  $("inconfirmtext").textContent = t("confirm") + from + t("confirmto") + product + (strict ? "\n\nThe test build is not hardware qualified. The browser will automatically save and verify the sample backup before writing firmware. Keep USB connected." : t("confirmrisk"));
+  $("inconfirmtext").textContent = t("confirm") + from + t("confirmto") + product + (quick ? t("quickconfirm") : strict ? "\n\nThe test build is not hardware qualified. The browser will automatically save and verify the sample backup before writing firmware. Keep USB connected." : t("confirmrisk"));
   box.hidden = false; box.scrollIntoView && box.scrollIntoView({ block: "center" });
   return new Promise((resolve) => {
     const done = (v) => { confirmPending = false; box.hidden = true; $("inconfirmok").onclick = $("inconfirmno").onclick = null; resolve(v); };
@@ -3371,9 +3405,9 @@ async function run(img, product, opts = {}) {
     };
     const ota = await up.find((id) => /^ota-/i.test(id.model));
     if (opts.admitted && !opts.admitted()) { ota?.link.close(); throw new Error(t("unapproved")); }
-    if (ota && opts.factoryData) {
+    if (ota && (opts.factoryData || opts.quickInstall)) {
       ota.link.close();
-      throw fail("splitrecovery", "This factory-data build cannot start from update mode.");
+      throw fail("splitrecovery", "This install cannot start from update mode.");
     }
     if (ota) {
       // Interrupted upgrade/downgrade/stock write: finish with this package (same keyboard family).
@@ -3396,6 +3430,7 @@ async function run(img, product, opts = {}) {
         progress: (f) => { $("bar").value = Math.min(up.verified ? 100 : 99, f * 100); },
         save: (file, name) => saveSlotBackup(file, name),
         saveStrict: saveVerifiedSlotBackup, factoryData: opts.factoryData === true,
+        requireSampleSnapshot: opts.quickInstall === true,
       });
       unprotected = r.unprotected === true;
       if (opts.factoryData) { $("bar").value = 100; sayK("done"); }
@@ -3436,21 +3471,26 @@ $("go").parentElement.addEventListener("click", (e) => {
   if (!$("go").disabled || writing) return;
   const { version, pkg } = currentSelection();
   if (nightlyInstallHold(version, pkg)) { installBlocked(t("installhold")); return; }
-  installBlocked(!$("devagree").checked ? "Install is locked: tick the firmware consent box above, then press Install."
+  if (quickInstallSelection(version, pkg) && quickInstallLinkIssue()) {
+    installBlocked(t(quickInstallLinkIssue())); return;
+  }
+  installBlocked(!quickInstallSelection(version, pkg) && !$("devagree").checked ? "Install is locked: tick the firmware consent box above, then press Install."
     : "Install is locked: the selected package is not downloaded and verified yet. Choose the model/version again and wait for 'Ready to install'.");
 });
 $("go").addEventListener("click", async () => {
   if (writing) { installBlocked("An install is already running."); return; }
   const selection = currentSelection();
   if (nightlyInstallHold(selection.version, selection.pkg)) { installBlocked(t("installhold")); return; }
-  if (!$("devagree").checked) { installBlocked("Tick the firmware consent box above, then press Install."); return; }
+  const quick = quickInstallSelection(selection.version, selection.pkg);
+  const hasConsent = () => quick ? !quickInstallLinkIssue() : $("devagree").checked;
+  if (!hasConsent()) { installBlocked(t(quick ? quickInstallLinkIssue() : "hintack")); return; }
   if ($("go").disabled || !hasCurrentVerifiedSelection()) { installBlocked("The selected package is not verified yet. Choose the model/version again and wait for 'Ready to install'."); return; }
   $("status").textContent = "Starting install…";
   $("status").textContent = "Confirm below: press OK — write firmware.";
   const confirmProduct = selectedProduct, confirmSerial = loadSerial;
   const factoryData = hasFactoryData(image);
-  if (!(await confirmWrite(selectedProduct, factoryData))) { installBlocked("Install cancelled. Press Install again and choose OK — write firmware."); return; }
-  if (writing || loadSerial !== confirmSerial || selectedProduct !== confirmProduct || !$("devagree").checked || !hasCurrentVerifiedSelection()) { installBlocked("Selection changed while confirming. Press Install again."); return; }
+  if (!(await confirmWrite(selectedProduct, factoryData, quick))) { installBlocked("Install cancelled. Press Install again and choose OK — write firmware."); return; }
+  if (writing || loadSerial !== confirmSerial || selectedProduct !== confirmProduct || !hasConsent() || !hasCurrentVerifiedSelection()) { installBlocked("Selection changed while confirming. Press Install again."); return; }
   const { version: ver, pkg } = currentSelection();
   const selectedImage = image, product = selectedProduct, controller = ctl, serial = loadSerial;
   $("go").disabled = true;
@@ -3477,10 +3517,10 @@ $("go").addEventListener("click", async () => {
   if (!bundled && ctl) {
     try { img = insertCtl(image, ctl); } catch (e) { sayK("ctlbad", e.message); updateInstallGate(); return; }
   }
-  if (!$("devagree").checked) { updateInstallGate(); return; }
+  if (!hasConsent()) { updateInstallGate(); return; }
   $("go").disabled = true;   // sync before the first await in run()
-  run(img, selectedProduct, { foreign: false, factoryData, receiptBuild: selectedInstallBuild(ver, pkg, chosenModel), admitted: () => loadSerial === serial &&
-    image === selectedImage && (bundled || ctl === controller) && $("devagree").checked &&
+  run(img, selectedProduct, { foreign: false, factoryData, quickInstall: quick, receiptBuild: selectedInstallBuild(ver, pkg, chosenModel), admitted: () => loadSerial === serial &&
+    image === selectedImage && (bundled || ctl === controller) && hasConsent() &&
     hasCurrentVerifiedSelection() });
 });
 $("stockgo").addEventListener("click", async () => {

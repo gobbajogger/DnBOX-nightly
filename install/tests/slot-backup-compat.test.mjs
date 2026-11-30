@@ -74,6 +74,8 @@ async function mockInstall(o = {}) {
   const h = {
     sameKeyboard: (a, b) => a.toLowerCase() === b.toLowerCase(),
     admitted: () => o.admitted !== false,
+    requireSampleSnapshot: o.quick === true,
+    saveStrict: async () => { log.saves++; return !o.downloadDeclines; },
     say: (key, detail) => {
       if (key === 'slotunprotectedwarning') log.warnings.push(String(detail));
     },
@@ -159,7 +161,7 @@ test('iPhone WebMIDI: warning is in-page, with no second backup approval', () =>
   assert.ok(!html.includes('confirmUnprotectedInstall('));
   assert.ok(!html.includes('id="backup-retained"'));
   assert.ok(html.includes('navigator.requestMIDIAccess({ sysex: true })'));
-  assert.ok(html.includes('function confirmWrite(product, strict = false)'));
+  assert.match(html, /function confirmWrite\(product, strict = false, quick = false\)/);
 });
 
 test('all inline JavaScript compiles; no catalog mutation', () => {
@@ -168,4 +170,23 @@ test('all inline JavaScript compiles; no catalog mutation', () => {
   for (const script of scripts) assert.doesNotThrow(() => new Function(script[1]));
   assert.ok(html.includes('const catalog = {"schema":1,'));
   assert.ok(html.includes('"display_version":"0.0.24.1"'));
+});
+
+test('quick install retains a verified sample snapshot before requesting writes', async () => {
+  const r = await mockInstall({ quick: true, snapshot: true });
+  assert.equal(r.saves, 1);
+  assert.equal(r.atomic, 1);
+  assert.equal(r.writes, 1);
+  assert.equal(r.restores, 1);
+});
+test('quick install with missing snapshot support stops before writing', async () => {
+  const r = await mockInstall({ quick: true });
+  assert.equal(r.writes, 0);
+  assert.equal(r.error, 'slotbackup');
+});
+test('quick install with failed retention stops and cancels snapshot', async () => {
+  const r = await mockInstall({ quick: true, snapshot: true, downloadDeclines: true });
+  assert.equal(r.writes, 0);
+  assert.equal(r.cancels, 1);
+  assert.equal(r.error, 'slotbackupconfirm');
 });
