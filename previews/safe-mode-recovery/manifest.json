@@ -1,36 +1,38 @@
 {
   "purpose": "Public isolated UI simulation; no hardware evidence",
-  "source_html_sha256": "949ac0c2b650cb2c0e022ff620f9562e9c3403fc9f488818eb9821d569e437c5",
-  "harness_sha256": "39a3ca5fb08be4f367be5e0b5b7479ea5bac50b6ba7b23d9df0d3d52f0487d8c",
-  "fake_midi_sha256": "352cb7c837b5aa8fc7733360417bb2a6d940da01b6a8b31f14a4ea97f3d09c98",
+  "source_html_sha256": "623df0ce14fe4b4814b9321c3bd91d998cbad70d3da15299af17795bf8810c78",
+  "harness_sha256": "7e4228eef44f8b32955ffd6403d0dc9246e16c0e31c7401f2c2b4676ba873db5",
+  "fake_midi_sha256": "2f5b0b8d820516da6a1855c508b2704c32eb748959a2c13431fd57f5f152528c",
   "fake_midi_change": "Only replace Web MIDI property installation with resolution of the already-installed immutable fake-access promise.",
   "packages": [
     {
       "model": "elite",
-      "catalog_id": "nightly-9891be98-safe-mode-recovery-dev",
-      "source_commit": "9891be9827d2d5c3c800d50c62840d88e95200e3",
+      "catalog_id": "nightly-5d658f83-safe-mode-recovery-dev",
+      "source_commit": "5d658f83f0d88e3e4d5fdd2a8c5354d13aceaace",
       "product": "SMK-37 Elite_900",
-      "size": 751380,
-      "sha256": "31e79d6c75cce179f41018767361d10066a0c5643ba48fada93489607b5663bc",
+      "size": 857761,
+      "sha256": "baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346",
       "loader_sha256": "800c5ea56487f85c047466ed4e3970b2d070c4f73551582c926e3de82622d4fa",
-      "pkg": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/31e79d6c75cce179f41018767361d10066a0c5643ba48fada93489607b5663bc/DnBOX-0.0.28.1-SMK37-Elite-recovery.fwsc"
+      "fittab_layout": "app-9be00",
+      "pkg": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346/DnBOX-0.0.28.1-SMK37-Elite-recovery.fwsc"
     },
     {
       "model": "pro",
-      "catalog_id": "nightly-9891be98-safe-mode-recovery-dev",
-      "source_commit": "9891be9827d2d5c3c800d50c62840d88e95200e3",
+      "catalog_id": "nightly-5d658f83-safe-mode-recovery-dev",
+      "source_commit": "5d658f83f0d88e3e4d5fdd2a8c5354d13aceaace",
       "product": "SMK-37 Pro_900",
-      "size": 751380,
-      "sha256": "bccb89e62d7ec532186188628f30801aea97d9d8e1ea2f58f14fe284c3ef2549",
+      "size": 857761,
+      "sha256": "9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10",
       "loader_sha256": "67ffe2a63fc555e0462f0e0ab783f510cecb7a64fa870a4d3a1a007644a6b9b4",
-      "pkg": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/bccb89e62d7ec532186188628f30801aea97d9d8e1ea2f58f14fe284c3ef2549/DnBOX-0.0.28.1-SMK37-Pro-recovery.fwsc"
+      "fittab_layout": "app-9be00",
+      "pkg": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10/DnBOX-0.0.28.1-SMK37-Pro-recovery.fwsc"
     }
   ],
   "source_module_tags_and_contents_preserved": true,
   "frame_policy": "frame-src 'none'; object-src 'none'",
   "expected_success": {
     "stage1": 22,
-    "stage2": 1804,
+    "stage2": 1780,
     "byte_mismatches": 0,
     "postflight": [
       51,
@@ -40,12 +42,12 @@
   },
   "expected_refusal": {
     "stage1": 22,
-    "stage2": 27,
+    "stage2": 19,
     "terminal_code": -20,
     "byte_mismatches": 0,
     "postflight": []
   },
-  "preview_html_sha256": "0af2816c0e6109427855e864c76dee3e47316365904005665f4ef52fdb5be2e4",
-  "bootstrap_sha256": "ff36cf8c6d403246b1a770e40d09ec930c2a96b7526aaa0612fa8f186e5a308e",
-  "fixture_builder_sha256": "de794aeeb06f141430bbe0f36db964809adcf433f11bcdf7b4967ae2f4f9fc99"
+  "preview_html_sha256": "4e8c0606cb5cdeec6ae79312f3822eda82e14ed9d77ada638f8933d01368b902",
+  "bootstrap_sha256": "483e9e1392382708ba0a2e641b4272fd78c262e52e789a85662f4e4c054479b5",
+  "fixture_builder_sha256": "813353b6ea5f59baf3ecb2c0ead16fb34baf562f1e49fd1180c19024b3edf922"
 }

@@ -41,18 +41,18 @@
     const finished = refuse ? /sample/i.test(status) && status.includes('-20') && !log.includes('done ')
       : document.getElementById('bar')?.value === 100 && status.includes('Recovery installed');
     const statsPass = stats && stats.upgrade === 2 && stats.stage1 === 22 &&
-      stats.stage2 === (refuse ? 27 : 1804) && stats.editorBefore >= 2 &&
+      stats.stage2 === (refuse ? CONFIG.expected_refusal.stage2 : CONFIG.expected_success.stage2) && stats.editorBefore >= 2 &&
       JSON.stringify(stats.postflight) === JSON.stringify(expectedPostflight) && !stats.unexpected.length;
     simulation.stats = stats || null;
     simulation.byteMismatches = byteMismatches;
-    simulation.terminalCode = refuse && finished && stats?.stage2 === 27 ? -20 : null;
+    simulation.terminalCode = refuse && finished && stats?.stage2 === CONFIG.expected_refusal.stage2 ? -20 : null;
     simulation.appStatus = status;
     simulation.result = simulation.errors.length || stats?.unexpected.length ? 'FAIL'
       : finished ? (statsPass ? 'PASS' : 'FAIL') : 'WAIT';
     document.getElementById('simulation-result').textContent = `${simulation.result} — ${simulation.phase}`;
     document.getElementById('simulation-summary').textContent =
       `Model: ${model}; scenario: ${refuse ? 'terminal refusal' : 'successful recovery'}; ` +
-      `stage 1: ${stats?.stage1 || 0}/22; stage 2: ${stats?.stage2 || 0}/${refuse ? 27 : 1804}; ` +
+      `stage 1: ${stats?.stage1 || 0}/22; stage 2: ${stats?.stage2 || 0}/${refuse ? CONFIG.expected_refusal.stage2 : CONFIG.expected_success.stage2}; ` +
       `byte mismatches: ${byteMismatches}; terminal: ${simulation.terminalCode ?? 'none'}; ` +
       `postflight: [${stats?.postflight || []}]; errors: ${simulation.errors.length}.`;
     document.getElementById('simulation-json').textContent = JSON.stringify(simulation, null, 2);

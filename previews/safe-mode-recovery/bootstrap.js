@@ -2,7 +2,7 @@
 // Generated preview only. Never loaded by the production installer.
 (() => {
   'use strict';
-  const CONFIG = {"purpose":"Public isolated UI simulation; no hardware evidence","source_html_sha256":"949ac0c2b650cb2c0e022ff620f9562e9c3403fc9f488818eb9821d569e437c5","harness_sha256":"39a3ca5fb08be4f367be5e0b5b7479ea5bac50b6ba7b23d9df0d3d52f0487d8c","fake_midi_sha256":"352cb7c837b5aa8fc7733360417bb2a6d940da01b6a8b31f14a4ea97f3d09c98","fake_midi_change":"Only replace Web MIDI property installation with resolution of the already-installed immutable fake-access promise.","packages":[{"model":"elite","catalog_id":"nightly-9891be98-safe-mode-recovery-dev","source_commit":"9891be9827d2d5c3c800d50c62840d88e95200e3","product":"SMK-37 Elite_900","size":751380,"sha256":"31e79d6c75cce179f41018767361d10066a0c5643ba48fada93489607b5663bc","loader_sha256":"800c5ea56487f85c047466ed4e3970b2d070c4f73551582c926e3de82622d4fa","pkg":"https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/31e79d6c75cce179f41018767361d10066a0c5643ba48fada93489607b5663bc/DnBOX-0.0.28.1-SMK37-Elite-recovery.fwsc"},{"model":"pro","catalog_id":"nightly-9891be98-safe-mode-recovery-dev","source_commit":"9891be9827d2d5c3c800d50c62840d88e95200e3","product":"SMK-37 Pro_900","size":751380,"sha256":"bccb89e62d7ec532186188628f30801aea97d9d8e1ea2f58f14fe284c3ef2549","loader_sha256":"67ffe2a63fc555e0462f0e0ab783f510cecb7a64fa870a4d3a1a007644a6b9b4","pkg":"https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/bccb89e62d7ec532186188628f30801aea97d9d8e1ea2f58f14fe284c3ef2549/DnBOX-0.0.28.1-SMK37-Pro-recovery.fwsc"}],"source_module_tags_and_contents_preserved":true,"frame_policy":"frame-src 'none'; object-src 'none'","expected_success":{"stage1":22,"stage2":1804,"byte_mismatches":0,"postflight":[51,52,15]},"expected_refusal":{"stage1":22,"stage2":27,"terminal_code":-20,"byte_mismatches":0,"postflight":[]}};
+  const CONFIG = {"purpose":"Public isolated UI simulation; no hardware evidence","source_html_sha256":"623df0ce14fe4b4814b9321c3bd91d998cbad70d3da15299af17795bf8810c78","harness_sha256":"7e4228eef44f8b32955ffd6403d0dc9246e16c0e31c7401f2c2b4676ba873db5","fake_midi_sha256":"2f5b0b8d820516da6a1855c508b2704c32eb748959a2c13431fd57f5f152528c","fake_midi_change":"Only replace Web MIDI property installation with resolution of the already-installed immutable fake-access promise.","packages":[{"model":"elite","catalog_id":"nightly-5d658f83-safe-mode-recovery-dev","source_commit":"5d658f83f0d88e3e4d5fdd2a8c5354d13aceaace","product":"SMK-37 Elite_900","size":857761,"sha256":"baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346","loader_sha256":"800c5ea56487f85c047466ed4e3970b2d070c4f73551582c926e3de82622d4fa","fittab_layout":"app-9be00","pkg":"https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346/DnBOX-0.0.28.1-SMK37-Elite-recovery.fwsc"},{"model":"pro","catalog_id":"nightly-5d658f83-safe-mode-recovery-dev","source_commit":"5d658f83f0d88e3e4d5fdd2a8c5354d13aceaace","product":"SMK-37 Pro_900","size":857761,"sha256":"9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10","loader_sha256":"67ffe2a63fc555e0462f0e0ab783f510cecb7a64fa870a4d3a1a007644a6b9b4","fittab_layout":"app-9be00","pkg":"https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10/DnBOX-0.0.28.1-SMK37-Pro-recovery.fwsc"}],"source_module_tags_and_contents_preserved":true,"frame_policy":"frame-src 'none'; object-src 'none'","expected_success":{"stage1":22,"stage2":1780,"byte_mismatches":0,"postflight":[51,52,15]},"expected_refusal":{"stage1":22,"stage2":19,"terminal_code":-20,"byte_mismatches":0,"postflight":[]}};
   const params = new URLSearchParams(location.search);
   const model = params.get('model') || 'elite';
   const refuse = params.get('refuse') === '1';
@@ -35,9 +35,8 @@ function packageData(raw) {
   const logical = new Uint8Array(raw.length - 20);
   for (let i = 0; i < 20; i++) logical.set(raw.subarray(i * 48, i * 48 + 47), i * 47);
   logical.set(raw.subarray(960), 940);
-  function decode(data) {
+  function decode(data, key = 65535) {
     const out = Uint8Array.from(data);
-    let key = 65535;
     for (let i = 0; i < out.length; i++) {
       out[i] ^= key & 255;
       key = ((key << 1) ^ (key & 0x8000 ? 0x1021 : 0)) & 65535;
@@ -67,19 +66,34 @@ function packageData(raw) {
     return out;
   }
   const stage2 = [...header, [entries.get(0)[0] + 0x4000, 32]];
-  for (const type of [101, 102, 105, 104]) stage2.push(...chunks(type));
+  for (const type of [101, 102, 105, 104]) if (entries.has(type)) stage2.push(...chunks(type));
   for (let i = 0x4000; i < 0x9D000; i += 512) stage2.push([entries.get(0)[0] + i, 512]);
-  for (const type of [101, 102, 105, 104]) stage2.push(...chunks(type), ...chunks(type));
+  for (const type of [101, 102, 105, 104]) if (entries.has(type)) stage2.push(...chunks(type), ...chunks(type));
   stage2.push([0xF0000000, 8]);
-  if (stage1.length !== 22 || stage2.length !== 1804) throw Error('Fixture request-count mismatch');
+  const guard_after = 3 + [101, 102].filter(t => entries.has(t)).reduce((n, t) => n + chunks(t).length, 0);
+  if (stage1.length !== 22 || stage2.length !== (entries.has(102) ? 1804 : 1780)) throw Error('Fixture request-count mismatch');
+  let fittab = entries.get(102)?.[1];
+  if (!fittab) {
+    const flash = entries.get(0)[1], isd = decode(flash.subarray(64, 96));
+    const keyOffset = view(isd).getUint32(4, true), keyData = flash.subarray(keyOffset, keyOffset + 32);
+    let threshold = Array.from(keyData.subarray(0, 16)).reduce((a, b) => a + b, 0) & 255;
+    threshold = threshold >= 224 ? 170 : threshold <= 16 ? 85 : threshold;
+    let key = 0;
+    for (let i = 0; i < 16; i++) if ((keyData[16 + i] ^ keyData[15 - i]) < threshold) key |= 1 << i;
+    fittab = new Uint8Array(4096);
+    for (let i = 0; i < 4096; i += 32)
+      fittab.set(decode(flash.subarray(0x9BE00 + i, 0x9BE00 + i + 32), key ^ ((0x97E00 + i) >> 2)), i);
+  }
+  if (String.fromCharCode(...fittab.subarray(0, 4)) !== 'FTB1' ||
+      String.fromCharCode(...fittab.subarray(0x580, 0x584)) !== 'FTR1') throw Error('Fixture FITTAB mismatch');
   const pair7 = data => Array.from(data).flatMap(b => [b & 127, b >> 7]);
   const info = [3, 64, ...Array(9).fill(0), 0x58, 1];
   for (const [offset, size] of [[0xC2000, 0x10000], [0xD6000, 0xD000], [0xB3000, 0x8000]]) {
     for (const n of [offset / 4096, size / 4096, 0]) info.push(n & 127, n >> 7);
   }
-  return {logical, stage1, stage2, replies: {
+  return {logical, stage1, stage2, guard_after, replies: {
     '15': info,
-    '51': [1, ...pair7(entries.get(102)[1].subarray(0, 16))],
+    '51': [1, ...pair7(fittab.subarray(0, 16))],
     '52': [1, ...pair7(entries.get(104)[1].subarray(0, 32))]
   }};
 }
@@ -96,18 +110,18 @@ function packageData(raw) {
     const finished = refuse ? /sample/i.test(status) && status.includes('-20') && !log.includes('done ')
       : document.getElementById('bar')?.value === 100 && status.includes('Recovery installed');
     const statsPass = stats && stats.upgrade === 2 && stats.stage1 === 22 &&
-      stats.stage2 === (refuse ? 27 : 1804) && stats.editorBefore >= 2 &&
+      stats.stage2 === (refuse ? CONFIG.expected_refusal.stage2 : CONFIG.expected_success.stage2) && stats.editorBefore >= 2 &&
       JSON.stringify(stats.postflight) === JSON.stringify(expectedPostflight) && !stats.unexpected.length;
     simulation.stats = stats || null;
     simulation.byteMismatches = byteMismatches;
-    simulation.terminalCode = refuse && finished && stats?.stage2 === 27 ? -20 : null;
+    simulation.terminalCode = refuse && finished && stats?.stage2 === CONFIG.expected_refusal.stage2 ? -20 : null;
     simulation.appStatus = status;
     simulation.result = simulation.errors.length || stats?.unexpected.length ? 'FAIL'
       : finished ? (statsPass ? 'PASS' : 'FAIL') : 'WAIT';
     document.getElementById('simulation-result').textContent = `${simulation.result} — ${simulation.phase}`;
     document.getElementById('simulation-summary').textContent =
       `Model: ${model}; scenario: ${refuse ? 'terminal refusal' : 'successful recovery'}; ` +
-      `stage 1: ${stats?.stage1 || 0}/22; stage 2: ${stats?.stage2 || 0}/${refuse ? 27 : 1804}; ` +
+      `stage 1: ${stats?.stage1 || 0}/22; stage 2: ${stats?.stage2 || 0}/${refuse ? CONFIG.expected_refusal.stage2 : CONFIG.expected_success.stage2}; ` +
       `byte mismatches: ${byteMismatches}; terminal: ${simulation.terminalCode ?? 'none'}; ` +
       `postflight: [${stats?.postflight || []}]; errors: ${simulation.errors.length}.`;
     document.getElementById('simulation-json').textContent = JSON.stringify(simulation, null, 2);
@@ -158,7 +172,7 @@ window.board = (() => {
   function frame(cmd,p){return [240,...pack([0,89,cmd,p.length,0,0,...p,(~p.reduce((a,b)=>a+b,0))&255]),247];}
   function emit(p){queueMicrotask(()=>input.onmidimessage?.({data:Uint8Array.from(p)}));}
   function next(){
-    if(stage===2 && FIXTURE.refuse && at===27){emit(frame(49,[1,236,255,255,255]));return;}
+    if(stage===2 && FIXTURE.refuse && at===FIXTURE.guard_after){emit(frame(49,[1,236,255,255,255]));return;}
     pending=FIXTURE['stage'+stage][at];
     if(!pending)throw Error('No next simulated request');
     const [a,n]=pending;emit(frame(48,[0,a&255,(a>>>8)&255,(a>>>16)&255,(a>>>24)&255,n&255,n>>>8,0]));

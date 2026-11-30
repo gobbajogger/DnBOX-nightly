@@ -25,8 +25,8 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
-def decode(data):
-    key, out = 65535, bytearray(data)
+def decode(data, key=65535):
+    out = bytearray(data)
     for i in range(len(out)):
         out[i] ^= key & 255
         key = ((key << 1) ^ (0x1021 if key & 0x8000 else 0)) & 65535
@@ -58,19 +58,35 @@ def package_data(raw):
 
     stage2 = header + [[entries[0][0] + 0x4000, 32]]
     for typ in (101, 102, 105, 104):
-        stage2 += chunks(typ)
+        if typ in entries: stage2 += chunks(typ)
     stage2 += [[entries[0][0] + i, 512] for i in range(0x4000, 0x9D000, 512)]
     for typ in (101, 102, 105, 104):
-        stage2 += chunks(typ) + chunks(typ)
+        if typ in entries: stage2 += chunks(typ) + chunks(typ)
     stage2 += [[0xF0000000, 8]]
-    assert len(stage1) == 22 and len(stage2) == 1804
+    guard_after = 3 + sum(len(chunks(t)) for t in (101, 102) if t in entries)
+    assert len(stage1) == 22 and len(stage2) == (1804 if 102 in entries else 1780)
+    if 102 in entries:
+        fittab = entries[102][1]
+    else:
+        flash = entries[0][1]
+        isd = decode(flash[64:96])
+        assert isd[16:32].startswith(b'isd_config.ini')
+        key_off = struct.unpack_from('<I', isd, 4)[0]
+        key_data = flash[key_off:key_off + 32]
+        threshold = sum(key_data[:16]) & 255
+        threshold = 170 if threshold >= 224 else 85 if threshold <= 16 else threshold
+        key = sum(1 << i for i in range(16) if key_data[16 + i] ^ key_data[15 - i] < threshold)
+        encrypted = flash[0x9BE00:0x9CE00]
+        fittab = b''.join(decode(encrypted[i:i + 32], key ^ ((0x97E00 + i) >> 2))
+                          for i in range(0, 4096, 32))
+    assert len(fittab) == 4096 and fittab[:4] == b'FTB1' and fittab[0x580:0x584] == b'FTR1'
     pair7 = lambda data: [x for b in data for x in (b & 127, b >> 7)]
     info = [3, 64, *([0, 0, 0] * 3), 0x58, 1]
     for off, size in ((0xC2000, 0x10000), (0xD6000, 0xD000), (0xB3000, 0x8000)):
         for n in (off // 4096, size // 4096, 0):
             info += [n & 127, n >> 7]
-    return dict(logical=list(logical), stage1=stage1, stage2=stage2,
-                replies={'15': info, '51': [1] + pair7(entries[102][1][:16]),
+    return dict(logical=list(logical), stage1=stage1, stage2=stage2, guard_after=guard_after,
+                replies={'15': info, '51': [1] + pair7(fittab[:16]),
                          '52': [1] + pair7(entries[104][1][:32])})
 
 
@@ -86,7 +102,7 @@ window.board = (() => {
   function frame(cmd,p){return [240,...pack([0,89,cmd,p.length,0,0,...p,(~p.reduce((a,b)=>a+b,0))&255]),247];}
   function emit(p){queueMicrotask(()=>input.onmidimessage?.({data:Uint8Array.from(p)}));}
   function next(){
-    if(stage===2 && FIXTURE.refuse && at===27){emit(frame(49,[1,236,255,255,255]));return;}
+    if(stage===2 && FIXTURE.refuse && at===FIXTURE.guard_after){emit(frame(49,[1,236,255,255,255]));return;}
     pending=FIXTURE['stage'+stage][at];
     if(!pending)throw Error('No next simulated request');
     const [a,n]=pending;emit(frame(48,[0,a&255,(a>>>8)&255,(a>>>16)&255,(a>>>24)&255,n&255,n>>>8,0]));
@@ -197,7 +213,7 @@ def main():
                     stats=page.evaluate('board.stats')
                     assert not stats['unexpected'] and not errors, (stats['unexpected'],errors)
                     assert stats['upgrade']==2 and stats['stage1']==22
-                    assert stats['stage2']==(27 if refuse else 1804),stats
+                    assert stats['stage2']==(fixture['guard_after'] if refuse else len(fixture['stage2'])),stats
                     assert stats['editorBefore']>=2
                     assert stats['postflight']==([] if refuse else [51,52,15]),stats
                     results.append(dict(model=model,scenario='refused' if refuse else 'complete',package_sha256=pin['sha256'],stats=stats,status=page.locator('#status').inner_text(),page_errors=errors))

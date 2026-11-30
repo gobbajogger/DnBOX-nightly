@@ -52,8 +52,8 @@ def main():
         'packages': packages,
         'source_module_tags_and_contents_preserved': True,
         'frame_policy': "frame-src 'none'; object-src 'none'",
-        'expected_success': {'stage1': 22, 'stage2': 1804, 'byte_mismatches': 0, 'postflight': [51, 52, 15]},
-        'expected_refusal': {'stage1': 22, 'stage2': 27, 'terminal_code': -20, 'byte_mismatches': 0, 'postflight': []}
+        'expected_success': {'stage1': 22, 'stage2': 1780, 'byte_mismatches': 0, 'postflight': [51, 52, 15]},
+        'expected_refusal': {'stage1': 22, 'stage2': 19, 'terminal_code': -20, 'byte_mismatches': 0, 'postflight': []}
     }
     bootstrap = (directory / 'bootstrap.template.js').read_text()
     for marker, value in {

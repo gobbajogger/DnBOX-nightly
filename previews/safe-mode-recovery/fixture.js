@@ -5,9 +5,8 @@ function packageData(raw) {
   const logical = new Uint8Array(raw.length - 20);
   for (let i = 0; i < 20; i++) logical.set(raw.subarray(i * 48, i * 48 + 47), i * 47);
   logical.set(raw.subarray(960), 940);
-  function decode(data) {
+  function decode(data, key = 65535) {
     const out = Uint8Array.from(data);
-    let key = 65535;
     for (let i = 0; i < out.length; i++) {
       out[i] ^= key & 255;
       key = ((key << 1) ^ (key & 0x8000 ? 0x1021 : 0)) & 65535;
@@ -37,19 +36,34 @@ function packageData(raw) {
     return out;
   }
   const stage2 = [...header, [entries.get(0)[0] + 0x4000, 32]];
-  for (const type of [101, 102, 105, 104]) stage2.push(...chunks(type));
+  for (const type of [101, 102, 105, 104]) if (entries.has(type)) stage2.push(...chunks(type));
   for (let i = 0x4000; i < 0x9D000; i += 512) stage2.push([entries.get(0)[0] + i, 512]);
-  for (const type of [101, 102, 105, 104]) stage2.push(...chunks(type), ...chunks(type));
+  for (const type of [101, 102, 105, 104]) if (entries.has(type)) stage2.push(...chunks(type), ...chunks(type));
   stage2.push([0xF0000000, 8]);
-  if (stage1.length !== 22 || stage2.length !== 1804) throw Error('Fixture request-count mismatch');
+  const guard_after = 3 + [101, 102].filter(t => entries.has(t)).reduce((n, t) => n + chunks(t).length, 0);
+  if (stage1.length !== 22 || stage2.length !== (entries.has(102) ? 1804 : 1780)) throw Error('Fixture request-count mismatch');
+  let fittab = entries.get(102)?.[1];
+  if (!fittab) {
+    const flash = entries.get(0)[1], isd = decode(flash.subarray(64, 96));
+    const keyOffset = view(isd).getUint32(4, true), keyData = flash.subarray(keyOffset, keyOffset + 32);
+    let threshold = Array.from(keyData.subarray(0, 16)).reduce((a, b) => a + b, 0) & 255;
+    threshold = threshold >= 224 ? 170 : threshold <= 16 ? 85 : threshold;
+    let key = 0;
+    for (let i = 0; i < 16; i++) if ((keyData[16 + i] ^ keyData[15 - i]) < threshold) key |= 1 << i;
+    fittab = new Uint8Array(4096);
+    for (let i = 0; i < 4096; i += 32)
+      fittab.set(decode(flash.subarray(0x9BE00 + i, 0x9BE00 + i + 32), key ^ ((0x97E00 + i) >> 2)), i);
+  }
+  if (String.fromCharCode(...fittab.subarray(0, 4)) !== 'FTB1' ||
+      String.fromCharCode(...fittab.subarray(0x580, 0x584)) !== 'FTR1') throw Error('Fixture FITTAB mismatch');
   const pair7 = data => Array.from(data).flatMap(b => [b & 127, b >> 7]);
   const info = [3, 64, ...Array(9).fill(0), 0x58, 1];
   for (const [offset, size] of [[0xC2000, 0x10000], [0xD6000, 0xD000], [0xB3000, 0x8000]]) {
     for (const n of [offset / 4096, size / 4096, 0]) info.push(n & 127, n >> 7);
   }
-  return {logical, stage1, stage2, replies: {
+  return {logical, stage1, stage2, guard_after, replies: {
     '15': info,
-    '51': [1, ...pair7(entries.get(102)[1].subarray(0, 16))],
+    '51': [1, ...pair7(fittab.subarray(0, 16))],
     '52': [1, ...pair7(entries.get(104)[1].subarray(0, 32))]
   }};
 }

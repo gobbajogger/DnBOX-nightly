@@ -1,25 +1,25 @@
 {
   "status": "PASS",
   "scope": "Static fixture parity and fail-closed Web MIDI override; browser UI still requires manual scenarios",
-  "source_html_sha256": "949ac0c2b650cb2c0e022ff620f9562e9c3403fc9f488818eb9821d569e437c5",
+  "source_html_sha256": "623df0ce14fe4b4814b9321c3bd91d998cbad70d3da15299af17795bf8810c78",
   "source_modules_preserved": true,
   "missing_bootstrap_keeps_native_midi_blocked": true,
   "bootstrap_syntax_valid": true,
   "cases": [
     {
       "model": "elite",
-      "package_sha256": "31e79d6c75cce179f41018767361d10066a0c5643ba48fada93489607b5663bc",
-      "logical_bytes": 751360,
+      "package_sha256": "baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346",
+      "logical_bytes": 857741,
       "stage1": 22,
-      "stage2": 1804,
+      "stage2": 1780,
       "all_bytes_requests_and_replies_equal": true
     },
     {
       "model": "pro",
-      "package_sha256": "bccb89e62d7ec532186188628f30801aea97d9d8e1ea2f58f14fe284c3ef2549",
-      "logical_bytes": 751360,
+      "package_sha256": "9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10",
+      "logical_bytes": 857741,
       "stage1": 22,
-      "stage2": 1804,
+      "stage2": 1780,
       "all_bytes_requests_and_replies_equal": true
     }
   ]

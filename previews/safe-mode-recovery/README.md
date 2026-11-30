@@ -44,12 +44,12 @@ The app controls, transfer logic, package checks, status, and receipt are the
 candidate installer. Reopening a scenario resets the board.
 
 Successful cases must show the app's **Recovery installed** status and a green
-**PASS** banner: stage 1 = 22, stage 2 = 1804, upgrades = 2, zero served-byte
+**PASS** banner: stage 1 = 22, stage 2 = 1780, upgrades = 2, zero served-byte
 mismatches, no unexpected MIDI or page errors, at least two unanswered editor
 probes before recovery, and postflight commands exactly `[51, 52, 15]`.
 
 The refusal case must show a sample-boundary error with `-20`, stage 1 = 22,
-stage 2 = 27, upgrades = 2, no postflight commands, and no completion log. The
+stage 2 = 19, upgrades = 2, no postflight commands, and no completion log. The
 banner's PASS means the expected refusal was correctly displayed, not that an
 installation succeeded.
 
