@@ -4,7 +4,7 @@
 Walks the shipped Remote (built site, Draft host) view by view. For each visible,
 enabled control it performs the control's own gesture (click, arrow key, option
 change) and asserts that the host state changed: the page's rendered state,
-control values, open dialogs, downloads, URL or the Draft status. A control whose
+control values, open dialogs, file pickers, downloads, URL or the Draft status. A control whose
 gesture changes nothing is unbound; the test fails listing every one of them.
 Links must resolve to a built route instead of being clicked.
 
@@ -89,6 +89,13 @@ async def resolve(page, item):
     return page.locator(f'[data-unbound-probe="{match["id"]}"]') if match else None
 
 
+async def open_draft_picker(page, control):
+    async with page.expect_file_chooser(timeout=2000) as requested:
+        await control.click(timeout=2000)
+    chooser = await requested.value
+    assert await chooser.element.get_attribute('id') == 'draft-file'
+
+
 async def gesture(page, item):
     loc = await resolve(page, item)
     if loc is None or not await loc.is_visible() or not await loc.is_enabled():
@@ -120,6 +127,9 @@ async def gesture(page, item):
         await loc.fill(value)
         await loc.dispatch_event('change')
     elif item['tag'] == 'input' and item['type'] == 'file':
+        return 'file'
+    elif 'data-project-action=open' in item['key']:
+        await open_draft_picker(page, loc)
         return 'file'
     else:
         count = len(DOWNLOADS)
@@ -162,7 +172,11 @@ async def walk(browser, size):
             last = now
             await page.wait_for_timeout(150)
 
-    unbound, checked, seen, current, tested, allowed = [], 0, set(), set(), set(), []
+    await fresh(ENGINES[0], VIEWS[0])
+    await page.get_by_label('More actions').click()
+    await open_draft_picker(page, page.locator('#draft-open'))
+
+    unbound, checked, seen, current, tested, allowed = [], 1, set(), set(), set(), []
     for engine in ENGINES:
         for view in VIEWS:
             await fresh(engine, view)
