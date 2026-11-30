@@ -5,6 +5,40 @@
   "latest": "nightly-94197fc8-dev",
   "versions": [
     {
+      "version": "nightly-f5f2d84b-combined-dev",
+      "display_version": "0.0.30",
+      "label": "TEST BUILD — DEVICE NOT TESTED",
+      "status": "dev-checked",
+      "config": "X0X_DEV_PADCAL=0",
+      "hardware_tested": false,
+      "test_build": true,
+      "source_commit": "f5f2d84bce0cb6bac7f39c731813fbfb8527644e",
+      "source_tree": "34e26f1403546cce125ae821c36d5535e4d667ed",
+      "title": "DnBOX 0.0.30 — combined Nightly test build",
+      "description": "Adds the full Synth One patch editor, preset-wheel fixes and sequencer display updates. Includes 906 factory presets and five BREAKs. Start from a running DnBOX keyboard. The installer verifies a sample backup before updating and checks slot contents before adding the included BREAKs. The original Synth One audio comparison passed 481 of 906 presets. Device not tested.",
+      "evidence_url": "https://github.com/gobbajogger/DnBOX/commit/f5f2d84bce0cb6bac7f39c731813fbfb8527644e",
+      "models": {
+        "elite": {
+          "product": "SMK-37 Elite_900",
+          "sha256": "871f231fb70906b7998d213e6f8c35673b68dff6ba09f23c4b2098e1e29d5e7c",
+          "size": 857761,
+          "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
+          "controller_size": 61552,
+          "controller_strategy": "bundled",
+          "pkg": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/871f231fb70906b7998d213e6f8c35673b68dff6ba09f23c4b2098e1e29d5e7c/DnBOX-0.0.30-SMK37-Elite.fwsc"
+        },
+        "pro": {
+          "product": "SMK-37 Pro_900",
+          "sha256": "0649fdeb95f09cf2c255d25afee23119d3b6da63ebbb5d77dcbabb45a3983509",
+          "size": 857761,
+          "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
+          "controller_size": 61552,
+          "controller_strategy": "bundled",
+          "pkg": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/0649fdeb95f09cf2c255d25afee23119d3b6da63ebbb5d77dcbabb45a3983509/DnBOX-0.0.30-SMK37-Pro.fwsc"
+        }
+      }
+    },
+    {
       "version": "nightly-5d658f83-safe-mode-recovery-dev",
       "display_version": "0.0.28.1",
       "label": "TEST BUILD — DEVICE NOT TESTED",
