@@ -1,0 +1,297 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> x0x37-nightly-installer-preview@0.0.0-dev test:installer-safety
+> node --test tests/installer*.test.mjs tests/published-installer/*.test.mjs
+
+PASS: 58 admission cases, including all six independent audit negatives
+✔ tests/installer-download-admission.test.mjs (114.369315ms)
+✔ ../web/x0x_installer.html: stalled headers stops without enabling Install (6.830242ms)
+✔ ../web/x0x_installer.html: stalled body stops without enabling Install (6.445993ms)
+✔ ../web/x0x_installer.html: late digest cannot admit expired bytes (5.053152ms)
+✔ ../web/x0x_installer.html: canceled old selection cannot report timeout over the new selection (2.882468ms)
+✔ ../web/x0x_installer.html: prompt valid response retained and deadline cleaned (4.078261ms)
+✔ ../web/x0x_installer.html: bundled controller resolve after expiry cannot change the timeout state (4.226956ms)
+✔ ../web/x0x_installer.html: stale bundled controller resolve leaves the pending replacement alone (6.631552ms)
+✔ ../web/x0x_installer.html: stale bundled controller resolve leaves the verified replacement alone (3.281038ms)
+✔ ../web/x0x_installer.html: bundled controller reject after expiry cannot change the timeout state (3.074607ms)
+✔ ../web/x0x_installer.html: stale bundled controller reject leaves the pending replacement alone (3.316152ms)
+✔ ../web/x0x_installer.html: stale bundled controller reject leaves the verified replacement alone (2.87757ms)
+✔ ../web/x0x_installer.html: timely bundled controller verification admits the package after acknowledgment (2.89024ms)
+✔ ../web/product-site/install/index.html: stalled headers stops without enabling Install (2.993966ms)
+✔ ../web/product-site/install/index.html: stalled body stops without enabling Install (2.446901ms)
+✔ ../web/product-site/install/index.html: late digest cannot admit expired bytes (2.897631ms)
+✔ ../web/product-site/install/index.html: canceled old selection cannot report timeout over the new selection (2.080147ms)
+✔ ../web/product-site/install/index.html: prompt valid response retained and deadline cleaned (10.827711ms)
+✔ ../web/product-site/install/index.html: bundled controller resolve after expiry cannot change the timeout state (3.104793ms)
+✔ ../web/product-site/install/index.html: stale bundled controller resolve leaves the pending replacement alone (2.783809ms)
+✔ ../web/product-site/install/index.html: stale bundled controller resolve leaves the verified replacement alone (2.632812ms)
+✔ ../web/product-site/install/index.html: bundled controller reject after expiry cannot change the timeout state (2.39372ms)
+✔ ../web/product-site/install/index.html: stale bundled controller reject leaves the pending replacement alone (2.550257ms)
+✔ ../web/product-site/install/index.html: stale bundled controller reject leaves the verified replacement alone (5.475248ms)
+✔ ../web/product-site/install/index.html: timely bundled controller verification admits the package after acknowledgment (5.268296ms)
+✔ ../docs/install/index.html: stalled headers stops without enabling Install (6.159911ms)
+✔ ../docs/install/index.html: stalled body stops without enabling Install (2.800945ms)
+✔ ../docs/install/index.html: late digest cannot admit expired bytes (2.715176ms)
+✔ ../docs/install/index.html: canceled old selection cannot report timeout over the new selection (2.912783ms)
+✔ ../docs/install/index.html: prompt valid response retained and deadline cleaned (6.077227ms)
+✔ ../docs/install/index.html: bundled controller resolve after expiry cannot change the timeout state (8.879944ms)
+✔ ../docs/install/index.html: stale bundled controller resolve leaves the pending replacement alone (9.132956ms)
+✔ ../docs/install/index.html: stale bundled controller resolve leaves the verified replacement alone (8.248411ms)
+✔ ../docs/install/index.html: bundled controller reject after expiry cannot change the timeout state (7.567082ms)
+✔ ../docs/install/index.html: stale bundled controller reject leaves the pending replacement alone (8.522925ms)
+✔ ../docs/install/index.html: stale bundled controller reject leaves the verified replacement alone (8.558138ms)
+✔ ../docs/install/index.html: timely bundled controller verification admits the package after acknowledgment (7.905815ms)
+✔ strict package refuses missing atomic capability and malformed layout before any update (111.834983ms)
+✔ exact valid factory-data readback is needed before reporting verified (115.151971ms)
+✔ unretained, dirty or retained at-risk archive never enters OTA (152.083932ms)
+✔ strict slot bounds reject a package that overlaps reserved FDATA (157.696627ms)
+✔ malformed and wrong bank replies never count as FDATA verification (1.51828ms)
+✔ retention closes and rereads complete saved bytes before reporting success (3.092866ms)
+✔ combined firmware transaction cannot restore saved user samples after reboot (0.618513ms)
+✔ wrong addressed empty-slot reply stops before snapshot commit (51.290263ms)
+✔ catalog quick install without atomic capability refuses before firmware write (118.230019ms)
+✔ loader is closed and no updater starts for factoryData=false foreign=false (5.612365ms)
+✔ loader is closed and no updater starts for factoryData=true foreign=false (2.013718ms)
+✔ catalog loader guidance forbids blind retry and retains the pinned SAFE MODE path (0.729129ms)
+✔ run rejects FDATA without opt-in and non-FDATA with opt-in before MIDI (5.445444ms)
+✔ local/stock intake uses the actual package parser and refuses a valid FDATA-bearing package (276.436191ms)
+✔ elite retains exact addressed backup, but blocks any update that could need restore (195.13041ms)
+✔ elite no-risk install retains atomic snapshot and exact app marker readback, no sample writes (348.279863ms)
+✔ pro retains exact addressed backup, but blocks any update that could need restore (140.93725ms)
+✔ pro no-risk install retains atomic snapshot and exact app marker readback, no sample writes (294.967521ms)
+✔ preflight-legacy stops before OTA or sample writes (126.471631ms)
+✔ backup-map-drift stops before OTA or sample writes (128.367469ms)
+✔ backup-header-slot stops before OTA or sample writes (119.984506ms)
+✔ backup-data-address stops before OTA or sample writes (246.599412ms)
+✔ backup-short stops before OTA or sample writes (138.613884ms)
+✔ backup-malformed-frame stops before OTA or sample writes (135.198674ms)
+✔ retention-denied stops before OTA or sample writes (140.020877ms)
+✔ empty-dirty stops before OTA or sample writes (135.610635ms)
+✔ empty-other-port stops before OTA or sample writes (118.83387ms)
+✔ indistinguishable post-reset substitution cannot be handed the saved sample (119.187463ms)
+✔ legacy local intake without extended inventory preserves its existing warning path (95.316138ms)
+✔ elite non-FDATA still requires a reread archive with same-map occupied data (189.793635ms)
+✔ elite non-FDATA changing the occupied slot map blocks before reboot (83.364641ms)
+✔ pro non-FDATA still requires a reread archive with same-map occupied data (170.982873ms)
+✔ pro non-FDATA changing the occupied slot map blocks before reboot (88.321427ms)
+✔ real backup reader and OPFS retention both finish before the snapshot can commit (191.7362ms)
+✔ raw-body-wrong-address cannot fall through to an unprotected local update (87.912537ms)
+✔ raw-body-read-failure cannot fall through to an unprotected local update (87.382982ms)
+PASS 6 actual-source last-qualified picker continuity scenarios; synthetic only
+✔ tests/installer-qualified-selection.test.mjs (111.085803ms)
+PASS stale not-found scan cannot replace new connected result
+PASS stale disconnect error cannot replace new connected result
+PASS older Elite scan cannot overwrite newer Pro selection
+PASS in-flight scan does not disturb active flashing status
+PASS latest error, not-found and OTA result still work
+PASS scan-race regression (5 scenarios; production function, simulated MIDI)
+✔ tests/installer-scan-order.test.mjs (131.206471ms)
+✔ bundled BREAKs write only slots1 and2 and verify each complete image (5.857916ms)
+✔ existing or non-erased samples are preserved: {"occupied":true} (0.86172ms)
+✔ existing or non-erased samples are preserved: {"nonerased":true} (0.376508ms)
+✔ direct default writer refuses occupied slots; preservation uses the separate readback path (1.264707ms)
+✔ revoked consent, changed layout and write failures cannot complete (1.512121ms)
+✔ failed first readback does not write the second slot (1.53828ms)
+✔ only a normal backed-up complete install may request the bundled writes (1.204036ms)
+PASS install rejects ota-FM-1 before loader write for Elite package
+PASS install refuses an FM-1 package before staging
+PASS install rejects Pro loader for Elite package
+PASS install rejects Elite loader for Pro package
+PASS install preserves matching Elite loader positive
+PASS install preserves matching Pro loader positive
+PASS install refuses a matching FM-1 loader and device
+PASS write cross-family refusal
+PASS write requires a known package identity
+PASS write rejects Pro loader for Elite package
+PASS write allows matching Elite loader
+PASS resume preserves matching Elite loader on the same port pair
+PASS X0X no slot response warns and continues install
+PASS USB send failure warns and continues install
+PASS USB read failure warns and continues install
+PASS malformed SMP_INFO warns and continues install
+PASS zero-slot SMP_INFO warns and continues install
+PASS stock corrupt reply is not unsupported
+PASS stock USB loss is not unsupported
+PASS unclassified no response is not unsupported
+PASS stock Elite016 no SMP_INFO retains supported path
+PASS stock MKE016 no SMP_INFO retains supported path
+PASS stock Starry016 no SMP_INFO retains supported path
+PASS stock FM1_015 is refused as an unsupported board
+PASS required slot backup failure warns and continues install
+PASS known stock Pro016 no SMP_INFO retains existing manual path
+PASS valid empty slot layout retains install
+PASS resume refuses foreign/missing package SMK-37 Elite_900/ota-FM-1
+PASS resume refuses foreign/missing package SMK-37 Elite_900/ota-SMK-37 Pro
+PASS resume refuses foreign/missing package FM-1_900/ota-SMK-37 Pro
+PASS resume refuses foreign/missing package /ota-SMK-37 Elite
+PASS sameKeyboard preserves exact models and only the verified Starrykey-to-Pro alias
+PASS bind single selected observable port positive
+PASS bind ambiguity refuses before app UPGRADE
+PASS selected port name change continues on a single renamed port before app UPGRADE
+PASS real find/wait accepts replacement with a matching-model loader
+PASS real find/wait accepts matching-model loader on the uninterrupted pair
+PASS real bound find refuses changed family
+PASS real bound wait refuses observable ambiguity before handshake
+PASS verified find accepts name-change of the single bound port before readback
+PASS verified find blocks extra-port before readback
+PASS binding ambiguity blocks sample-layout query and backup
+PASS post-install restore binding positive
+PASS post-install restore binding name-change
+PASS post-install restore binding extra-port
+PASS post-install restore binding archive-error
+PASS post-install restore binding readback-mismatch
+{"cases":47,"failed":0,"scope":"actual browser shipping bodies; synthetic discovery/serve/MIDI boundaries, no hardware"}
+✔ tests/installer-write-boundaries.test.mjs (52918.815202ms)
+PASS 9 actual-source permission/write-lock/reconnect/restore scenarios; simulated only
+✔ tests/installer-write-lock.test.mjs (102.15583ms)
+✔ five exact BREAKs share the checked split-bank envelope (228.758922ms)
+✔ missing record, wrong name, and self-consistent corruption are rejected (117.20909ms)
+✔ post-boot delivery writes slots 1 and 2, never slot 3, and verifies bytes (3.046394ms)
+✔ occupied, uncleared or unapproved devices are untouched (1.072638ms)
+✔ failed first readback never reports success or moves to second slot (1.57138ms)
+✔ paired package does not complete before verified startup and sample roundtrip (25.726414ms)
+✔ verified existing bundled or custom samples are read back without writes (8.623786ms)
+✔ actual complete firmware parses and matches all content — Elite (129.056545ms)
+✔ actual complete firmware parses and matches all content — Pro (135.546368ms)
+✔ Connect logs installed version and fallback font without writes (5.086332ms)
+✔ Connect logs installed version and active font without writes (1.506692ms)
+✔ Connect silent font reply is diagnostic only and never enables recovery (0.707197ms)
+✔ Connect short font reply is diagnostic only and never enables recovery (0.632884ms)
+✔ Connect high-bit font reply is diagnostic only and never enables recovery (0.672444ms)
+✔ Connect invalid-status font reply is diagnostic only and never enables recovery (3.245215ms)
+✔ Connect framing font reply is diagnostic only and never enables recovery (0.487675ms)
+✔ Connect update font reply is diagnostic only and never enables recovery (0.554707ms)
+✔ unrecognized INFO "STOCK 0.0.30" does not request fonts (0.966538ms)
+✔ unrecognized INFO "X0X " does not request fonts (0.786306ms)
+✔ unrecognized INFO "X0X 0.0.30\nforged" does not request fonts (0.314845ms)
+✔ unterminated INFO does not request fonts (3.846682ms)
+✔ silent INFO keeps existing screen-confirmed recovery eligibility without a font query (0.271269ms)
+✔ update traffic during INFO cannot enable recovery or request fonts (0.284199ms)
+✔ scan change during command 1 cannot produce a stale diagnostic (0.388606ms)
+✔ write change during command 1 cannot produce a stale diagnostic (0.486714ms)
+✔ disconnect change during command 1 cannot produce a stale diagnostic (3.777598ms)
+✔ extra-port change during command 1 cannot produce a stale diagnostic (0.387304ms)
+✔ scan change during command 50 cannot produce a stale diagnostic (0.43063ms)
+✔ write change during command 50 cannot produce a stale diagnostic (0.620126ms)
+✔ disconnect change during command 50 cannot produce a stale diagnostic (1.290917ms)
+✔ extra-port change during command 50 cannot produce a stale diagnostic (0.743412ms)
+✔ elite: missing font reply cannot report a completed install (19.065568ms)
+✔ elite: fallback font reply cannot report a completed install (17.125821ms)
+✔ elite: wrong font reply cannot report a completed install (18.336237ms)
+✔ elite: short font reply cannot report a completed install (9.293778ms)
+✔ elite: high-bit font reply cannot report a completed install (6.655289ms)
+✔ elite: non-midi font reply cannot report a completed install (14.889268ms)
+✔ elite: framing font reply cannot report a completed install (17.033803ms)
+✔ elite: silent font reply cannot report a completed install (13.536217ms)
+✔ elite: disconnected font reply cannot report a completed install (14.022431ms)
+✔ elite: exact accepted font header permits the remaining postflight and done (17.261886ms)
+✔ elite: corrupt packaged XDATA is refused before any update stage (8.342072ms)
+✔ elite 0.0.31: exact accepted font header permits postflight and done (13.786826ms)
+✔ elite 0.0.31: fallback with a matching font header cannot report success (14.591769ms)
+✔ pro: missing font reply cannot report a completed install (19.114201ms)
+✔ pro: fallback font reply cannot report a completed install (16.86643ms)
+✔ pro: wrong font reply cannot report a completed install (15.05621ms)
+✔ pro: short font reply cannot report a completed install (14.029231ms)
+✔ pro: high-bit font reply cannot report a completed install (14.023041ms)
+✔ pro: non-midi font reply cannot report a completed install (13.276936ms)
+✔ pro: framing font reply cannot report a completed install (19.935539ms)
+✔ pro: silent font reply cannot report a completed install (5.142657ms)
+✔ pro: disconnected font reply cannot report a completed install (4.365295ms)
+✔ pro: exact accepted font header permits the remaining postflight and done (5.056858ms)
+✔ pro: corrupt packaged XDATA is refused before any update stage (1.20685ms)
+✔ pro 0.0.31: exact accepted font header permits postflight and done (4.566729ms)
+✔ pro 0.0.31: fallback with a matching font header cannot report success (4.650695ms)
+✔ font-bearing legacy resume requires the same font acceptance (1.362546ms)
+✔ font-only completion rejects disconnect during readback (0.951846ms)
+✔ font-only completion rejects extra-port during readback (0.847448ms)
+✔ packages without a type-101 record keep the existing completion behavior (0.597201ms)
+✔ Pro stalled split-bank loader does not offer a blind retry (3.081017ms)
+✔ Pro disconnected split-bank loader does not offer a blind retry (0.381325ms)
+✔ Pro missing split-bank loader does not offer a blind retry (0.25867ms)
+✔ Elite stalled split-bank loader does not offer a blind retry (0.272121ms)
+✔ Elite disconnected split-bank loader does not offer a blind retry (0.432382ms)
+✔ Elite missing split-bank loader does not offer a blind retry (0.254174ms)
+✔ the exact 0.0.28 packages cannot reach the install gate; stable is not held (1.024856ms)
+✔ scanner-empty non-erased data is backed up in full and never replaced by bundled defaults (112.110979ms)
+✔ raw preservation rejects a wrong read address and changed post-install bytes (88.604214ms)
+✔ both raw sidecar and regular archive are committed and reread before backup succeeds (60.173175ms)
+✔ raw readback corruption removes both incomplete backup files (41.31039ms)
+✔ archive readback corruption removes both incomplete backup files (34.328108ms)
+✔ local intake cannot downgrade known raw occupancy after an unreadable slot backup (1.031346ms)
+✔ local intake keeps its existing warning fallback when no occupied or raw data was observed (0.708248ms)
+✔ elite external-102: explicit recovery stages the corrected loader and verifies all postflight data (12.049775ms)
+✔ elite app-9be00: explicit recovery stages the corrected loader and verifies all postflight data (6.345962ms)
+✔ pro external-102: explicit recovery stages the corrected loader and verifies all postflight data (4.46809ms)
+✔ pro app-9be00: explicit recovery stages the corrected loader and verifies all postflight data (4.071722ms)
+✔ elite: actual embedded FITTAB authenticates and decrypts across the block-address boundary (305.907382ms)
+✔ pro: actual embedded FITTAB authenticates and decrypts across the block-address boundary (222.675877ms)
+✔ no screen confirmation denies recovery before UPGRADE (6.19237ms)
+✔ no firmware consent denies recovery before UPGRADE (2.930851ms)
+✔ wrong model denies recovery before UPGRADE (2.666652ms)
+✔ stock identity denies recovery before UPGRADE (6.018848ms)
+✔ already-running update loader denies recovery before UPGRADE (3.107367ms)
+✔ empty pin registry denies recovery before UPGRADE (3.031222ms)
+✔ arbitrary package digest denies recovery before UPGRADE (3.577076ms)
+✔ arbitrary catalog revision denies recovery before UPGRADE (3.514802ms)
+✔ wrong source commit denies recovery before UPGRADE (3.616545ms)
+✔ missing explicit FITTAB layout denies recovery before UPGRADE (3.614372ms)
+✔ unrecognized FITTAB layout denies recovery before UPGRADE (3.468222ms)
+✔ conflicting embedded and external FITTAB layouts denies recovery before UPGRADE (3.67284ms)
+✔ absent external FITTAB does not imply embedded layout denies recovery before UPGRADE (3.531937ms)
+✔ held original 0.0.28 revision denies recovery before UPGRADE (3.508346ms)
+✔ changed raw package bytes denies recovery before UPGRADE (3.511246ms)
+✔ changed logical bytes denies recovery before UPGRADE (2.511849ms)
+✔ incorrect RAM-loader pin denies recovery before UPGRADE (2.982468ms)
+✔ controller validation failure denies recovery before UPGRADE (2.885532ms)
+✔ different MIDI input denies recovery before UPGRADE (2.769237ms)
+✔ different MIDI output denies recovery before UPGRADE (2.796308ms)
+✔ disconnected keyboard denies recovery before UPGRADE (3.88467ms)
+✔ editor answered: normal snapshot required denies recovery before UPGRADE (2.989789ms)
+✔ disconnect during probe denies recovery before UPGRADE (2.72462ms)
+✔ connection replaced during probe denies recovery before UPGRADE (2.992654ms)
+✔ observed disconnect during probe denies recovery before UPGRADE (2.615765ms)
+✔ consent removed during probe denies recovery before UPGRADE (2.556907ms)
+✔ disconnect and reconnect during package hash denies recovery before UPGRADE (2.67212ms)
+✔ disconnect and reconnect during loader hash denies recovery before UPGRADE (2.878923ms)
+✔ disconnect and reconnect before Updater.bind denies recovery before UPGRADE (4.628171ms)
+✔ font missing cannot report recovery complete (4.360587ms)
+✔ font fallback despite matching header cannot report recovery complete (2.710479ms)
+✔ font different cannot report recovery complete (2.762076ms)
+✔ font malformed cannot report recovery complete (2.671429ms)
+✔ font timeout cannot report recovery complete (2.834335ms)
+✔ FITTAB missing cannot report recovery complete (3.140036ms)
+✔ FITTAB different cannot report recovery complete (2.876218ms)
+✔ FITTAB malformed cannot report recovery complete (3.948475ms)
+✔ FITTAB timeout cannot report recovery complete (4.50782ms)
+✔ factory bank missing cannot report recovery complete (4.357472ms)
+✔ factory bank different cannot report recovery complete (2.701995ms)
+✔ sample map different cannot report recovery complete (2.758421ms)
+✔ sample map malformed terminator cannot report recovery complete (3.159305ms)
+✔ returned application wrong model cannot report recovery complete (2.416474ms)
+✔ returned application wrong identity cannot report recovery complete (2.358237ms)
+✔ expected reboot after the exact UPGRADE does not revoke recovery admission (2.425358ms)
+✔ a read-only editor timeout offers a choice but cannot start recovery without confirmation (2.5724ms)
+✔ screen confirmation chooses the pinned revision and detected model automatically (2.854405ms)
+✔ stage-1 failure consumes screen consent before any retry can reuse its UPGRADE marker (1.147491ms)
+✔ MIDI access failure consumes screen consent before any retry can reuse its UPGRADE marker (0.807047ms)
+✔ terminal error decoder matches the actual native -20 golden SysEx (0.323798ms)
+✔ ordinary app identity during OTA cannot turn queued update reads into SAFE MODE eligibility (0.593615ms)
+✔ terminal checksum is rejected without success (0.154483ms)
+✔ terminal padding is rejected without success (0.07981ms)
+✔ terminal extra data is rejected without success (0.061422ms)
+✔ terminal end framing is rejected without success (0.05307ms)
+✔ terminal status data is rejected without success (0.051869ms)
+✔ unsupported error version and nonnegative code cannot be completion tokens (0.137197ms)
+✔ terminal errors are read only from the selected stage-2 link (0.640215ms)
+✔ normal backup branch, old-package hold, OPFS saving and no recovery restore remain present (0.701969ms)
+✔ recovery confirmation takes priority over bundled BREAK and quick-install wording (0.610671ms)
+✔ mixed recovery options are refused before MIDI access: quickInstall (0.682459ms)
+✔ mixed recovery options are refused before MIDI access: defaultBreaks (0.539584ms)
+ℹ tests 227
+ℹ suites 0
+ℹ pass 227
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 53047.610498

@@ -1,0 +1,174 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> x0x37-nightly-installer-preview@0.0.0-dev test:product
+> node --test tests/installer-fdata-safety.test.mjs tests/installer-protected-readback.test.mjs tests/installer-loader-startup.test.mjs tests/emulator-runtime.test.mjs tests/firmware-reference-runtime.test.mjs tests/starting-break-export.test.mjs tests/starting-break-install.test.mjs tests/installer-starting-breaks.test.mjs tests/product-site-build.test.mjs tests/product-starting-break-preview.test.mjs tests/product-break-http.test.mjs tests/product-break-preview-failure.test.mjs tests/product-site-content.test.mjs tests/product-mounted-disclosure.test.mjs tests/product-musician-copy.test.mjs && python3 tests/product-html-closure.py && python3 tests/product-r22-hihat.py && python3 tests/product-entry-disclosure.py && node --test tests/product-tools.test.mjs && node --test tests/manual-reading.test.mjs
+
+✔ only exact qualified public runtime closure is staged, never native oracle/private output (5.819769ms)
+✔ changed executable module or WASM bytes are refused (3.997148ms)
+✔ symlink input and incomplete pin are refused (1.881381ms)
+✔ source-only Tools navigation retains Remote without offering a missing playable panel (185.122846ms)
+✔ FIFO runtime input and regular-to-FIFO replacement fail promptly (307.784869ms)
+✔ repository runtime pin refuses links, FIFO and oversized input (106.867237ms)
+✔ product build still requires exactly one original length guard in the admitted current runtime (17.656242ms)
+✔ explicit reviewed source admits selector, verified native pixels and all seven modules, not /emu/ (60.255923ms)
+✔ historical route still stages repository selector and oracle, ignoring candidate data (16.199368ms)
+✔ fails closed: pin revision (2.531996ms)
+✔ fails closed: unreviewed request (2.060433ms)
+✔ fails closed: manifest revision (2.941097ms)
+✔ fails closed: absent module (1.940952ms)
+✔ fails closed: altered module contents (2.486308ms)
+✔ fails closed: altered oracle bytes (2.184711ms)
+✔ fails closed: oracle has extra state (2.972635ms)
+✔ fails closed: absent native row (2.668945ms)
+✔ fails closed: absent model (2.451656ms)
+✔ fails closed: wrong model family (7.140931ms)
+✔ fails closed: state not emitted (18.163665ms)
+✔ fails closed: independently pinned wrong native digest (5.91898ms)
+✔ strict package refuses missing atomic capability and malformed layout before any update (128.888068ms)
+✔ exact valid factory-data readback is needed before reporting verified (144.762774ms)
+✔ unretained, dirty or retained at-risk archive never enters OTA (175.545122ms)
+✔ strict slot bounds reject a package that overlaps reserved FDATA (135.29733ms)
+✔ malformed and wrong bank replies never count as FDATA verification (0.641843ms)
+✔ retention closes and rereads complete saved bytes before reporting success (2.321869ms)
+✔ combined firmware transaction cannot restore saved user samples after reboot (0.513819ms)
+✔ wrong addressed empty-slot reply stops before snapshot commit (56.33744ms)
+✔ catalog quick install without atomic capability refuses before firmware write (105.532144ms)
+✔ loader is closed and no updater starts for factoryData=false foreign=false (5.448787ms)
+✔ loader is closed and no updater starts for factoryData=true foreign=false (2.306596ms)
+✔ catalog loader guidance forbids blind retry and retains the pinned SAFE MODE path (1.343987ms)
+✔ run rejects FDATA without opt-in and non-FDATA with opt-in before MIDI (5.937757ms)
+✔ local/stock intake uses the actual package parser and refuses a valid FDATA-bearing package (326.784676ms)
+✔ elite retains exact addressed backup, but blocks any update that could need restore (252.873481ms)
+✔ elite no-risk install retains atomic snapshot and exact app marker readback, no sample writes (330.371386ms)
+✔ pro retains exact addressed backup, but blocks any update that could need restore (137.43506ms)
+✔ pro no-risk install retains atomic snapshot and exact app marker readback, no sample writes (285.261532ms)
+✔ preflight-legacy stops before OTA or sample writes (133.695629ms)
+✔ backup-map-drift stops before OTA or sample writes (212.955798ms)
+✔ backup-header-slot stops before OTA or sample writes (128.534132ms)
+✔ backup-data-address stops before OTA or sample writes (117.592501ms)
+✔ backup-short stops before OTA or sample writes (118.860412ms)
+✔ backup-malformed-frame stops before OTA or sample writes (118.918219ms)
+✔ retention-denied stops before OTA or sample writes (123.891645ms)
+✔ empty-dirty stops before OTA or sample writes (117.537867ms)
+✔ empty-other-port stops before OTA or sample writes (123.215397ms)
+✔ indistinguishable post-reset substitution cannot be handed the saved sample (120.400797ms)
+✔ legacy local intake without extended inventory preserves its existing warning path (107.635782ms)
+✔ elite non-FDATA still requires a reread archive with same-map occupied data (200.686732ms)
+✔ elite non-FDATA changing the occupied slot map blocks before reboot (102.057408ms)
+✔ pro non-FDATA still requires a reread archive with same-map occupied data (191.743039ms)
+✔ pro non-FDATA changing the occupied slot map blocks before reboot (116.704415ms)
+✔ real backup reader and OPFS retention both finish before the snapshot can commit (193.443936ms)
+✔ raw-body-wrong-address cannot fall through to an unprotected local update (202.787782ms)
+✔ raw-body-read-failure cannot fall through to an unprotected local update (111.183969ms)
+✔ bundled BREAKs write only slots1 and2 and verify each complete image (13.052641ms)
+✔ existing or non-erased samples are preserved: {"occupied":true} (1.22758ms)
+✔ existing or non-erased samples are preserved: {"nonerased":true} (0.508511ms)
+✔ direct default writer refuses occupied slots; preservation uses the separate readback path (1.602087ms)
+✔ revoked consent, changed layout and write failures cannot complete (1.127729ms)
+✔ failed first readback does not write the second slot (3.112116ms)
+✔ only a normal backed-up complete install may request the bundled writes (1.329344ms)
+✔ built five previews survive real static hosting at root and nested paths (815.653146ms)
+✔ historical aliases cannot bypass pinned audio admission or overwrite hardlinks (7.332041ms)
+✔ preview failure never substitutes a generated tone or reports playing (24.872762ms)
+✔ actual no-provider reader and disclosure agree before and after valid project check (2.696305ms)
+✔ admitted provider keeps the export labels, gated controls and file-based enablement (0.489792ms)
+✔ musician pages carry no technical explainers (27.360943ms)
+✔ the jargon scan catches an explainer (0.859232ms)
+✔ normal deterministic source build/check never changes Pages/catalog/source (3.865649ms)
+✔ unsafe destinations and malformed paths fail closed (9.247543ms)
+✔ private/binary assets, duplicate inputs and symlinks are refused (4.903061ms)
+✔ source ancestor symlink and output symlink never escape the scoped build tree (1.492461ms)
+✔ a stale unrelated output is not silently carried into a later publisher input (1.24094ms)
+✔ recognized output hardlink cannot overwrite a protected synthetic catalog (1.269494ms)
+✔ recognized output special files refuse without opening or blocking (9.60118ms)
+✔ FIFO manifest rejects after import-ready without blocking the operation (166.10073ms)
+ℹ {"code":0,"signal":null,"result":{"phase":"result","outcome":"threw","message":"Regular source manifest required"},"timedOut":null,"stderr":"","ready":true,"operationStarted":true,"startupElapsedMs":149.97751700000003,"operationElapsedMs":8.812604999999962}
+✔ slow child startup does not consume the500ms FIFO operation watchdog (786.394266ms)
+ℹ {"code":0,"signal":null,"result":{"phase":"result","outcome":"threw","message":"Regular source manifest required"},"timedOut":null,"stderr":"","ready":true,"operationStarted":true,"startupElapsedMs":763.7164799999999,"operationElapsedMs":12.997636000000057}
+✔ symlink manifest refuses without reading an outside manifest (2.985945ms)
+✔ build uses current editable source and check detects stale output (2.166783ms)
+✔ built catalog renames only legacy transport fields and preserves pinned package metadata (3.255754ms)
+✔ complete source manifest builds byte-identical local output without deployment (405.485745ms)
+✔ both manual families, 197 historical records and the new release survive source integration (82.258184ms)
+✔ source admission remains explicit, no original-format or remote capability fabricated (1.760914ms)
+✔ R16 composed source names exact workspace and contains safe local editing endpoints only (0.477003ms)
+✔ R21 captured presentation and v6 port identity remain explicit without admission (3.294623ms)
+✔ entry availability distinguishes drafts, separate browser audio and unavailable device providers (10.367591ms)
+✔ historical manual never presents a descriptive retirement name as a hardware label (0.490313ms)
+✔ retired build branches link to the archived source and evidence commits (1.479892ms)
+✔ all nineteen musician routes and both legacy entry redirects survive the build (119.589361ms)
+✔ starting-breaks publication navigation uses existing live destinations without unrelated route rollout (0.507759ms)
+✔ What’s New has one page heading and keeps the archived notes (0.275017ms)
+✔ release notices identify the two tested models, the withdrawal and the fallback (4.062677ms)
+✔ published release records, backup workflows and history bookmarks survive site composition (1.254961ms)
+✔ Loopy clip mode names DnBOX when returning from the host grid (1.446663ms)
+✔ the project guide opens the musician workflow and keeps protocol details optional (0.723045ms)
+✔ all five contract previews resolve beneath module-relative public asset directory (1.968933ms)
+✔ each exact contract size is bounded and returned without changing bytes (5.98499ms)
+✔ oversize and truncated streams cancel and release without returning unverified bytes (1.518962ms)
+✔ unknown URLs never fetch; failed HTTP, forged lengths and missing streaming fail closed (1.087187ms)
+✔ all five admitted previews validate original PCM before choosing any break (41.40179ms)
+✔ stored selection normalization retains only known unique IDs without adding choices (0.807333ms)
+✔ selected samples produce importer-compatible archives with exact original bytes and zone metadata (519.391305ms)
+✔ none, duplicates and unknown IDs cannot export (0.716576ms)
+✔ tampered metadata or any selected sample and oversized streams are rejected (19.306848ms)
+✔ selection is snapshotted and aborted preparation never returns a file (5.87954ms)
+✔ download control cancels stale selections and does not save after destroy (3.218678ms)
+✔ download control saves current choice and enables retry after rejection (3.137034ms)
+✔ product test entrypoint includes selected-break export regression (1.211636ms)
+✔ every one of the 32 choices builds default_breaks.py slot images byte for byte (79.986962ms)
+✔ unknown, repeated or unordered choices (0.357542ms)
+✔ all chosen: both slots written and read back (7.347264ms)
+✔ some chosen: only the chosen loops are written (5.081099ms)
+✔ none chosen: nothing is read or written (0.328268ms)
+✔ a keyboard with samples, or a stray header, is never written (8.970925ms)
+✔ a slot that does not read back fails the step (1.268332ms)
+✔ another flash map keeps the default out of the wrong place (7.785839ms)
+✔ loadChosenImages verifies the pinned contract and each loop before building (15.11806ms)
+✔ display names: the two matched originals are named, every id has one (0.523273ms)
+ℹ tests 121
+ℹ suites 0
+ℹ pass 121
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3804.766622
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.675s
+
+OK
+..
+----------------------------------------------------------------------
+Ran 2 tests in 0.071s
+
+OK
+.
+----------------------------------------------------------------------
+Ran 1 test in 0.011s
+
+OK
+✔ Tools describes the Remote as connected control, without draft or emulator modes (1.33295ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 94.298674
+✔ manual retains every existing safety paragraph, recovery item and deep link (0.900505ms)
+✔ manual uses native progressive chapters and a direct task index (0.285243ms)
+✔ repeated print events restore original disclosures once (1.987672ms)
+✔ same-document legacy bookmark navigation redirects to the original chapter (0.762064ms)
+✔ activating the current manual topic reopens and scrolls to its chapter (0.895497ms)
+✔ four-kick example matches the actual keyboard quick start and keeps all task links (0.519296ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 6
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 83.294375

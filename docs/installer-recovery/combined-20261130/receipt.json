@@ -1,0 +1,81 @@
+{
+  "scope": "installer/catalog/package candidate only; no hardware or publication claim",
+  "base_source": "3816024900466f8c096884663323a99b64c06879",
+  "base_pages": "041614b51726cabea0f2bb38841395e7067d324e",
+  "firmware_source": "8c92eaa1ea45924d7f121b9de7d7db2be8247b0f",
+  "firmware_tree": "45e6321b7e99c43173737cabb97be6b2b861be08",
+  "installer_sha256": "da3111c5f887f740fe4fe8bae4165de56c2e131987581cb53a4b5f18600eaa28",
+  "installer_bytes": 349730,
+  "installer_runtime_paths_byte_equal": [
+    "assets/Barlow-OFL.txt",
+    "assets/BarlowSemiCondensed-Bold.ttf",
+    "assets/BarlowSemiCondensed-Medium.ttf",
+    "assets/starting-breaks/NOTICE.md",
+    "assets/starting-breaks/personal-br1-zone1.adpcm",
+    "assets/starting-breaks/personal-br1-zone1.wav",
+    "assets/starting-breaks/personal-br1-zone2.adpcm",
+    "assets/starting-breaks/personal-br1-zone2.wav",
+    "assets/starting-breaks/personal-br1-zone3.adpcm",
+    "assets/starting-breaks/personal-br1-zone3.wav",
+    "assets/starting-breaks/personal-br2-zone1.adpcm",
+    "assets/starting-breaks/personal-br2-zone1.wav",
+    "assets/starting-breaks/personal-br2-zone2.adpcm",
+    "assets/starting-breaks/personal-br2-zone2.wav",
+    "assets/starting-breaks/provenance.json",
+    "build-status.json",
+    "components/break-audition/audition.mjs",
+    "components/break-panel/panel.mjs",
+    "components/break-picker/picker.mjs",
+    "components/installer-binding/binding.mjs",
+    "components/installer-consumer-v2/composer.mjs",
+    "components/installer-consumer-v2/selection-adapter.mjs",
+    "hardware-tests.json",
+    "hardware-tests.mjs",
+    "install.mjs",
+    "install/index.html",
+    "install/install.css",
+    "package-version-assignments.json",
+    "sample-contract.json",
+    "sample-pin.mjs",
+    "site.css",
+    "starting-break-export.mjs",
+    "starting-break-names.mjs",
+    "starting-break-preview.mjs"
+  ],
+  "retained_live_paths_byte_equal": [
+    "breaks/index.html",
+    "projects/index.html",
+    "reference/index.html",
+    "remote/index.html",
+    "remote/app.mjs"
+  ],
+  "stable_default": "nightly-94197fc8-dev",
+  "catalog_changes": [
+    "nightly-2743ed2d-synthone-controls-dev",
+    "nightly-8c92eaa1-consolidated-dev"
+  ],
+  "remaining_catalog_entries_unchanged": 41,
+  "test_results": {
+    "installer": {
+      "pass": 227,
+      "fail": 0,
+      "skip": 0
+    },
+    "product": "complete npm run test:product PASS",
+    "render_parity": {
+      "pass": 16,
+      "fail": 0,
+      "skip": 0
+    },
+    "remote": {
+      "pass": 220,
+      "fail": 0,
+      "skip": 8
+    },
+    "workspace": "92 unit tests plus all app event regressions PASS",
+    "browser": "NOT_RUN: required bundled Chromium absent; CDN HTTP403; cloud test devices offline"
+  },
+  "remote_publication": "held; source only",
+  "independent_review": "pending separate exact-byte reviewer verdict",
+  "parity_limit": "Whole-site source-parity still includes unchanged Samples/Projects render differences. Qualified renderer uses a different inline catalog key order; JSON values match, full installer code and runtime bytes are preserved."
+}

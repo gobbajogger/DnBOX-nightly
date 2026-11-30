@@ -46,8 +46,8 @@ test('bundled BREAKs write only slots1 and2 and verify each complete image', asy
 for (const config of [{occupied: true}, {nonerased: true}]) test('existing or non-erased samples are preserved: ' + JSON.stringify(config), async () => {
   const f = fixture(config); await assert.rejects(f.run()); assert.deepEqual(f.writes, []);
 });
-test('exact defaults already present require no writes; custom replacements are refused', async () => {
-  const same = fixture({already: true}); await same.run(); assert.deepEqual(same.writes, []);
+test('direct default writer refuses occupied slots; preservation uses the separate readback path', async () => {
+  const same = fixture({already: true}); await assert.rejects(same.run()); assert.deepEqual(same.writes, []);
   const custom = fixture({already: true, custom: true}); await assert.rejects(custom.run()); assert.deepEqual(custom.writes, []);
 });
 test('revoked consent, changed layout and write failures cannot complete', async () => {
@@ -61,8 +61,8 @@ test('failed first readback does not write the second slot', async () => {
 test('only a normal backed-up complete install may request the bundled writes', () => {
   const normal = slice('async function installKeepingSlots(', '// Release-owned exact pins.');
   assert.match(normal, /defaults && \(!split \|\| !strict\)/);
-  assert.ok(normal.indexOf('saveStrict') < normal.indexOf('installDefaultBreaks'));
-  assert.ok(normal.indexOf('verifyFactoryData') < normal.indexOf('installDefaultBreaks'));
+  assert.ok(normal.indexOf('saveStrict') < normal.indexOf('installBundledBreaksSafely'));
+  assert.ok(normal.indexOf('verifyFactoryData') < normal.indexOf('installBundledBreaksSafely'));
   const recovery = slice('async function installSafeModeRecovery(', 'const $ =');
   assert.doesNotMatch(recovery, /installDefaultBreaks|writeSlotImage|restoreMapped/);
   const click = slice('$("go").addEventListener("click"', '$("stockgo").addEventListener');

@@ -1,5 +1,22 @@
 # Web lane · PR #156
 
+## Current combined candidate — 2026-11-30
+
+See [the eleven-branch audit and reconciliation](../branch-audit-20261130.md).
+The installer retains live raw-slot guards and adds font postflight, strict
+backup inventory/retention and original-port snapshot binding. Known occupied
+or raw data that would need migration stops before OTA. Protected catalog
+installs require snapshots; existing local/stock warning compatibility and the
+later pinned SAFE MODE/default-break paths remain. The older blanket policy in
+the historical PR208 section below is superseded by these explicit decisions.
+
+The current 0.0.31 TEST slot is replaced with firmware8c92eaa1, keeping stable
+0.0.26 selected. The candidate remains device untested. Focused installer tests
+passed227/227 after final package metadata and the narrow raw-occupancy fix.
+Product tests and sixteen rendering/parity controls pass. Independent review is
+recorded separately; browser acceptance is NOT_RUN and Remote deployment is held. No publication is claimed here.
+
+
 ## Installer recovery source retention · 30 November 2026
 
 The published installer at Pages commit `5fda6075f5a4b4edc13365ee14f5e74540e2bc07` is now the canonical product source. Its SHA-256 is `055e48097cc1fcdfc09e23cb54dbe8b5b3a0349906088f42dfc10c208f55e873`. Both product generation and qualified publication retain this complete page: the corrected complete-package flow, the stable 0.0.26 default, OPFS sample backups, package/controller checks, explicit SAFE MODE selection, exact recovery pins, and terminal loader-error reporting.
@@ -273,3 +290,8 @@ Recovered the four published SMK release-status sections from Pages 42d4027, inc
 - 2026-11-23 UTC: [#186](https://github.com/gobbajogger/DnBOX-nightly/pull/186) restored file-open Installer links to Samples and Projects while preserving hosted workspaces; head `74a2db85`, merged `8e5af820`; offline browser workflow, 130/130 focused Node tests, three hosted deadline controls and 237/237 hosted product byte matches passed.
 
 - 2026-11-23: #190 merged as `dc212587`; [exact-head proof](https://github.com/gobbajogger/DnBOX-nightly/pull/190#issuecomment-7090737396) qualifies the offline Installer, Samples and Projects theme/navigation fix.
+
+## Browser installer snapshot and restart safety
+The installer now requires the device's atomic sample snapshot before any browser update, verifies addressed inventory and an exact retained backup for occupied slots, and stops instead of moving user samples across a restart. It cannot resume in loader mode. A factory-data package additionally requires exact header readback after reboot. The firmware catalog, packages and sample audio are unchanged.
+
+Focused source checks: 108 passed. The matching narrowly scoped Pages overlay passed 35 actual-source checks. Browser qualification and direct Release asset byte comparison remain open; do not promote this source update as a qualified release.

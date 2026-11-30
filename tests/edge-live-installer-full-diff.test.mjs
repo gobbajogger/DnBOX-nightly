@@ -15,7 +15,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const source = path => readFileSync(join(root, 'web/product-site', path));
 const canonical = source('install/index.html').toString();
 const catalog = JSON.parse(source('versions.json'));
-const reviewedSha256 = '055e48097cc1fcdfc09e23cb54dbe8b5b3a0349906088f42dfc10c208f55e873';
+const candidateSha256 = 'da3111c5f887f740fe4fe8bae4165de56c2e131987581cb53a4b5f18600eaa28';
 const hash = value => createHash('sha256').update(value).digest('hex');
 const sortKeys = value => Array.isArray(value) ? value.map(sortKeys) : value && typeof value === 'object'
   ? Object.fromEntries(Object.keys(value).sort().map(key => [key, sortKeys(value[key])])) : value;
@@ -27,8 +27,8 @@ function assertCanonicalRendered(html) {
   assert.equal(hash(normalize(html)), hash(normalize(canonical)), 'qualified output must preserve the entire reviewed installer');
 }
 
-test('canonical source is the exact independently reviewed installer and qualified rendering retains it', () => {
-  assert.equal(hash(canonical), reviewedSha256);
+test('canonical candidate is pinned and qualified rendering retains its complete bytes', () => {
+  assert.equal(hash(canonical), candidateSha256);
   assertCanonicalRendered(renderInstaller(catalog));
   assert.deepEqual(publicCatalog(catalog), catalog);
 });
@@ -45,7 +45,7 @@ test('product generation and qualified staging retain every installer dependency
   for (const path of installerRuntimeFiles) {
     const product = readFileSync(join(output, path)), staged = readFileSync(join(qualified, path));
     if (path === 'install/index.html') {
-      assert.equal(hash(product), reviewedSha256);
+      assert.equal(hash(product), candidateSha256);
       assertCanonicalRendered(staged.toString());
     } else {
       assert.deepEqual(product, source(path), 'product ' + path);
@@ -73,7 +73,7 @@ test('full-file parity rejects loss of restoration, OPFS, error, recovery and re
 test('catalog projection preserves complete and recovery revisions, pins and the stable default', () => {
   const projected = publicCatalog(catalog);
   assert.equal(projected.latest, 'nightly-94197fc8-dev');
-  assert.equal(projected.versions.length, 40);
+  assert.equal(projected.versions.length, 42);
   assert.ok(projected.versions.some(v => v.version === 'nightly-f6ecccfc-complete-dev'));
   assert.equal(projected.versions.some(v => v.version === 'nightly-d42b9337-906-presets-dev'), false);
   const recovery = projected.versions.find(v => v.version === 'nightly-5d658f83-safe-mode-recovery-dev');
