@@ -12,10 +12,11 @@ test("retire only the separate compact effects build", () => {
   for (const index of [catalog,stored]) {
     assert.equal(index.latest,"nightly-94197fc8-dev");
     assert.ok(!index.versions.some(v=>v.version==="nightly-6d62fc38-compact-fx-dev"));
-    const build=index.versions.find(v=>v.version==="nightly-d42b9337-906-presets-dev");
-    assert.equal(build.display_version,"0.0.28");
+    assert.ok(!index.versions.some(v=>v.version==="nightly-d42b9337-906-presets-dev"));
+    const build=index.versions.find(v=>v.version==="nightly-f6ecccfc-complete-dev");
+    assert.equal(build.display_version,"0.0.29");
     const item=assignments.find(x=>x.catalog_id===build.version);
-    assert.equal(item.package_version,"0.0.28");
+    assert.equal(item.package_version,"0.0.29");
     for (const model of ["elite","pro"]) assert.equal(build.models[model].sha256,item.models[model].sha256);
   }
 });

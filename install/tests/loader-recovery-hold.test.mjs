@@ -34,10 +34,11 @@ test('the exact 0.0.28 packages cannot reach the install gate; stable is not hel
     'return typeof nightlyInstallHold === "function" ? nightlyInstallHold : null;')();
   assert.ok(hold,'missing package hold');
   for(const model of ['pro','elite']) {
-    assert.ok(hold(version,version.models[model]));
+    assert.equal(version, undefined);
+    assert.ok(hold({version:"nightly-d42b9337-906-presets-dev"},{}));
     assert.equal(hold(stable,stable.models[model]),false);
   }
   assert.match(slice('function hasCurrentVerifiedSelection(', 'function buildBadge('),/nightlyInstallHold/);
-  assert.match(page,/0\.0\.28.*paused/i);
+  assert.match(page,/0\.0\.28.*withdrawn/i);
   assert.doesNotMatch(page,/Update mode\. Choose a package and press Install/);
 });

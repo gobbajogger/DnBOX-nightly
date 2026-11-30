@@ -5,36 +5,36 @@
   "latest": "nightly-94197fc8-dev",
   "versions": [
     {
-      "version": "nightly-d42b9337-906-presets-dev",
-      "display_version": "0.0.28",
+      "version": "nightly-f6ecccfc-complete-dev",
+      "display_version": "0.0.29",
       "label": "TEST BUILD — DEVICE NOT TESTED",
       "status": "dev-checked",
       "config": "X0X_DEV_PADCAL=0",
       "hardware_tested": false,
       "test_build": true,
-      "source_commit": "d42b93372037b3e7735ce94f38ac7d5494b563ac",
-      "source_tree": "7b2351ea56730fbd5241372d011e020186b9e0c9",
-      "title": "DnBOX 0.0.28 — 906 Synth One presets (test build)",
-      "description": "Elite and Pro test build with all 906 Synth One presets, compact Delay and Room, and the updated input controls. Replaces the legacy preset bank. Sample slots remain in place; the installer requires a verified backup and refuses oversized samples before writing. The stable default is unchanged. Device not tested.",
-      "evidence_url": "https://github.com/gobbajogger/DnBOX/commit/d42b93372037b3e7735ce94f38ac7d5494b563ac",
+      "source_commit": "f6ecccfc94d31d619ef95c6207f66472d46d3679",
+      "source_tree": "e683da5a44bbd7c4daa68cf51f061e128e2d920e",
+      "title": "DnBOX 0.0.29 — 906 Synth One presets and five BREAKs (test build)",
+      "description": "Replaces the withdrawn 0.0.28. One firmware file includes all 906 Synth One presets and five BREAKs. Use this website to install all included content. The two destination sample slots must be empty or already match the included BREAKs. Device not tested.",
+      "evidence_url": "https://github.com/gobbajogger/DnBOX/commit/f6ecccfc94d31d619ef95c6207f66472d46d3679",
       "models": {
         "elite": {
           "product": "SMK-37 Elite_900",
-          "sha256": "ba43e0646e760a4381bfa3883845bba51a6e9451297a06cdc362634583450cb2",
-          "size": 751124,
+          "sha256": "9c5911e565e790b80173939076d966fa8c64021516a858ec0717f3a70168a068",
+          "size": 857505,
           "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
           "controller_size": 61552,
           "controller_strategy": "bundled",
-          "pkg": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/ba43e0646e760a4381bfa3883845bba51a6e9451297a06cdc362634583450cb2/DnBOX-0.0.28-SMK37-Elite-d42b9337-test.fwsc"
+          "pkg": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/9c5911e565e790b80173939076d966fa8c64021516a858ec0717f3a70168a068/DnBOX-0.0.29-SMK37-Elite-complete-test.fwsc"
         },
         "pro": {
           "product": "SMK-37 Pro_900",
-          "sha256": "8e1527fa9bc680fc0484c1d61d6d4071e38b4b198baf184b0f6a39b392909a20",
-          "size": 751124,
+          "sha256": "dcedd22fb2a3107fbfbbe91583d131bb49894742e0b70d6fff429538e03d9faa",
+          "size": 857505,
           "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
           "controller_size": 61552,
           "controller_strategy": "bundled",
-          "pkg": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/8e1527fa9bc680fc0484c1d61d6d4071e38b4b198baf184b0f6a39b392909a20/DnBOX-0.0.28-SMK37-Pro-d42b9337-test.fwsc"
+          "pkg": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/dcedd22fb2a3107fbfbbe91583d131bb49894742e0b70d6fff429538e03d9faa/DnBOX-0.0.29-SMK37-Pro-complete-test.fwsc"
         }
       }
     },

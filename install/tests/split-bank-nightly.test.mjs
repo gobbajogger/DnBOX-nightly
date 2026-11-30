@@ -7,7 +7,7 @@ const section=(a,b) => {const x=html.indexOf(a);assert.ok(x>=0,a);const y=html.i
 const parser=new Function(section('const BLOCKS = 20','const HS_QUERY')+
    'return {logicalImage,productOf,controllerOf,packageSplitBank,SPLIT_SAMPLE_MAP};')();
 const catalog=JSON.parse(readFileSync(new URL("../../versions.json",import.meta.url),"utf8"));
-const entry=catalog.versions.find(v=>v.version==="nightly-d42b9337-906-presets-dev");
+const entry=catalog.versions.find(v=>v.version==="nightly-f6ecccfc-complete-dev");
 assert.equal(catalog.latest,"nightly-94197fc8-dev");
 assert.equal(entry.test_build,true);
 assert.equal(entry.hardware_tested,false);
