@@ -17,18 +17,20 @@ import {MidiBroker,RemoteClient} from './device/vendor/client.mjs';
 import {OP} from './device/vendor/codec.mjs';
 import {validateBundle,friendly} from './device/session.mjs';
 
-const SAFETY_OFF='No reviewed firmware catalog. Apply stays off.';
+const SAFETY_OFF='This Remote build has no reviewed firmware catalog. Apply stays off.';
 const SAFETY_ON='Apply sends only a control this connection confirmed. Pattern edits stay on this page.';
 
 export function mountFirmwareLink({document:doc=globalThis.document,navigator:nav=globalThis.navigator,bundle=globalThis.__DNBOX_FIRMWARE_BUNDLE??null}={}){
  const $ =id=>doc.getElementById(id);
  const connect=$('connect'),apply=$('apply'),state=$('conn-state'),safety=$('firmware-safety'),list=$('firmware-controls');
  if(!connect||!apply||!state)return {destroy(){}};
- let admitted=null,client=null,broker=null,confirmed=new Map(),pending=null,busy=false;
+ let reviewed=null;
+ if(bundle){try{reviewed=validateBundle(bundle);}catch{/* Keep the connection gated. */}}
+ let client=null,broker=null,confirmed=new Map(),pending=null,busy=false;
  apply.disabled=true;
- if(safety)safety.textContent=bundle?SAFETY_ON:SAFETY_OFF;
+ if(safety)safety.textContent=reviewed?SAFETY_ON:SAFETY_OFF;
  const result=$('connection-result'),message=$('connection-message');
- const say=text=>{state.textContent=text;if(message)message.textContent=text;};
+ const say=(summary,detail=summary)=>{state.textContent=summary;if(message)message.textContent=detail;};
  $('close-connection')?.addEventListener('click',()=>{if(result)result.hidden=true;connect.focus?.();});
  function stage(descriptor,input){
   const value=Number(input.value);
@@ -40,7 +42,7 @@ export function mountFirmwareLink({document:doc=globalThis.document,navigator:na
  function renderControls(){
   if(!list?.replaceChildren||!doc.createElement)return;
   list.replaceChildren();
-  for(const descriptor of admitted.catalog.controls){
+  for(const descriptor of reviewed.catalog.controls){
    const reading=confirmed.get(descriptor.id);
    if(!reading||reading.available===false){
     const row=doc.createElement('p');row.dataset.control=String(descriptor.id);row.textContent=`${descriptor.label} Not confirmed`;list.append(row);continue;
@@ -57,46 +59,53 @@ export function mountFirmwareLink({document:doc=globalThis.document,navigator:na
   }
  }
  async function shutdown(announce){
-  busy=true;state.dataset.session='disconnected';apply.disabled=true;pending=null;confirmed=new Map();admitted=null;
+  busy=true;state.dataset.session='disconnected';apply.disabled=true;pending=null;confirmed=new Map();
   if(list?.replaceChildren)list.replaceChildren();
   const current=client,link=broker;client=null;broker=null;
   let released=true;
   try{if(current)released=(await current.close()).released===true;}catch{released=false;}
   link?.dispose();
   connect.textContent='Connect';
-  if(announce)say(released?'Disconnected':'Release was not confirmed.');
-  if(safety)safety.textContent=bundle?SAFETY_ON:SAFETY_OFF;
+  if(announce)say(released?'Disconnected':'Release unconfirmed',released?'Disconnected':'Release was not confirmed.');
+  if(safety)safety.textContent=reviewed?SAFETY_ON:SAFETY_OFF;
   busy=false;return released;
  }
  async function onConnect(){
   if(busy||client)return;busy=true;apply.disabled=true;pending=null;say('Connecting');
   try{
-   let parsed=null;
-   if(bundle){try{parsed=validateBundle(bundle);}catch{parsed=null;}}
-   if(!parsed){say(SAFETY_OFF);if(safety)safety.textContent=SAFETY_OFF;return;}
    const request=nav?.requestMIDIAccess;
-   if(typeof request!=='function')throw Error('MIDI access is unavailable in this browser.');
-   const access=await request.call(nav,{sysex:true});
+   if(typeof request!=='function'){
+    say('MIDI unavailable','Open Remote in a browser that supports Web MIDI and try again.');
+    return;
+   }
+   if(!reviewed){say('Not connected',SAFETY_OFF);return;}
+   let access;
+   try{access=await request.call(nav,{sysex:true});}catch(error){
+    if(!['NotAllowedError','SecurityError'].includes(error?.name))throw error;
+    say('Access denied','MIDI access was denied. Allow MIDI access in your browser and try again.');
+    return;
+   }
    const input=[...access.inputs.values()].find(port=>port.state==='connected');
    const output=[...access.outputs.values()].find(port=>port.state==='connected');
-   if(!input||!output){say('No MIDI input and output pair is connected. Connect your instrument and try again.');return;}
+   if(!input||!output){say('No MIDI ports','No MIDI input and output pair is connected. Connect your instrument and try again.');return;}
    await input.open?.();await output.open?.();
    const timeoutMs=Number.isFinite(globalThis.__DNBOX_MIDI_TIMEOUT)?globalThis.__DNBOX_MIDI_TIMEOUT:400;
    broker=new MidiBroker({input,output,timeoutMs});
-   const pin={crc:parsed.catalog.crc,count:parsed.catalog.count,admitted:true,controls:parsed.catalog.controls.map(descriptor=>({id:descriptor.id,kind:descriptor.kind,min:descriptor.min,max:descriptor.max,...(descriptor.readMin!==undefined?{readMin:descriptor.readMin}:{}),...(descriptor.readMax!==undefined?{readMax:descriptor.readMax}:{})}))};
-   client=new RemoteClient({transport:broker,pin,client:91,onState:note=>{if(note.phase==='connection-lost'){state.dataset.session='disconnected';say('Connection lost. Apply stays off.');apply.disabled=true;}}});
+   const pin={crc:reviewed.catalog.crc,count:reviewed.catalog.count,admitted:true,controls:reviewed.catalog.controls.map(descriptor=>({id:descriptor.id,kind:descriptor.kind,min:descriptor.min,max:descriptor.max,...(descriptor.readMin!==undefined?{readMin:descriptor.readMin}:{}),...(descriptor.readMax!==undefined?{readMax:descriptor.readMax}:{})}))};
+   client=new RemoteClient({transport:broker,pin,client:91,onState:note=>{if(note.phase==='connection-lost'){state.dataset.session='disconnected';say('Connection lost','Connection lost. Apply stays off.');apply.disabled=true;}}});
    await client.identify();
    await client.open();
-   const snapshot=await client.snapshot(parsed.catalog.controls.map(descriptor=>descriptor.id));
-   if(!parsed.admission.testOnly)client.startKeepalive();
-   admitted=parsed;confirmed=new Map(snapshot.values.map(reading=>[reading.id,reading]));pending=null;
+   const snapshot=await client.snapshot(reviewed.catalog.controls.map(descriptor=>descriptor.id));
+   if(!reviewed.admission.testOnly)client.startKeepalive();
+   confirmed=new Map(snapshot.values.map(reading=>[reading.id,reading]));pending=null;
    renderControls();apply.disabled=true;
    const count=snapshot.values.filter(reading=>reading.available!==false).length;
-   state.dataset.session='ready';say(`Connected. ${count} controls confirmed.`);if(result)result.hidden=true;
-   if(safety)safety.textContent=`${parsed.admission.testOnly?'Simulator catalog. Not a device. ':''}${SAFETY_ON}`;
+   state.dataset.session='ready';say('Connected',`Connected. ${count} controls confirmed.`);if(result)result.hidden=true;
+   if(safety)safety.textContent=`${reviewed.admission.testOnly?'Simulator catalog. Not a device. ':''}${SAFETY_ON}`;
    connect.textContent='Disconnect';
   }catch(error){
-   say(friendly(error));apply.disabled=true;await shutdown(false);say(friendly(error));
+   const detail=friendly(error);
+   say('Connection failed',detail);apply.disabled=true;await shutdown(false);say('Connection failed',detail);
   }finally{busy=false;}
  }
  async function onApply(){

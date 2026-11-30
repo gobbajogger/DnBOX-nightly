@@ -548,7 +548,7 @@ async def break_and_tape(page):
     await page.locator('[data-engine="chicago"]').click()
     await expect(page.locator('#roll-view')).to_be_visible()
     await page.locator('#connect').click()
-    await expect(page.locator('#connection-message')).to_have_text('No reviewed firmware catalog. Apply stays off.')
+    await expect(page.locator('#connection-message')).to_have_text('This Remote build has no reviewed firmware catalog. Apply stays off.')
     await page.locator('#close-connection').click()
     await expect(page.locator('#connection-result')).to_be_hidden()
     await page.route('**/sample-contract.json', lambda route:route.fulfill(status=200,body='{}'))
