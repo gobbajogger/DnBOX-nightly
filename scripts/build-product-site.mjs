@@ -130,7 +130,7 @@ export function buildProductSite({repoRoot=root,output=join(repoRoot,'.output/pr
    derived.set(name, data); seen.add(name);
   }
  }
- if (derived.has('hardware-tests.json')) {
+ if (derived.has('hardware-tests.json') && !derived.has('package-version-assignments.json')) {
   const name = 'package-version-assignments.json', path = join(repoRoot,name);
   noLinks(path,repoRoot);
   if (seen.has(name) || !lstatSync(path).isFile()) throw Error('Expected the canonical package assignments');

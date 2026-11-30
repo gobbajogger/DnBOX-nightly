@@ -6,7 +6,7 @@ import {runInNewContext} from 'node:vm';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const html = read('web/product-site/install/index.html');
-const assignmentFile = JSON.parse(read('package-version-assignments.json'));
+const assignmentFile = JSON.parse(read('web/product-site/package-version-assignments.json'));
 const catalog = JSON.parse(html.match(/^const catalog = (.+);$/m)[1]);
 const release = catalog.versions.find(row => row.display_version === '0.0.26');
 const fallback = catalog.versions.find(row => row.display_version === '0.0.25.1');

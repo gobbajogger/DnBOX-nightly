@@ -4,14 +4,16 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, cpSync, rmSync, rea
 import { join, resolve, relative, dirname, basename, sep, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
-import { productOf, logicalImage, controllerOf } from '../web/fm1pkg.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const legacyControllers = JSON.parse(readFileSync(join(root, 'scripts/legacy-controller-packages.json'), 'utf8'));
 const sha256 = b => createHash('sha256').update(b).digest('hex');
 const hex40 = s => typeof s === 'string' && /^[a-f0-9]{40}$/.test(s);
 const hex64 = s => typeof s === 'string' && /^[a-f0-9]{64}$/.test(s);
-const inputs = ['web/x0x_installer.html', 'web/fm1pkg.js', 'web/fm1ota.js', 'web/x0x_breaks.js', 'web/product-site/install-reports.mjs'];
+// Both publication paths use the reviewed product installer. The legacy
+// web/x0x_installer.html inputs remain the separate, empty-catalog preview.
+export const installerRuntimeFiles = JSON.parse(readFileSync(join(root, 'scripts/installer-runtime-files.json'), 'utf8'));
+const inputs = installerRuntimeFiles.map(path => 'web/product-site/' + path);
 // Distribution licensing is not a nightly qualification gate. Corresponding
 // source existed only to satisfy that license, so it does not block either.
 // Both names may still appear on a receipt; neither is required to be PASS.
@@ -25,7 +27,7 @@ export const requiredGates = ['package-integrity', 'model-controller',
 const gateNames = ['native-build', ...requiredGates, ...retiredLicenseGates];
 
 export function installerFingerprint() {
-  return sha256(JSON.stringify([...inputs, 'web/x0x_breaks.html', 'web/x0x_projects.html', 'web/x0x_projects.js', 'scripts/build-preview.mjs', 'scripts/render-qualified-nightly.mjs', 'scripts/legacy-controller-packages.json', 'package-version-assignments.json', 'web/product-site/hardware-tests.json', 'web/product-site/hardware-tests.mjs']
+  return sha256(JSON.stringify([...inputs, 'web/x0x_breaks.html', 'web/x0x_breaks.js', 'web/x0x_projects.html', 'web/x0x_projects.js', 'scripts/build-preview.mjs', 'scripts/render-qualified-nightly.mjs', 'scripts/installer-runtime-files.json', 'scripts/legacy-controller-packages.json']
     .map(p => [p, sha256(readFileSync(join(root, p)))])));
 }
 
@@ -65,7 +67,7 @@ function versionMetadataMatches(record, identity) {
 
 // Only the documented public catalog schema may reach public candidate files.
 const catalogKeys = ['schema', 'repo', 'pages', 'latest', 'versions', 'history'];
-const versionKeys = ['version', 'firmware_version', 'release_display', 'display_version', 'label', 'status', 'config', 'hardware_tested', 'source_commit', 'source_tree',
+const versionKeys = ['version', 'firmware_version', 'release_display', 'display_version', 'label', 'status', 'config', 'hardware_tested', 'test_build', 'source_commit', 'source_tree', 'app_source_commit',
   'models', 'title', 'description', 'built_at', 'evidence_url', 'lifecycle', 'revoked', 'blocked', 'withdrawn',
   ...approvalKeys, 'fromRelease', 'device_verified'];
 const packageKeys = ['product', 'firmware_version', 'release_display', 'sha256', 'size', 'controller_sha256', 'controller_strategy', 'controller_size', 'pkg', 'status', 'lifecycle',
@@ -82,7 +84,7 @@ function checkInputFields(catalog, qualification, need) {
       need(typeof value[name] === 'string', `${where}/${name}: text required`);
   };
   const flags = (value, where) => {
-    for (const name of ['revoked', 'blocked', 'withdrawn', ...approvalKeys, 'fromRelease', 'device_verified', 'hardware_tested'])
+    for (const name of ['revoked', 'blocked', 'withdrawn', ...approvalKeys, 'fromRelease', 'device_verified', 'hardware_tested', 'test_build'])
       if (value[name] !== undefined) need(typeof value[name] === 'boolean', `${where}/${name}: boolean required`);
   };
   if (fields(catalog, catalogKeys, 'catalog')) {
@@ -91,6 +93,7 @@ function checkInputFields(catalog, qualification, need) {
       if (!fields(v, versionKeys, 'version')) continue;
       flags(v, 'version');
       texts(v, ['title', 'description', 'built_at', 'evidence_url'], 'version');
+      if (v.app_source_commit !== undefined) need(hex40(v.app_source_commit), 'version/app_source_commit: SHA required');
       if (fields(v.models, ['elite', 'pro'], 'models'))
         for (const p of Object.values(v.models)) if (fields(p, packageKeys, 'package')) flags(p, 'package');
     }
@@ -127,7 +130,7 @@ export function publicCatalog(catalog) {
 // Publication / qualified render only. The in-repo docs/versions.json and
 // preview-catalog.json are empty preview files and must never be a render
 // or deploy input. build-preview.mjs is the only path that may write them.
-export const RETAINED_LIVE_CATALOG_BLOB = '24a8b208aa01d539b5ef4e23af73d9c4aa2ac3d8';
+export const PUBLICATION_CATALOG_SOURCE = 'web/product-site/versions.json';
 export function assertPublicationCatalog(catalog, sourcePath = '') {
   const n = Array.isArray(catalog?.versions) ? catalog.versions.length : 0;
   if (n === 0) {
@@ -135,7 +138,7 @@ export function assertPublicationCatalog(catalog, sourcePath = '') {
     throw new Error(
       'REFUSING PUBLICATION: catalog' + where + ' is empty (no versions). ' +
       'The in-repo docs/versions.json and preview-catalog.json are empty preview files and must never be deployed or used as a qualified-render input. ' +
-      'Use the retained live catalog (git blob ' + RETAINED_LIVE_CATALOG_BLOB + ').'
+      'Use the retained publication catalog at ' + PUBLICATION_CATALOG_SOURCE + '.'
     );
   }
   return catalog;
@@ -226,6 +229,13 @@ export function validateCatalog(catalog, qualification, fingerprint = installerF
 // Fetch again during preparation; a receipt saying HTTP passed is insufficient.
 // No redirect, credentials, binary Git write, hardware access or publication.
 export async function verifyDownloads(catalog, fetcher = fetch) {
+  // Use exactly the package decoder carried by the canonical browser page.
+  // It admits complete split-bank packages without changing the empty preview.
+  const html = readFileSync(join(root, 'web/product-site/install/index.html'), 'utf8');
+  const start = html.indexOf('const BLOCKS = 20'), end = html.indexOf('const HS_QUERY', start);
+  if (start < 0 || end <= start) throw new Error('canonical installer package decoder missing');
+  const {productOf, logicalImage, controllerOf} = new Function(html.slice(start, end) +
+    '\nreturn {productOf, logicalImage, controllerOf};')();
   for (const v of catalog.versions) for (const p of Object.values(v.models)) {
     const response = await fetcher(p.pkg, { redirect: 'error', signal: AbortSignal.timeout(30000) });
     if (!response.ok || response.redirected) throw new Error(`download failed: ${p.product}`);
@@ -248,16 +258,26 @@ export async function verifyDownloads(catalog, fetcher = fetch) {
 }
 
 export function renderInstaller(catalog) {
-  const strip = s => s.replace(/^export\s+/gm, '').replace(/^import .*?;\r?\n/gm, '');
-  let html = readFileSync(join(root, inputs[0]), 'utf8');
-  for (const [marker, content] of [['/*LIB*/', inputs.slice(1).map(p => strip(readFileSync(join(root, p), 'utf8'))).join('\n')],
-    ['/*CATALOG*/', JSON.stringify(publicCatalog(catalog)).replace(/</g, '\\u003c')],
-    ['/*HARDWARE_TEST_DATA*/{"schema":1,"reports":[]}', JSON.stringify(JSON.parse(readFileSync(join(root, 'web/product-site/hardware-tests.json'), 'utf8')))],
-    ['/*PACKAGE_VERSION_ASSIGNMENTS*/[]', JSON.stringify(JSON.parse(readFileSync(join(root, 'package-version-assignments.json'), 'utf8')).assignments).replace(/</g, '\\u003c')]]) {
-    if (html.split(marker).length !== 2) throw new Error(`expected one ${marker}`);
-    html = html.replace(marker, () => content);
+  const sourceJson = path => JSON.parse(readFileSync(join(root, 'web/product-site', path), 'utf8'));
+  const inline = value => JSON.stringify(value).replace(/</g, '\\u003c');
+  let html = readFileSync(join(root, 'web/product-site/install/index.html'), 'utf8');
+  for (const [pattern, content] of [
+    [/^const catalog = .*;$/gm, 'const catalog = ' + inline(publicCatalog(catalog)) + ';'],
+    [/^let currentHardwareLedger = .*;$/gm, 'let currentHardwareLedger = ' + inline(sourceJson('hardware-tests.json')) + ';'],
+    [/^  const assignments = .*;$/gm, '  const assignments = ' + inline(sourceJson('package-version-assignments.json').assignments) + ';'],
+  ]) {
+    if ((html.match(pattern) || []).length !== 1) throw new Error(`expected one ${pattern}`);
+    html = html.replace(pattern, () => content);
   }
   return html;
+}
+
+export function copyInstallerRuntime(output) {
+  for (const path of installerRuntimeFiles) {
+    const target = join(output, path);
+    mkdirSync(dirname(target), {recursive: true});
+    cpSync(join(root, 'web/product-site', path), target);
+  }
 }
 
 // Enforce the existing outside-repository contract by path segments and real
@@ -306,6 +326,7 @@ async function main(argv) {
   const staged = mkdtempSync(join(dirname(output), '.nightly-candidate-'));
   try {
     cpSync(join(root, 'docs'), staged, { recursive: true });
+    copyInstallerRuntime(staged);
     mkdirSync(join(staged, 'install'), { recursive: true });
     writeFileSync(join(staged, 'install/index.html'), html);
     writeFileSync(join(staged, 'versions.json'), JSON.stringify(published, null, 2) + '\n');

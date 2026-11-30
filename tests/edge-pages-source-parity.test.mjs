@@ -10,15 +10,18 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const runtimeFiles = JSON.parse(readFileSync(join(root, 'scripts/installer-runtime-files.json'), 'utf8'));
 const relativeInputs = [
   'package.json', 'preview-catalog.json', 'package-version-assignments.json', 'build-status.json',
   'scripts/build-preview.mjs', 'scripts/preview-offline-theme.mjs', 'scripts/render-qualified-nightly.mjs',
+  'scripts/installer-runtime-files.json',
   'web/product-site/assets/BarlowSemiCondensed-Medium.ttf',
   'web/product-site/assets/BarlowSemiCondensed-Bold.ttf', 'web/product-site/assets/Barlow-OFL.txt',
   'scripts/verify-pages-source-parity.mjs', 'scripts/legacy-controller-packages.json',
   'web/x0x_installer.html', 'web/fm1pkg.js', 'web/fm1ota.js', 'web/x0x_breaks.html',
   'web/x0x_breaks.js', 'web/x0x_projects.html', 'web/x0x_projects.js',
   'web/product-site/install-reports.mjs', 'web/product-site/hardware-tests.json', 'web/product-site/hardware-tests.mjs',
+  ...runtimeFiles.map(path => 'web/product-site/' + path),
 ];
 
 async function fixture(t) {
@@ -37,15 +40,16 @@ async function fixture(t) {
   assert.equal(catalog.versions.length, 9);
   const candidate = join(dir, 'candidate');
   for (const page of ['install', 'breaks', 'projects']) mkdirSync(join(candidate, page), { recursive: true });
-  const { renderInstaller } = await import(pathToFileURL(join(dir, 'scripts/render-qualified-nightly.mjs')));
+  const { renderInstaller, installerFingerprint, copyInstallerRuntime } = await import(pathToFileURL(join(dir, 'scripts/render-qualified-nightly.mjs')));
+  copyInstallerRuntime(candidate);
   writeFileSync(join(candidate, 'install/index.html'), renderInstaller(catalog));
   for (const page of ['breaks', 'projects'])
     writeFileSync(join(candidate, page, 'index.html'), unthemedWorkspaces[page]);
   cpSync(retained, join(candidate, 'versions.json'));
   for (const path of ['package-version-assignments.json', 'build-status.json'])
-    cpSync(join(dir, path), join(candidate, path));
+    cpSync(join(dir, 'web/product-site', path), join(candidate, path));
   const { verifyPagesSourceParity } = await import(pathToFileURL(join(dir, 'scripts/verify-pages-source-parity.mjs')));
-  return { dir, candidate, retained, catalog, renderInstaller, unthemedWorkspaces,
+  return { dir, candidate, retained, catalog, renderInstaller, installerFingerprint, unthemedWorkspaces,
     verify: () => verifyPagesSourceParity(candidate, retained) };
 }
 
@@ -57,7 +61,7 @@ test('current source-generated pages retain all nine published versions and pass
   assert.equal(result.ok, true, JSON.stringify(result.mismatches));
   assert.equal(result.scope, 'source-parity-only');
   assert.equal(result.retained_versions, 9);
-  assert.equal(result.checked_paths.length, 6);
+  assert.equal(result.checked_paths.length, new Set([...runtimeFiles, 'versions.json', 'breaks/index.html', 'projects/index.html']).size);
   const cli = spawnSync(process.execPath, [join(f.dir, 'scripts/verify-pages-source-parity.mjs'),
     '--candidate', f.candidate, '--retained-catalog', f.retained], { encoding: 'utf8' });
   assert.ifError(cli.error);
@@ -65,13 +69,13 @@ test('current source-generated pages retain all nine published versions and pass
   assert.deepEqual(JSON.parse(cli.stdout), result);
 });
 
-test('sample preparation moved above the installer is refused even with current libraries and catalog', async t => {
+test('recovery confirmation moved outside its install step is refused', async t => {
   const f = await fixture(t);
   const file = join(f.candidate, 'install/index.html'), html = readFileSync(file, 'utf8');
-  const panel = html.match(/  <section class="sample-prep"[\s\S]*?<\/section>/)?.[0];
-  assert.ok(panel, 'fixture must contain the actual sample-preparation panel');
-  assert.ok(html.includes('<body>'));
-  writeFileSync(file, html.replace(panel, '').replace('<body>', `<body>\n${panel}`));
+  const panel = html.match(/        <div id="safe-mode-recovery-panel"[\s\S]*?<\/div>/)?.[0];
+  assert.ok(panel, 'fixture must contain the actual SAFE MODE confirmation');
+  assert.match(html, /<body[^>]*>/);
+  writeFileSync(file, html.replace(panel, '').replace(/<body[^>]*>/, match => `${match}\n${panel}`));
   const result = f.verify();
   assert.equal(result.ok, false);
   assert.deepEqual(paths(result), ['install/index.html']);
@@ -88,7 +92,20 @@ test('stale generated docs cannot hide changed Breaks and Projects source', asyn
       f.unthemedWorkspaces[page]);
   const result = f.verify();
   assert.equal(result.ok, false);
-  assert.deepEqual(paths(result), ['breaks/index.html', 'install/index.html', 'projects/index.html']);
+  assert.deepEqual(paths(result), ['breaks/index.html', 'projects/index.html']);
+});
+
+test('a changed canonical product installer invalidates the staged installer', async t => {
+  const f = await fixture(t), path = join(f.dir, 'web/product-site/install/index.html');
+  writeFileSync(path, readFileSync(path, 'utf8') + '\n<!-- Current installer source revision -->\n');
+  assert.deepEqual(paths(f.verify()), ['install/index.html']);
+});
+
+test('qualification fingerprint retains the shared Samples and Projects module', async t => {
+  const f = await fixture(t), before = f.installerFingerprint();
+  const path = join(f.dir, 'web/x0x_breaks.js');
+  writeFileSync(path, readFileSync(path, 'utf8') + '\n// Shared sample transfer implementation changed.\n');
+  assert.notEqual(f.installerFingerprint(), before);
 });
 
 test('file-open styling does not enter the qualified hosted pages', async t => {
@@ -146,4 +163,18 @@ test('a missing staged page is a failing path instead of a partial pass', async 
   const result = f.verify();
   assert.equal(result.ok, false);
   assert.deepEqual(paths(result), ['projects/index.html']);
+});
+
+test('missing runtime JavaScript and changed CSS invalidate a fully rendered candidate', async t => {
+  const f = await fixture(t);
+  rmSync(join(f.candidate, 'install.mjs'));
+  writeFileSync(join(f.candidate, 'install/install.css'), 'BROKEN CSS');
+  assert.deepEqual(paths(f.verify()), ['install.mjs', 'install/install.css']);
+});
+
+test('binary dependency parity compares the original font bytes', async t => {
+  const f = await fixture(t), name = 'assets/BarlowSemiCondensed-Bold.ttf';
+  const path = join(f.candidate, name), bytes = readFileSync(path);
+  bytes[123] ^= 1; writeFileSync(path, bytes);
+  assert.deepEqual(paths(f.verify()), [name]);
 });

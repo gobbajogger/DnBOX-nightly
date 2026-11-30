@@ -174,8 +174,8 @@
     },
     {
       "path": "build-status.json",
-      "bytes": 275938,
-      "sha256": "4e1a0a08cde92dd39058232a5f4d0069dd70070622d38cc3fb661745ea0ff3da"
+      "bytes": 277042,
+      "sha256": "1b18c74f8bdcd95221b40aba243d2868850858d05b630fd5376b802571381819"
     },
     {
       "path": "builds/history-filter.mjs",
@@ -289,18 +289,18 @@
     },
     {
       "path": "install.mjs",
-      "bytes": 3461,
-      "sha256": "b9946abc8e00fdc36f4ce4dc8d41a3af42d8386fac28d5afd46d4f02d1437466"
+      "bytes": 2845,
+      "sha256": "6c4752e6c1094b8bca95f7cbb8d5eae6599705a01e1e60c0c0ca648f8ffc5f19"
     },
     {
       "path": "install/index.html",
-      "bytes": 294423,
-      "sha256": "7caad5bb4818007c9a4664260e5ec90f3d8af6408ab074c4079b2b326e30989d"
+      "bytes": 335895,
+      "sha256": "055e48097cc1fcdfc09e23cb54dbe8b5b3a0349906088f42dfc10c208f55e873"
     },
     {
       "path": "install/install.css",
-      "bytes": 17366,
-      "sha256": "9b21f78e08cbb491a851ea1eaf1dfd1d9509e356b85ec23a7c6b1d15dc770274"
+      "bytes": 16902,
+      "sha256": "9d3afb6c65ddb6aa6e5eb15cb069f399c9e3a44153fc3ba09e553fd018a3d7f1"
     },
     {
       "path": "install/legacy-hashes.js",
@@ -581,6 +581,11 @@
       "path": "new/index.html",
       "bytes": 19036,
       "sha256": "cdd41f91562a75aefe497b087300cf00463a97091eb593e43c5d6f7c84eff4b6"
+    },
+    {
+      "path": "package-version-assignments.json",
+      "bytes": 38893,
+      "sha256": "c4ee54ef39c342c5ea55328a2ddc0cba2d25b20b7d27a26575d971f76efb793c"
     },
     {
       "path": "presets/app.mjs",
@@ -1184,8 +1189,8 @@
     },
     {
       "path": "versions.json",
-      "bytes": 91491,
-      "sha256": "f1d227fad8a729388e6be19911b7c96c692417877c0e1777178c4da480834f70"
+      "bytes": 94286,
+      "sha256": "2ff2a505ebd497c7170099cc2e6efd504e4a189fb51587b98bb39cc46ae030a1"
     },
     {
       "path": "workspace.css",

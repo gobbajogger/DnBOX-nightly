@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { assertPublicationCatalog, publicCatalog, RETAINED_LIVE_CATALOG_BLOB } from '../scripts/render-qualified-nightly.mjs';
+import { assertPublicationCatalog, publicCatalog, PUBLICATION_CATALOG_SOURCE } from '../scripts/render-qualified-nightly.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -18,7 +18,7 @@ test('assertPublicationCatalog refuses the empty docs/versions.json preview', ()
     assert.match(String(e.message), /REFUSING PUBLICATION/);
     assert.match(String(e.message), /docs\/versions\.json/);
     assert.match(String(e.message), /empty preview/);
-    assert.match(String(e.message), new RegExp(RETAINED_LIVE_CATALOG_BLOB.slice(0, 12)));
+    assert.ok(String(e.message).includes(PUBLICATION_CATALOG_SOURCE));
     return true;
   });
   assert.throws(() => assertPublicationCatalog({ versions: [] }, 'preview-catalog.json'), /REFUSING PUBLICATION/);

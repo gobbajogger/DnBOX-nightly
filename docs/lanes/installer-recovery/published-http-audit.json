@@ -1,0 +1,504 @@
+{
+  "status": "PASS",
+  "published_commit": "5fda6075f5a4b4edc13365ee14f5e74540e2bc07",
+  "published_tree": "94f33b74d7eb1a0536b218bf421a98334c86262c",
+  "hardware_access": false,
+  "checked_urls": 49,
+  "metadata": {
+    "recovery_catalog_id": "nightly-5d658f83-safe-mode-recovery-dev",
+    "recovery_source": "5d658f83f0d88e3e4d5fdd2a8c5354d13aceaace",
+    "recovery_display_version": "0.0.28.1",
+    "stable_default": "nightly-94197fc8-dev",
+    "stable_package_version": "0.0.26",
+    "pins_match": true,
+    "models": {
+      "elite": {
+        "sha256": "baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346",
+        "size": 857761
+      },
+      "pro": {
+        "sha256": "9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10",
+        "size": 857761
+      }
+    }
+  },
+  "results": [
+    {
+      "path": "artifacts/nightly-dev/9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10/DnBOX-0.0.28.1-SMK37-Pro-recovery.fwsc",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10/DnBOX-0.0.28.1-SMK37-Pro-recovery.fwsc",
+      "http_status": 200,
+      "bytes": 857761,
+      "sha256": "9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10",
+      "expected_sha256": "9a3f30074765849e74ff928c0ca5b83ec5ade02ef1420837c199ae5d1886be10",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:38 GMT"
+    },
+    {
+      "path": "artifacts/nightly-dev/baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346/DnBOX-0.0.28.1-SMK37-Elite-recovery.fwsc",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346/DnBOX-0.0.28.1-SMK37-Elite-recovery.fwsc",
+      "http_status": 200,
+      "bytes": 857761,
+      "sha256": "baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346",
+      "expected_sha256": "baaec3c668422a998e6659eda09e3229fe3732f5b790a0b4b6a6ad51223c4346",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:38 GMT"
+    },
+    {
+      "path": "assets/starting-breaks/personal-br1-zone1.adpcm",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/assets/starting-breaks/personal-br1-zone1.adpcm",
+      "http_status": 200,
+      "bytes": 17400,
+      "sha256": "e31e12c634892f111cec79c039d1f03557e285d2150039e23e812d65fac57cb7",
+      "expected_sha256": "e31e12c634892f111cec79c039d1f03557e285d2150039e23e812d65fac57cb7",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:38 GMT"
+    },
+    {
+      "path": "assets/starting-breaks/personal-br1-zone1.wav",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/assets/starting-breaks/personal-br1-zone1.wav",
+      "http_status": 200,
+      "bytes": 69644,
+      "sha256": "06ee634369363b5019453f66c9178f781e24371675636e47c66875bdf662187a",
+      "expected_sha256": "06ee634369363b5019453f66c9178f781e24371675636e47c66875bdf662187a",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:38 GMT"
+    },
+    {
+      "path": "assets/starting-breaks/personal-br1-zone2.adpcm",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/assets/starting-breaks/personal-br1-zone2.adpcm",
+      "http_status": 200,
+      "bytes": 20894,
+      "sha256": "86e1b81443ae4855f5400c967dcd549adaf12d95820fbc02ecdbd37116ab9e65",
+      "expected_sha256": "86e1b81443ae4855f5400c967dcd549adaf12d95820fbc02ecdbd37116ab9e65",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:38 GMT"
+    },
+    {
+      "path": "assets/starting-breaks/personal-br1-zone2.wav",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/assets/starting-breaks/personal-br1-zone2.wav",
+      "http_status": 200,
+      "bytes": 83620,
+      "sha256": "b0f072a149e2dafe6c4bfe58ddb036c82a1beb04a7e96f397ee405248fabc514",
+      "expected_sha256": "b0f072a149e2dafe6c4bfe58ddb036c82a1beb04a7e96f397ee405248fabc514",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:38 GMT"
+    },
+    {
+      "path": "assets/starting-breaks/personal-br1-zone3.adpcm",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/assets/starting-breaks/personal-br1-zone3.adpcm",
+      "http_status": 200,
+      "bytes": 21431,
+      "sha256": "4902fac640c81d9bdf7b80d690a881415687e6bb5ac2b128762c50bac78355ad",
+      "expected_sha256": "4902fac640c81d9bdf7b80d690a881415687e6bb5ac2b128762c50bac78355ad",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "assets/starting-breaks/personal-br1-zone3.wav",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/assets/starting-breaks/personal-br1-zone3.wav",
+      "http_status": 200,
+      "bytes": 85768,
+      "sha256": "06d3cf354ce390e6656df07bee889ce8aff46c479a9edd2e3c752cdc6ea88845",
+      "expected_sha256": "06d3cf354ce390e6656df07bee889ce8aff46c479a9edd2e3c752cdc6ea88845",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "assets/starting-breaks/personal-br2-zone1.adpcm",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/assets/starting-breaks/personal-br2-zone1.adpcm",
+      "http_status": 200,
+      "bytes": 23092,
+      "sha256": "fe7c05941ac762a48031139f0ada046bb43b39cc8a48d63ffa059c2e73447544",
+      "expected_sha256": "fe7c05941ac762a48031139f0ada046bb43b39cc8a48d63ffa059c2e73447544",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:38 GMT"
+    },
+    {
+      "path": "assets/starting-breaks/personal-br2-zone1.wav",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/assets/starting-breaks/personal-br2-zone1.wav",
+      "http_status": 200,
+      "bytes": 92412,
+      "sha256": "acb6d13f270ac562b0be0819b3e3f56b31d406281c841fe08c18284432804661",
+      "expected_sha256": "acb6d13f270ac562b0be0819b3e3f56b31d406281c841fe08c18284432804661",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:38 GMT"
+    },
+    {
+      "path": "assets/starting-breaks/personal-br2-zone2.adpcm",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/assets/starting-breaks/personal-br2-zone2.adpcm",
+      "http_status": 200,
+      "bytes": 26457,
+      "sha256": "fa00ba42e238c900746e5e397eb0a46ec17b2b2cca1387822f44b8544a2f2a05",
+      "expected_sha256": "fa00ba42e238c900746e5e397eb0a46ec17b2b2cca1387822f44b8544a2f2a05",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:38 GMT"
+    },
+    {
+      "path": "assets/starting-breaks/personal-br2-zone2.wav",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/assets/starting-breaks/personal-br2-zone2.wav",
+      "http_status": 200,
+      "bytes": 105870,
+      "sha256": "3ea78e9a407e1c8e0b45e8979d2ba43efaabc2de8e82098c901fd69e90ad2cf1",
+      "expected_sha256": "3ea78e9a407e1c8e0b45e8979d2ba43efaabc2de8e82098c901fd69e90ad2cf1",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:38 GMT"
+    },
+    {
+      "path": "assets/starting-breaks/provenance.json",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/assets/starting-breaks/provenance.json",
+      "http_status": 200,
+      "bytes": 7454,
+      "sha256": "7030582de5624bf6608050ec8643df081a798dfb657cbe99aced89958353f983",
+      "expected_sha256": "7030582de5624bf6608050ec8643df081a798dfb657cbe99aced89958353f983",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "breaks/index.html",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/breaks/index.html",
+      "http_status": 200,
+      "bytes": 95746,
+      "sha256": "64402edb7a69a66d7cf46e271742afdde4860d247dd939516edb29f3f7a83bdc",
+      "expected_sha256": "64402edb7a69a66d7cf46e271742afdde4860d247dd939516edb29f3f7a83bdc",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:38 GMT"
+    },
+    {
+      "path": "components/archive/store.mjs",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/components/archive/store.mjs",
+      "http_status": 200,
+      "bytes": 2399,
+      "sha256": "fbf7333c587f3745939cf8702e9d3a06643492fa8bf0c78af70d9f78a0fa9e72",
+      "expected_sha256": "fbf7333c587f3745939cf8702e9d3a06643492fa8bf0c78af70d9f78a0fa9e72",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:38 GMT"
+    },
+    {
+      "path": "components/break-audition/audition.mjs",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/components/break-audition/audition.mjs",
+      "http_status": 200,
+      "bytes": 2710,
+      "sha256": "0610fd4b3efae2d8e8b3d7e93877d4774846adc56faf7e8be562d0ff3136fb72",
+      "expected_sha256": "0610fd4b3efae2d8e8b3d7e93877d4774846adc56faf7e8be562d0ff3136fb72",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "components/break-panel/panel.mjs",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/components/break-panel/panel.mjs",
+      "http_status": 200,
+      "bytes": 4750,
+      "sha256": "809f2e6d2afe53a10b3443d89dc612b4cf41038a702ce429510932e001105cde",
+      "expected_sha256": "809f2e6d2afe53a10b3443d89dc612b4cf41038a702ce429510932e001105cde",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:38 GMT"
+    },
+    {
+      "path": "components/break-picker/picker.mjs",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/components/break-picker/picker.mjs",
+      "http_status": 200,
+      "bytes": 5451,
+      "sha256": "9858f0a1c7e8159c7835d09738b10638e6b7da06a0d674f3dc9a604ec2fca63e",
+      "expected_sha256": "9858f0a1c7e8159c7835d09738b10638e6b7da06a0d674f3dc9a604ec2fca63e",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "components/installer-binding/binding.mjs",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/components/installer-binding/binding.mjs",
+      "http_status": 200,
+      "bytes": 2099,
+      "sha256": "1089daaf4d36bc1d69928f76d4a9974103ba3a1782b2548aca966450954b5f4b",
+      "expected_sha256": "1089daaf4d36bc1d69928f76d4a9974103ba3a1782b2548aca966450954b5f4b",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "components/installer-consumer-v2/composer.mjs",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/components/installer-consumer-v2/composer.mjs",
+      "http_status": 200,
+      "bytes": 12311,
+      "sha256": "85821593459d77e7f4196fdfa1916271c18a2141bdba00b1b14f6c1ef8a85520",
+      "expected_sha256": "85821593459d77e7f4196fdfa1916271c18a2141bdba00b1b14f6c1ef8a85520",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:38 GMT"
+    },
+    {
+      "path": "components/installer-consumer-v2/selection-adapter.mjs",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/components/installer-consumer-v2/selection-adapter.mjs",
+      "http_status": 200,
+      "bytes": 1194,
+      "sha256": "c0b1da1119bb8b4a929cb66b409428cebef35407d43589e947ecdf9e591e4564",
+      "expected_sha256": "c0b1da1119bb8b4a929cb66b409428cebef35407d43589e947ecdf9e591e4564",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "hardware-tests.json",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/hardware-tests.json",
+      "http_status": 200,
+      "bytes": 987,
+      "sha256": "44cd5bb4ef55457a6a65a8aab9c36f32c1d5780040aa07899a2fb39a030c2384",
+      "expected_sha256": "44cd5bb4ef55457a6a65a8aab9c36f32c1d5780040aa07899a2fb39a030c2384",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "hardware-tests.mjs",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/hardware-tests.mjs",
+      "http_status": 200,
+      "bytes": 7991,
+      "sha256": "f69e303d2aaf503c4ccd36b7385bf3bca6d3ffab773f4affcdaade93b71a7f6e",
+      "expected_sha256": "f69e303d2aaf503c4ccd36b7385bf3bca6d3ffab773f4affcdaade93b71a7f6e",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "install.mjs",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/install.mjs",
+      "http_status": 200,
+      "bytes": 2845,
+      "sha256": "6c4752e6c1094b8bca95f7cbb8d5eae6599705a01e1e60c0c0ca648f8ffc5f19",
+      "expected_sha256": "6c4752e6c1094b8bca95f7cbb8d5eae6599705a01e1e60c0c0ca648f8ffc5f19",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "install/index.html",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/install/",
+      "http_status": 200,
+      "bytes": 335895,
+      "sha256": "055e48097cc1fcdfc09e23cb54dbe8b5b3a0349906088f42dfc10c208f55e873",
+      "expected_sha256": "055e48097cc1fcdfc09e23cb54dbe8b5b3a0349906088f42dfc10c208f55e873",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "install/install.css",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/install/install.css",
+      "http_status": 200,
+      "bytes": 16902,
+      "sha256": "9d3afb6c65ddb6aa6e5eb15cb069f399c9e3a44153fc3ba09e553fd018a3d7f1",
+      "expected_sha256": "9d3afb6c65ddb6aa6e5eb15cb069f399c9e3a44153fc3ba09e553fd018a3d7f1",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "package-version-assignments.json",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/package-version-assignments.json",
+      "http_status": 200,
+      "bytes": 38893,
+      "sha256": "c4ee54ef39c342c5ea55328a2ddc0cba2d25b20b7d27a26575d971f76efb793c",
+      "expected_sha256": "c4ee54ef39c342c5ea55328a2ddc0cba2d25b20b7d27a26575d971f76efb793c",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "projects/exchange/adapter.mjs",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/projects/exchange/adapter.mjs",
+      "http_status": 200,
+      "bytes": 4578,
+      "sha256": "c7b1601b684534318d07ddc183e4a7d673134c4ba8317c357e566b5c4fa3110c",
+      "expected_sha256": "c7b1601b684534318d07ddc183e4a7d673134c4ba8317c357e566b5c4fa3110c",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "projects/exchange/app.mjs",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/projects/exchange/app.mjs",
+      "http_status": 200,
+      "bytes": 825,
+      "sha256": "7f06362c7b5431a00732ead5975c531930e5ecbc9a08a679b3ee35cfb4c3de59",
+      "expected_sha256": "7f06362c7b5431a00732ead5975c531930e5ecbc9a08a679b3ee35cfb4c3de59",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "projects/exchange/panel.mjs",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/projects/exchange/panel.mjs",
+      "http_status": 200,
+      "bytes": 2552,
+      "sha256": "ae2e91fbb3689b61850b2a1c18e83f5f6ca397c89c82ab3cf113aed931ea21d8",
+      "expected_sha256": "ae2e91fbb3689b61850b2a1c18e83f5f6ca397c89c82ab3cf113aed931ea21d8",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "projects/exchange/provider.mjs",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/projects/exchange/provider.mjs",
+      "http_status": 200,
+      "bytes": 127,
+      "sha256": "d47f02cb942ec7babc5ec67fd86e4b30f6fe8f98c9add5374aa36626483751b4",
+      "expected_sha256": "d47f02cb942ec7babc5ec67fd86e4b30f6fe8f98c9add5374aa36626483751b4",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "projects/exchange/smf.mjs",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/projects/exchange/smf.mjs",
+      "http_status": 200,
+      "bytes": 7714,
+      "sha256": "5f4fc74d725bb068db800a3f179d368128ce42432230386f484c553991045a2e",
+      "expected_sha256": "5f4fc74d725bb068db800a3f179d368128ce42432230386f484c553991045a2e",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "projects/exchange/vendor/device_session.js",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/projects/exchange/vendor/device_session.js",
+      "http_status": 200,
+      "bytes": 1603,
+      "sha256": "7e4c7f793d56c42e2850a2c11033502a0efd09c9eaf81157037b534d828278fb",
+      "expected_sha256": "7e4c7f793d56c42e2850a2c11033502a0efd09c9eaf81157037b534d828278fb",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "projects/exchange/vendor/x0x_breaks.js",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/projects/exchange/vendor/x0x_breaks.js",
+      "http_status": 200,
+      "bytes": 45360,
+      "sha256": "4d4dca0dae6d116f53a681829fe9bf88059effb91f4f794d5aaf648e160f34c1",
+      "expected_sha256": "4d4dca0dae6d116f53a681829fe9bf88059effb91f4f794d5aaf648e160f34c1",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "projects/exchange/vendor/x0x_projects.js",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/projects/exchange/vendor/x0x_projects.js",
+      "http_status": 200,
+      "bytes": 38599,
+      "sha256": "75ec3ff1062deb775ba17e08e95ebba1a6655b70cb476a836a90998b0d08a391",
+      "expected_sha256": "75ec3ff1062deb775ba17e08e95ebba1a6655b70cb476a836a90998b0d08a391",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "projects/index.html",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/projects/index.html",
+      "http_status": 200,
+      "bytes": 118004,
+      "sha256": "a358dfa5ba5bbc9074ab3d817f775bd2578b1556038ec438be45915e5123385e",
+      "expected_sha256": "a358dfa5ba5bbc9074ab3d817f775bd2578b1556038ec438be45915e5123385e",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "sample-contract.json",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/sample-contract.json",
+      "http_status": 200,
+      "bytes": 2702,
+      "sha256": "df61cfe067e56579ace27fc58341f722f4a7a0d9a476ad7d8e798a38413b504f",
+      "expected_sha256": "df61cfe067e56579ace27fc58341f722f4a7a0d9a476ad7d8e798a38413b504f",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "sample-pin.mjs",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/sample-pin.mjs",
+      "http_status": 200,
+      "bytes": 176,
+      "sha256": "c5a02110cec5e23eeecf4d6ce6b764a9505e4c245c7abc08fb6f2e3d40486790",
+      "expected_sha256": "c5a02110cec5e23eeecf4d6ce6b764a9505e4c245c7abc08fb6f2e3d40486790",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "site.css",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/site.css",
+      "http_status": 200,
+      "bytes": 12093,
+      "sha256": "99d33a7a03628c1a4ea32817a5f069a439a360b4d3ffd7315b9815f478fb8aab",
+      "expected_sha256": "99d33a7a03628c1a4ea32817a5f069a439a360b4d3ffd7315b9815f478fb8aab",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "starting-break-export.mjs",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/starting-break-export.mjs",
+      "http_status": 200,
+      "bytes": 5677,
+      "sha256": "c9b9f4860202a4c69cdd3a427460770f9ebefafadd416b7d038cc8714a340846",
+      "expected_sha256": "c9b9f4860202a4c69cdd3a427460770f9ebefafadd416b7d038cc8714a340846",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "starting-break-names.mjs",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/starting-break-names.mjs",
+      "http_status": 200,
+      "bytes": 1153,
+      "sha256": "b500968e5f309fb128386da274ba2d7889b1a078036375cd5413ae4d0f3be36e",
+      "expected_sha256": "b500968e5f309fb128386da274ba2d7889b1a078036375cd5413ae4d0f3be36e",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "starting-break-preview.mjs",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/starting-break-preview.mjs",
+      "http_status": 200,
+      "bytes": 2146,
+      "sha256": "06cba7e5a4c31defff30b37c4ec3873568e80888876376f1cc2b95c1f7abdb15",
+      "expected_sha256": "06cba7e5a4c31defff30b37c4ec3873568e80888876376f1cc2b95c1f7abdb15",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "tool-theme.css",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/tool-theme.css",
+      "http_status": 200,
+      "bytes": 994,
+      "sha256": "9459e3df9382498f06a9967948278a92752c1f5ff14aefafe7c3e449fa9a515a",
+      "expected_sha256": "9459e3df9382498f06a9967948278a92752c1f5ff14aefafe7c3e449fa9a515a",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "versions.json",
+      "url": "https://gobbajogger.github.io/DnBOX-nightly/versions.json",
+      "http_status": 200,
+      "bytes": 94286,
+      "sha256": "2ff2a505ebd497c7170099cc2e6efd504e4a189fb51587b98bb39cc46ae030a1",
+      "expected_sha256": "2ff2a505ebd497c7170099cc2e6efd504e4a189fb51587b98bb39cc46ae030a1",
+      "exact_bytes": true,
+      "last_modified": "Mon, 30 Nov 2026 03:56:39 GMT"
+    },
+    {
+      "path": "assets/Barlow-OFL.txt",
+      "http_status": 200,
+      "bytes": 4377,
+      "sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f",
+      "exact_bytes": true
+    },
+    {
+      "path": "assets/BarlowSemiCondensed-Bold.ttf",
+      "http_status": 200,
+      "bytes": 111772,
+      "sha256": "5bd6757e459a110da81b44532f0f43058e2dab2401688abca84f2fdbde193cbb",
+      "exact_bytes": true
+    },
+    {
+      "path": "assets/BarlowSemiCondensed-Medium.ttf",
+      "http_status": 200,
+      "bytes": 105560,
+      "sha256": "4998b693a190b76f2b11315844345a8546c1e2e6a320905507a9eed04edf8b48",
+      "exact_bytes": true
+    },
+    {
+      "path": "assets/starting-breaks/NOTICE.md",
+      "http_status": 200,
+      "bytes": 1163,
+      "sha256": "ae893dfce1c75542c51ee5d849b0540817504bde7436913bc495e7e4b328a757",
+      "exact_bytes": true
+    },
+    {
+      "path": "build-status.json",
+      "http_status": 200,
+      "bytes": 277042,
+      "sha256": "1b18c74f8bdcd95221b40aba243d2868850858d05b630fd5376b802571381819",
+      "exact_bytes": true
+    }
+  ],
+  "declared_runtime_files": 34,
+  "declared_runtime_files_exact": true
+}
