@@ -222,12 +222,15 @@ for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>setView(b.
 $('part').onchange=()=>{rollBinding.cancel();cancelParameters();retireNativeSound();model.selectIds([]);drumVoice=0;selected=null;syncEngines();syncBreakView();if(view==='roll'){paintNotes();scroll.scrollTop=(127-(notes()[0]?.note??60))*row-scroll.clientHeight/2;}else other();};document.querySelectorAll('[data-engine]').forEach(b=>b.onclick=()=>{$('part').value=b.dataset.engine;$('part').onchange();});syncEngines();if($('play')){$('play').onclick=()=>{$('play').setAttribute('aria-pressed','true');playhead.start();$('rec').setAttribute('aria-pressed','false');status('Local transport · '+connectionLabel());};$('stop').onclick=()=>{$('play').setAttribute('aria-pressed','false');playhead.stop();$('rec').setAttribute('aria-pressed','false');status('Local transport · '+connectionLabel());};$('rec').onclick=()=>{const on=$('rec').getAttribute('aria-pressed')!=='true';$('rec').setAttribute('aria-pressed',String(on));if(on){$('play').setAttribute('aria-pressed','true');playhead.start();}status('Local transport · '+connectionLabel());};}$('undo').onclick=()=>performHistory();$('redo').onclick=()=>performHistory(true);if($('inspector-toggle'))$('inspector-toggle').onclick=()=>{const closed=document.querySelector('.editor').classList.toggle('closed');$('inspector-toggle').setAttribute('aria-expanded',String(!closed));};
 function restoreDialogFocus(opener){
  if(!opener)return;
- opener.focus?.();
- if(document.activeElement===opener)return;
  const action=opener.dataset.projectAction;
+ const menu=opener.closest?.('details');
+ if((!action||view==='files')&&(!menu||menu.open)){
+  opener.focus?.();
+  if(document.activeElement===opener)return;
+ }
  const target=action&&view==='files'
   ? $('other-view').querySelector(`[data-project-action="${action}"]`)
-  : opener.closest?.('details')?.querySelector('summary');
+  : menu?.querySelector('summary');
  (target??document.querySelector('[data-tab][aria-current="page"]')??document.querySelector('.overflow summary'))?.focus();
 }
 const reviewDialog=$('review-dialog');
@@ -294,7 +297,18 @@ const draftState={breakSequence,model,motion,arrangement,launch,parameterDraft,p
 class MixWorkspaceDraftFile extends WorkspaceDraftFile{validate(document){const checked=super.validate(document);return super.validate({...checked,parameters:normalizeMixEdits(checked.parameters,mixAliasIndex)});}}
 const draftCodec=new MixWorkspaceDraftFile({trace,identity:sourceIdentity,parameters:[...parameterBaseline.keys()].map(id=>findSpec(id)).filter(Boolean)});
 const draftContext=()=>({part:$('part').value,view,mode,lane:$('lane-kind').value,zoom:Number($('zoom').value),selected:model.notes.some(n=>n.id===selected)?selected:null,selection:[...model.selection].filter(id=>model.notes.some(n=>n.id===id)),drumVoice,motionSelected,multi,drumEdit});
-const openDraft=bindDraftFiles({document,window,codec:draftCodec,state:draftState,getContext:draftContext,cancel:()=>{rollBinding.cancel();cancelParameters();},restoreContext:c=>{laneBases.clear();$('part').value=c.part;selected=c.selected;mode='auto';multi=c.multi;drumVoice=c.drumVoice;drumEdit=c.drumEdit;motionSelected=c.motionSelected;$('lane-kind').value=c.lane;$('zoom').value=c.zoom;width=rollBasis()*c.zoom;activeParameter=null;activePresentation=null;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));$('multi').setAttribute('aria-pressed',String(multi));view=c.view;},render:()=>setView(view),status,restoreFocus:restoreDialogFocus});
+function renderRestoredDraft(){
+ syncEngines();
+ setView(view);
+ if(view!=='roll'||!scroll.clientWidth)return;
+ width=Math.round(rollBasis()*Number($('zoom').value));
+ paintNotes();
+ const note=current();
+ if(!note)return;
+ scroll.scrollTop=(127-note.note)*row-scroll.clientHeight/2;
+ scroll.scrollLeft=note.start/trace.endSample*width-scroll.clientWidth/2;
+}
+const openDraft=bindDraftFiles({document,window,codec:draftCodec,state:draftState,getContext:draftContext,cancel:()=>{rollBinding.cancel();cancelParameters();},restoreContext:c=>{laneBases.clear();$('part').value=c.part;selected=c.selected;mode='auto';multi=c.multi;drumVoice=c.drumVoice;drumEdit=c.drumEdit;motionSelected=c.motionSelected;$('lane-kind').value=c.lane;$('zoom').value=c.zoom;activeParameter=null;activePresentation=null;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));$('multi').setAttribute('aria-pressed',String(multi));view=c.view;},render:renderRestoredDraft,status,restoreFocus:restoreDialogFocus});
 // Explicit simulator admission only. Native endpoint/catalog admission is not yet qualified.
 const simulatorBundle=globalThis.__DNBOX_FIRMWARE_BUNDLE?.admission?.testOnly===true?globalThis.__DNBOX_FIRMWARE_BUNDLE:null;
 if(simulatorBundle){for(const id of['firmware-safety','firmware-controls'])if($(id))$(id).hidden=false;}

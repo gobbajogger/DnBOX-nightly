@@ -63,6 +63,7 @@ async def draft_dialogs(page, origin):
  async with page.expect_download() as requested:
   await page.get_by_role('button',name='Save draft',exact=True).click()
  saved_projects=Path(await (await requested.value).path()).read_bytes()
+ await page.locator('[data-engine="drum808"]').click()
 
  async def choose(button, data):
   async with page.expect_file_chooser() as chosen:
@@ -80,6 +81,8 @@ async def draft_dialogs(page, origin):
  await choose(project_open,saved_projects)
  await opened.get_by_role('button',name='Replace local draft').click()
  await expect(project_open).to_be_focused()
+ await expect(page.locator('[data-engine="miami"]')).to_have_attribute('aria-pressed','true')
+ await expect(page.locator('[data-engine="drum808"]')).to_have_attribute('aria-pressed','false')
  await choose(project_open,saved_sound)
  await opened.get_by_role('button',name='Replace local draft').click()
  await expect(sound).to_be_focused()
@@ -98,6 +101,23 @@ async def draft_dialogs(page, origin):
  await opened.get_by_role('button',name='Replace local draft').click()
  await expect(page.locator('[data-project-action="open"]')).to_be_visible()
  await expect(more_open).to_be_focused()
+
+ await more.press('Enter')
+ sequence_file=json.loads(saved_projects)
+ sequence_file['context'].update(part='chicago',view='roll',zoom=1.25,selected='n1',selection=['n1'])
+ await choose(project_open,json.dumps(sequence_file).encode())
+ await opened.get_by_role('button',name='Replace local draft').click()
+ await expect(page.locator('[data-tab][data-view="roll"]')).to_be_focused()
+ roll=page.locator('#roll-scroll')
+ await expect(roll).to_be_visible()
+ dims=await roll.evaluate("""el=> {
+  const view=el.getBoundingClientRect();
+  const grid=document.getElementById('roll-grid').getBoundingClientRect();
+  const note=el.querySelector('[data-note="n1"]').getBoundingClientRect();
+  return {width:el.clientWidth,gridWidth:grid.width,noteVisible:note.top>=view.top
+    && note.bottom<=view.bottom && note.left>=view.left && note.right<=view.right};
+ }""")
+ assert abs(dims['gridWidth']-dims['width']*1.25)<=1 and dims['noteVisible'],dims
 
 async def cases(origin):
  async with async_playwright() as pw:
