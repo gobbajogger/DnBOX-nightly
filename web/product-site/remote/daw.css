@@ -400,12 +400,10 @@ body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[dat
  #break-sequence .break-gen .fw-sections{--cap:4}
 }
 
-/* BREAK Sound LOOPS (firmware renders/break/loops.png: LOOP A, LOOP B, B CHANCE, PITCH in one row).
-   NO LOOP has no glyph: a compact label + value tile. A chosen loop shows the firmware identity boxes
-   (ui.c loop_identity_glyph: filled C_LINE boxes, the chosen one lit) at 5:3, never stretched.
-   Portrait: the compact LOOP A | LOOP B row over B CHANCE | PITCH (1850); a chosen loop adds its boxes under the
-   label row. Landscape: LOOP A, LOOP B, B CHANCE, PITCH in one row. LOOP tiles stay content-sized at the
-   start of the row; a chosen loop's boxes sit under the label and name at 5:3. B CHANCE and PITCH take the rest. */
+/* BREAK Sound LOOPS. NO LOOP has no glyph: a compact label + value tile. A chosen loop shows the
+   firmware identity boxes (ui.c loop_identity_glyph: filled C_LINE boxes, the chosen one lit) at 5:3, never stretched.
+   Portrait: the compact LOOP A | LOOP B row over B CHANCE | PITCH (1850). Landscape uses that same short pair
+   over B CHANCE; PITCH takes the rest of the section so the pair is not a 184px lock and not the 1825 bars. */
 #other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card:not(.empty) output{word-spacing:.25em}
 #other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card .glyph:empty{display:none}
 #other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card:has(> .glyph:not(:empty)){container-type:normal;grid-template-areas:"l o" "g g";grid-template-rows:auto auto;align-content:start}
@@ -414,12 +412,15 @@ body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[dat
 /* Chosen identity box is firmware part_col(); the others stay C_LINE (fill-opacity .3). */
 #other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card .glyph svg rect:not([fill-opacity]){fill:var(--part,currentColor)}
 @media (orientation:landscape){
- /* One row of four, like firmware. LOOP A and LOOP B stay content-sized (not a 184px lock, not the
-    1825 full-width hollow bars, not a tall cavern around NO LOOP). B CHANCE and PITCH take the rest. */
+ /* Portrait s13 @390 already reads: compact LOOP A | LOOP B over B CHANCE | PITCH. Same here:
+    the pair is a short row, B CHANCE takes the height under it. PITCH takes the rest of the
+    section width (the room 1850 left empty beside a 184px lock) at the full section height, so
+    there is no hollow under the chips and the pair is not the 1825 full-width bars. Identity
+    boxes stay 5:3 / 40px, not stretched. No NO LOOP glyph. MORE stays on the row below. */
  #other-view .daw-sound:not(:has(#sound-bank)) .fw-section:has(> .fw-cards > .fwc.fwc-state.loop-card){--u:4}
- #other-view .daw-sound:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card){grid-auto-flow:column;grid-template-columns:max-content max-content minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
- #other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card{container-type:normal;align-self:start;width:max-content;min-height:34px;grid-template-columns:auto auto;grid-template-areas:"l o" "g g";grid-template-rows:auto;align-content:center;column-gap:8px}
- #other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card:has(> .glyph:not(:empty)){grid-template-rows:auto auto;align-content:start}
- #other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card output{justify-self:end;align-self:center;font-size:12px}
- #other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card .glyph:not(:empty){height:40px;width:auto;aspect-ratio:5/3;align-self:center;justify-self:start}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card){grid-auto-flow:row;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);grid-template-rows:auto minmax(0,1fr)}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card) > .fwc.fwc-state.loop-card{container-type:normal;align-self:stretch;width:auto;min-height:34px;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l o" "g g";grid-template-rows:auto;align-content:center}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card) > .fwc.fwc-state.loop-card:has(> .glyph:not(:empty)){grid-template-rows:auto auto;align-content:start}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card) > .fwc:nth-child(3){grid-column:1 / 3;grid-row:2}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card) > .fwc:nth-child(4){grid-column:3;grid-row:1 / -1}
 }
