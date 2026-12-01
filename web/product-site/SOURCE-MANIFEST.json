@@ -799,8 +799,8 @@
     },
     {
       "path": "remote/break-sequence.mjs",
-      "bytes": 14303,
-      "sha256": "7d2a7620feb87dac345fc665789f4ccd3cc2228b906fa91a15b05d3e4f4bb5b1"
+      "bytes": 14233,
+      "sha256": "b4258b185250d88c7137fa9c549b2e9ac4b916d45ebb679dce764587a1f91d2b"
     },
     {
       "path": "remote/catalog.json",
@@ -829,8 +829,8 @@
     },
     {
       "path": "remote/daw.css",
-      "bytes": 48666,
-      "sha256": "77af264041c631dd6cb5271627210ac17d9dc1be0d0542d01086d97a12950314"
+      "bytes": 50579,
+      "sha256": "31bc4f6a645fdf3661e5b44a1507da1df40bad82555ef7ed31cf4909a0462433"
     },
     {
       "path": "remote/device/app.mjs",
@@ -1214,8 +1214,8 @@
     },
     {
       "path": "remote/style.css",
-      "bytes": 52588,
-      "sha256": "d35a3970bbf60033cb6f27841a5972de9bc1e36bc0f36912a1a90031b0a8fc7c"
+      "bytes": 52658,
+      "sha256": "dbef014a3a3f70b9282c243e2ce5480ce1cbac26d3750db4c6498b0b739f9eb5"
     },
     {
       "path": "remote/tempo-control.mjs",

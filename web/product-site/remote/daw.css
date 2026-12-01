@@ -212,6 +212,17 @@ body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[dat
 #break-sequence .break-row .seq-step{min-width:0!important;width:auto!important;padding:0!important}
 #break-sequence .break-cell-value{font-size:11px}
 /* Landscape phone (844x390): two header rows. */
+@media (orientation:landscape) and (min-width:900px) and (min-height:501px){
+ /* Open slice pad at 1024: keep Auto with Step / Pick slice / Rate, and put the 8×4 pad beside Loop + step grid so GROOVE | RETRIG | MORE are not a row of labels with the pictures cut off. */
+ #break-sequence:has(.break-picker[open]) > .break-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.9fr);gap:8px 12px}
+ #break-sequence:has(.break-picker[open]) > .break-editor > [data-break-source],
+ #break-sequence:has(.break-picker[open]) > .break-editor > [data-break-limit]{grid-column:1/-1}
+ #break-sequence:has(.break-picker[open]) > .break-editor > .break-loops{grid-column:1}
+ #break-sequence:has(.break-picker[open]) > .break-editor > .break-grid{grid-column:1}
+ #break-sequence:has(.break-picker[open]) > .break-editor > .break-pad{grid-column:2;grid-row:1 / span 3;align-self:start;margin:0;order:0}
+ #break-sequence:has(.break-picker[open]) > .break-editor > .break-actions,
+ #break-sequence:has(.break-picker[open]) > .break-editor > .break-holds{grid-column:1/-1}
+}
 @media (orientation:landscape) and (max-height:500px){
  .daw-top{padding:4px 8px 3px;gap:3px}
  .transport-bar .btn,.strip-row .btn,.engine-list .engine,.strip-row .tab{height:30px;min-height:30px}
@@ -423,7 +434,7 @@ body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[dat
    label + glyph + value tiles and legend headers as Sound. Rate and the three hold keys share one row above. */
 #break-sequence:not([hidden]){display:flex;flex-direction:column;flex:1 1 0;min-height:0}
 #break-sequence > .break-editor{flex:0 0 auto;margin-bottom:8px}
-.break-gen-host{flex:1 0 auto;min-height:0;display:flex;flex-direction:column}
+.break-gen-host{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
 /* Rate sits in the step's action row; the three hold keys are one row of equal pads across the page. */
 #break-sequence .break-holds{grid-column:1/-1;flex-wrap:nowrap}
 .break-holds .break-chip{flex:1 1 0;min-width:0;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -449,6 +460,8 @@ body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[dat
  #break-sequence .break-actions .break-rate{margin-left:auto}
  /* A tall pane: GROOVE | RETRIG share the first row and MORE takes the second, so the tiles stay wide enough for their glyphs. */
  #break-sequence .break-gen .fw-sections{--cap:8}
+ /* Loop picker open, slice pad closed: the editor is taller, and a second generator row parks MORE's value under the fold. One row keeps label, glyph and value together, the same as the short landscape pane. The open pad is its own block; leaving --cap:8 keeps GROOVE | RETRIG complete on the next row instead of one sliced strip. */
+ #break-sequence:has(.break-loop[open]):not(:has(.break-picker[open])) .break-gen .fw-sections{--cap:11}
 }
 @media (orientation:landscape) and (max-height:500px){
  /* A short pane: the three pages in one row under the grid, as compact as the label, glyph and value allow. */
@@ -464,6 +477,10 @@ body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[dat
  /* Portrait: one section per row, four (three) tiles across. */
  #break-sequence .break-gen .fwc{min-height:84px}
  #break-sequence .break-gen .fw-sections{--cap:4}
+ /* Closed sequencer: MORE glyphs were on the first screen and Off / 1 / 1 sat 33px below the fold. Take the unused space above, keep the 84px tiles, keep the value under the glyph. Loop summary matches the 44px landscape chip. */
+ #break-sequence > .break-editor{margin-bottom:2px;gap:4px}
+ #break-sequence .break-loop summary{min-height:44px}
+ #break-sequence .break-gen .fw-sections{padding-top:3px}
 }
 
 /* BREAK Sound LOOPS. NO LOOP has no glyph: a compact label + value tile. A chosen loop shows the

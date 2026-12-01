@@ -167,13 +167,10 @@ export function mountBreakSequence(root, state, onEdit, {device, generator, moun
     const gen = el('div', 'break-gen-host'); gen.dataset.breakGen = '';
     if (generator) gen.innerHTML = generator();
     editor.append(source, loops, limit, grid, bar, holds);
-    const landscapePad = window.matchMedia('(orientation:landscape) and (min-width:650px) and (max-height:500px)');
-    const placePad = () => {
-      if (landscapePad.matches) { if (pad.parentNode !== editor) editor.insertBefore(pad, holds); }
-      else if (pad.parentNode !== details) details.append(pad);
-    };
-    landscapePad.addEventListener('change', placePad);
-    placePad();
+    // Pad stays under the Step / Pick slice / Auto / Rate row at every size, as 844 already does.
+    // Inside the action row (display:contents on the picker) Auto sits on the pad like another
+    // numbered cell and Rate is pushed away from it.
+    if (pad.parentNode !== editor) editor.insertBefore(pad, holds);
     // The firmware BREAK page is the step grid and its loops; the site's starting-break picker stays on /starting-breaks/ and the installer.
     root.replaceChildren(editor, gen);
     mountGlyphs?.(gen);

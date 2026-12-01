@@ -456,10 +456,11 @@ summary.break-chip::-webkit-details-marker{display:none}
 .break-actions{position:relative}
 .break-picker{display:contents}
 .break-pad{display:grid;grid-template-columns:repeat(8,minmax(44px,1fr));gap:4px;margin-block:6px;width:100%;order:10}
+.break-editor>.break-pad{grid-column:1/-1;width:100%;order:0}
 .break-picker:not([open]) .break-pad,.break-editor:not(:has(.break-picker[open])) > .break-pad{display:none}
 /* Accepted native BREAK pulses stay visible when the slice picker is closed. */
 .break-picker:has(.device-voice) summary,.break-editor:has(> .break-pad .device-voice) .break-picker summary{outline:2px solid var(--track);outline-offset:-2px}
-@media (max-width:500px){.break-pad{grid-template-columns:repeat(6,minmax(44px,1fr))}}
+@media (max-width:500px){.break-pad{grid-template-columns:repeat(8,minmax(44px,1fr));gap:2px}}
 .break-scroll-hint{display:none}
 @media (max-width:800px){.break-scroll-hint{display:inline}}
 /* Keep both loop names and the primary editing controls above the grid in a short viewport. */
