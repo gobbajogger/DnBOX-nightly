@@ -246,6 +246,8 @@ function pkHasSlotMap(flash) {
     [[0xC2000, 0x14000], [0xD6000, 0x1E000], [0xB3000, 0x8000]],
     // Slot 2 shortened by the Synth One factory pack (FL_FDATA_SIZE 0xF000).
     [[0xC2000, 0x14000], [0xD6000, 0xF000], [0xB3000, 0x8000]],
+    // DNR3 in FL_FDATA 0xB9000-0xBB000 (end of sample slot 3, 8 KiB); slot 3 0x6000 (24 KiB).
+    DNR3_SLOTMAP,
   ];
   const end = map + 20 + 8 * count;
   return flash.length >= end + 4 &&
@@ -280,13 +282,14 @@ async function packageSplitBank(logical) {
   if (count < 1 || count > 8 || logical.length < 0x40 + count * 0x50) return null;
   const lst = logical.slice(0x40, 0x40 + count * 0x50);
   const pieces = new Map();
-  let legacy = false, flash = null;
+  let legacy = false, flash = null, dnr3 = null;
   for (let i = 0; i < count; i++) {
     const e = lst.slice(i * 0x50, (i + 1) * 0x50);
     pkEnc(e, 0, 0x50);
     const t = pkU16(e, 0), off = pkU32(e, 8), n = pkU32(e, 12);
     if (t === 0) flash = logical.slice(off, off + n);
-    if (t === 103) legacy = true;
+    if (t === 103 && n === DNR3_SIZE) dnr3 = logical.slice(off, off + n);
+    else if (t === 103) legacy = true;
     if (t !== 104 && t !== 105) continue;
     if (pieces.has(t) || off < 0x400 || (off & 255) || off + n > logical.length || n !== (t === 104 ? 69632 : 16384))
       throw new Error("Invalid Synth One bank extent");
@@ -299,8 +302,9 @@ async function packageSplitBank(logical) {
     const at = 0x9cf00, end = at + 44;
     splitMap = CTL_SLOTMAP.every((b, i) => flash[at+i] === b) && pkU32(flash, at+16) === 3
       && pkU32(flash, end) === pkCrc32(flash, at, end)
-      && SPLIT_SAMPLE_MAP.every(([off, size], i) => pkU32(flash, at+20+i*8) === off && pkU32(flash, at+24+i*8) === size);
+      && (dnr3 ? DNR3_SLOTMAP : SPLIT_SAMPLE_MAP).every(([off, size], i) => pkU32(flash, at+20+i*8) === off && pkU32(flash, at+24+i*8) === size);
   }
+  if (dnr3 && !validDnr3(dnr3)) throw new Error("Damaged DNR3 region");
   if (!pieces.size && !splitMap) return null;
   if (pieces.size !== 2 || legacy || !splitMap || pkCrc16(hdr, 2, 0x40) !== pkU16(hdr, 0) || pkCrc16(lst) !== pkU16(hdr, 2))
     throw new Error("Incomplete Synth One bank or wrong sample map");
@@ -316,6 +320,22 @@ async function packageSplitBank(logical) {
 }
 
 const FDATA_TYPE = 103;
+// DNR3 Remote blob in FL_FDATA (fm1_flash_map.h, tools/fm1pkg_make.py valid_fdata at 59b13c518):
+// header {"DNR3", link id, trailer address, version 1} at 0xB9000, trailer {0xCCADB1BB, id}, erased tail.
+const DNR3_SIZE = 0x2000, DNR3_LO = 0xB9000;
+const DNR3_SLOTMAP = [[0xC2000, 0x14000], [0xD6000, 0x1E000], [0xB3000, 0x6000]];
+// User sample regions of a DNR3 + 906 build (59b13c518 slots.c SMP_USER_SIZE under DNBOX_DIAG_S1_906_SPLIT;
+// editor.c INFO reports these): slot 1 stops at the 906 tail 0xD2000, slot 2 at the 906 head 0xE3000,
+// slot 3 at FL_FDATA 0xB9000. The 906 extents 0xD2000-0xD6000 / 0xE3000-0xF4000 are never sample slots.
+const DNR3_USER_SAMPLE_MAP = Object.freeze([[0xC2000, 0x10000], [0xD6000, 0xD000], [0xB3000, 0x6000]].map(Object.freeze));
+function validDnr3(data) {
+  if (data.length !== DNR3_SIZE) return false;
+  const base = 0x02000000 + DNR3_LO - 0x4000;
+  const magic = pkU32(data, 0), lid = pkU32(data, 4), trailer = pkU32(data, 8), version = pkU32(data, 12);
+  const end = trailer - base + 8;
+  if (magic !== 0x33524E44 || version !== 1 || lid === 0 || lid === 0xFFFFFFFF || trailer % 4 || end < 24 || end > DNR3_SIZE) return false;
+  return pkU32(data, end - 8) === 0xCCADB1BB && pkU32(data, end - 4) === lid && data.subarray(end).every((b) => b === 0xFF);
+}
 const FDATA_SLOTMAP = [[0xC2000, 0x14000], [0xD6000, 0xF000], [0xB3000, 0x8000]];
 
 function validFdata(data, size = 0xF000) {
@@ -361,7 +381,7 @@ function pkOpenController(logical, strict = false) {
         (j >= 2 && !optional) || (nightlyTypes.length && type <= nightlyTypes[nightlyTypes.length - 1]) ||
         !pkStarts(entry, 0x40, expectName))
       throw new Error("NIGHTLY package file identity");
-    if (optional && size !== optional.size)
+    if (optional && size !== optional.size && !(type === FDATA_TYPE && size === DNR3_SIZE))
       throw new Error("NIGHTLY optional-region package size is invalid");
     if (type === 100 && !new TextDecoder().decode(lg.subarray(off, off + size)).includes("FELUCCA-LOADER-1"))
       throw new Error("NIGHTLY package has no Felucca update loader");
@@ -416,6 +436,13 @@ function pkOpenController(logical, strict = false) {
     const break1 = nightlyTypes.includes(106), break2 = nightlyTypes.includes(107);
     if (break1 !== break2 || break1 && (!headBank || !tailBank))
       throw new Error("Incomplete bundled BREAKs or missing split Synth One bank");
+    const dnr3 = hasFdata && fdataRange[1] === DNR3_SIZE;
+    if (dnr3) {
+      // DNR3 rides with the intact 906 split bank (104/105) at the authorized map only.
+      if (!headBank || !tailBank || !slotMapMatches(flash, DNR3_SLOTMAP) ||
+          !validDnr3(lg.subarray(fdataRange[0], fdataRange[0] + DNR3_SIZE)))
+        throw new Error("NIGHTLY DNR3 requires the authorized slot map, the 906 bank and a checked DNR3 region");
+    } else {
     if (headBank !== tailBank || headBank && hasFdata ||
         headBank !== slotMapMatches(flash,SPLIT_SAMPLE_MAP))
       throw new Error("Incomplete split Synth One bank or incorrect sample map");
@@ -423,6 +450,7 @@ function pkOpenController(logical, strict = false) {
       throw new Error("NIGHTLY FDATA requires the reserved slot map and checked pack structure");
     if (hasFdata && !validFdata(lg.subarray(fdataRange[0], fdataRange[0] + fdataRange[1]), fdataRange[1]))
       throw new Error("NIGHTLY FDATA requires the reserved slot map and checked pack structure");
+    }
   }
   return {lg, hdr, count, lst, i, e, off, size, flash, key, blk, n, area, slot, lo};
 }
@@ -1826,10 +1854,10 @@ async function backupSlots(link, onPart, strict = false, preflight = null, onOcc
   return { layout, images, rawSlots };
 }
 
-function splitBackupFits(saved, board) {
+function splitBackupFits(saved, board, sampleMap = SPLIT_SAMPLE_MAP) {
   const map = flashMap(saved.layout, board);
   return saved.layout.ext && map.length === 3 && saved.images.length === 3 &&
-    saved.rawSlots.length === 3 && SPLIT_SAMPLE_MAP.every(([off,cap],k) =>
+    saved.rawSlots.length === 3 && sampleMap.every(([off,cap],k) =>
       map[k].off === off && map[k].size >= cap && (saved.images[k]?.length || 0) <= cap &&
       (!saved.rawSlots[k] || (map[k].size === cap && saved.rawSlots[k].length === cap)));
 }
@@ -2040,10 +2068,10 @@ async function cancelInstallSnapshot(link, snapshot) {
 // -> {product, move: null or {risk, todo, skipped, name}}
 // Check real erased headers, not just "zero zones"; never infer a virgin slot
 // from missing metadata. Verify the map again immediately before each write.
-async function requireFreshBreakSlots(link, written = 0) {
+async function requireFreshBreakSlots(link, written = 0, sampleMap = SPLIT_SAMPLE_MAP) {
   const layout = await readSlotLayout(link, 3000, 3, true);
   if (!layout.ext || layout.count !== 3 || layout.slots.length !== 3 ||
-      layout.slots.some((sl,k) => sl.off !== SPLIT_SAMPLE_MAP[k][0] || sl.size !== SPLIT_SAMPLE_MAP[k][1]))
+      layout.slots.some((sl,k) => sl.off !== sampleMap[k][0] || sl.size !== sampleMap[k][1]))
     throw fail("bundlebreaks", "Wrong sample layout", "Could not verify the required sample layout. Remaining bundled samples were not written.");
   for (let k = written; k < layout.count; k++) {
     const sl = layout.slots[k], header = await readSlotBytes(link, k, 0, SLOT_HDR_AREA, undefined, true);
@@ -2052,11 +2080,11 @@ async function requireFreshBreakSlots(link, written = 0) {
   }
 }
 
-async function installDefaultBreaks(link, images, admitted, progress = () => {}) {
+async function installDefaultBreaks(link, images, admitted, progress = () => {}, sampleMap = SPLIT_SAMPLE_MAP) {
   const total = images[0].length + images[1].length - 2 * SLOT_HDR_AREA;
   let sent = 0;
   for (let k = 0; k < images.length; k++) {
-    await requireFreshBreakSlots(link, k);
+    await requireFreshBreakSlots(link, k, sampleMap);
     if (!admitted()) throw fail("unapproved", "The approved install changed before sending bundled BREAKs");
     const img = images[k];
     await writeSlotImage(link, k, img, (n) => progress((sent+n)/total), true);
@@ -2067,7 +2095,7 @@ async function installDefaultBreaks(link, images, admitted, progress = () => {})
   }
 }
 
-async function installBundledBreaksSafely(link, defaults, saved, admitted, progress, say) {
+async function installBundledBreaksSafely(link, defaults, saved, admitted, progress, say, sampleMap = SPLIT_SAMPLE_MAP) {
   if (!saved || saved.images.length !== 3 || saved.rawSlots.length !== 3)
     throw fail("slotbackup", "Verified sample backup missing", "Bundled samples were not written.");
   // Never insert defaults into a non-pristine layout: this would change LOOP
@@ -2076,7 +2104,7 @@ async function installBundledBreaksSafely(link, defaults, saved, admitted, progr
     say("keepingbreaks");
     const current = await backupSlots(link, undefined, true);
     if (!current.layout.ext || current.layout.count !== 3 || current.images.length !== 3 ||
-        current.layout.slots.some((sl,k) => sl.off !== SPLIT_SAMPLE_MAP[k][0] || sl.size !== SPLIT_SAMPLE_MAP[k][1]))
+        current.layout.slots.some((sl,k) => sl.off !== sampleMap[k][0] || sl.size !== sampleMap[k][1]))
       throw fail("slots", "The installed sample layout does not match the package", "Keep your backup.");
     const equal = (a,b) => a === null ? b === null : b !== null && a.length === b.length && b.every((v,j) => v === a[j]);
     for (let k = 0; k < saved.images.length; k++) {
@@ -2086,7 +2114,7 @@ async function installBundledBreaksSafely(link, defaults, saved, admitted, progr
     return;
   }
   say("addingbreaks");
-  await installDefaultBreaks(link, defaults, admitted, progress);
+  await installDefaultBreaks(link, defaults, admitted, progress, sampleMap);
 }
 
 async function installKeepingSlots(up, image, product, board, hooks) {
@@ -2100,15 +2128,22 @@ async function installKeepingSlots(up, image, product, board, hooks) {
   if (split && !strict) throw fail("fdata", "Verified sample backup is required for this build.");
   const expected = !strict ? null : split || slotPackageFiles(image)?.["fdata.bin"];
   const strictMap = strict ? packageSlotMap(image, board) : null;
+  // DNR3: packageSplitBank only returns the 906 pack for the DNR3 map after validDnr3 + both 906 halves + digest.
+  const asMap = m => JSON.stringify(m.map(([off,size])=>({off,size})));
+  // The authorized DNR3 map, inline like the legacy FDATA map below (unchanged; equals DNR3_SLOTMAP).
+  const dnr3Map = !!split && JSON.stringify(strictMap) === asMap([[0xC2000, 0x14000], [0xD6000, 0x1E000], [0xB3000, 0x6000]]);
   if (strict && (!expected || expected.length !== (split ? 85380 : 0xF000) ||
       findBytes(expected.subarray(0,4), "S1PK") !== 0 || board !== "smk" ||
-      JSON.stringify(strictMap) !== JSON.stringify(split ? SPLIT_SAMPLE_MAP.map(([off,size])=>({off,size})) : [
+      (!dnr3Map && JSON.stringify(strictMap) !== JSON.stringify(split ? SPLIT_SAMPLE_MAP.map(([off,size])=>({off,size})) : [
         {off:0xC2000,size:0x14000}, {off:0xD6000,size:0xF000}, {off:0xB3000,size:0x8000}
-      ]))) throw fail("fdata", "Could not verify the protected factory-data and sample layout.");
+      ])))) throw fail("fdata", "Could not verify the protected factory-data and sample layout.");
   // Catalog updates require the atomic snapshot. Legacy local/stock intake
   // keeps its existing warning path when sample preservation is unavailable.
   // Known occupied/raw data must never use that fallback or migrate on reboot.
-  const newMap = strictMap || packageSlotMap(image, board);
+  // DNR3: samples stay in the user regions only; the 906 extents are not slot space.
+  // Resolved only for a split package, so non-split callers need neither map.
+  const sampleMap = !split ? null : dnr3Map ? DNR3_USER_SAMPLE_MAP : SPLIT_SAMPLE_MAP;
+  const newMap = dnr3Map ? sampleMap.map(([off,size])=>({off,size})) : strictMap || packageSlotMap(image, board);
   let snapshot = null, splitBackup = null, unprotected = false, occupied = false;
   const dev = await up.find((id) => !/^ota-/i.test(id.model));
   if (!dev) throw fail("notfound", "No running keyboard was found for sample preflight; no update was started.");
@@ -2148,7 +2183,7 @@ async function installKeepingSlots(up, image, product, board, hooks) {
         throw fail("slotbackupconfirm", "The browser could not confirm saving the recovery backup.", st.name);
       backupName = st.name;
     }
-    if (split && !splitBackupFits(saved, board))
+    if (split && !splitBackupFits(saved, board, sampleMap))
       throw fail("slotbackup", "Existing sample or unrecognized slot data would overlap a changed flash extent. Nothing was written.");
     // A model/version match after reboot is not a physical-unit identity. Keep
     // every occupied slot at its original index and extent; never migrate the
@@ -2174,12 +2209,12 @@ async function installKeepingSlots(up, image, product, board, hooks) {
     await verifyFactoryData(link, expected);
     if (split) {
       const layout = await readSlotLayout(link);
-      if (!layout.ext || JSON.stringify(flashMap(layout,board)) !== JSON.stringify(strictMap))
+      if (!layout.ext || JSON.stringify(flashMap(layout,board)) !== (dnr3Map ? asMap(sampleMap) : JSON.stringify(strictMap)))
         throw fail("slots", "The installed sample layout does not match the package. Keep your backup.");
       await installBundledBreaksSafely(link, defaults, splitBackup, () => {
         up.singlePort();
         return !link.lost && h.admitted();
-      }, h.progress, h.say);
+      }, h.progress, h.say, sampleMap);
     }
   } : null);
   return { product: ran, move: null, unprotected };
