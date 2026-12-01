@@ -456,9 +456,9 @@ summary.break-chip::-webkit-details-marker{display:none}
 .break-actions{position:relative}
 .break-picker{display:contents}
 .break-pad{display:grid;grid-template-columns:repeat(8,minmax(44px,1fr));gap:4px;margin-block:6px;width:100%;order:10}
-.break-picker:not([open]) .break-pad{display:none}
+.break-picker:not([open]) .break-pad,.break-editor:not(:has(.break-picker[open])) > .break-pad{display:none}
 /* Accepted native BREAK pulses stay visible when the slice picker is closed. */
-.break-picker:has(.device-voice) summary{outline:2px solid var(--track);outline-offset:-2px}
+.break-picker:has(.device-voice) summary,.break-editor:has(> .break-pad .device-voice) .break-picker summary{outline:2px solid var(--track);outline-offset:-2px}
 @media (max-width:500px){.break-pad{grid-template-columns:repeat(6,minmax(44px,1fr))}}
 .break-scroll-hint{display:none}
 @media (max-width:800px){.break-scroll-hint{display:inline}}
@@ -469,14 +469,8 @@ summary.break-chip::-webkit-details-marker{display:none}
  .break-loops{grid-column:1;grid-row:2}
  .break-loop summary{min-height:44px}
  .break-actions{grid-column:2;grid-row:1 / span 2;align-self:center}
- .break-help,.break-grid,.break-rate,.break-editor>[data-break-limit]{grid-column:1/-1}
- .break-pad{position:absolute;z-index:4;top:100%;right:0;box-sizing:border-box;width:min(544px,calc(100vw - 30px));
-  grid-template-columns:repeat(11,minmax(44px,1fr));padding:6px;background:var(--panel);
-  border:1px solid var(--line);border-radius:var(--r-control,4px);max-height:156px;overflow-y:auto}
-}
-
-@media (orientation:landscape) and (min-width:820px) and (max-height:500px){
- .break-pad{width:780px;grid-template-columns:repeat(16,minmax(44px,1fr))}
+ .break-help,.break-grid,.break-rate,.break-editor>.break-pad,.break-editor>[data-break-limit]{grid-column:1/-1}
+ .break-editor>.break-pad{order:0}
 }
 /* Firmware-table bass engines (SYNTH ONE): same typed cells as the other engines. */
 .firmware-sound{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}

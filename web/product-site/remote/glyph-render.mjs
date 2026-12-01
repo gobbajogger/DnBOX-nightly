@@ -328,14 +328,12 @@ export function masterPumpGlyph(value){
 // the chosen pip is filled, the others are the dim outline (rbox C_DIM).
 export function pipsGlyph(count,value){
  const m=Math.max(2,Math.min(4,count|0)),sel=Math.round(unit(value)*(m-1)),k=36/32,w=30*k/m,y0=8,y1=16;
- const box=(x0,x1)=>`M${num(x0)} ${y0}L${num(x1)} ${y0}L${num(x1)} ${y1}L${num(x0)} ${y1}L${num(x0)} ${y0}`;
- let d='',dim='';
+ const fill=[],fillDim=[];
  for(let i=0;i<m;i++){
   const x0=2+k+i*w,x1=x0+w-3*k;
-  if(i===sel){d+=box(x0,x1);for(let y=y0+.8;y<y1;y+=.8)d+=`M${num(x0)} ${num(y)}L${num(x1)} ${num(y)}`;}
-  else dim+=box(x0,x1);
+  (i===sel?fill:fillDim).push([x0,y0,x1,y1]);
  }
- return {d,dim};
+ return {d:'',dim:'',fill,fillDim,pipBox:true,boxW:40};
 }
 // Non-kick ATTACK (firmware ui_drum_voice.inc DG_ATTACK): normalized rising edge, x encodes the AMOUNT.
 // Unit box (1,12) -> (1+30q, 0) -> (31, 0); zero is vertical, larger amounts lengthen the ramp.
@@ -569,7 +567,7 @@ export function render(fnId, value, engineId='chicago', state={}){
  if(fn==='LFO' && depth===0) return {fn,d:lfoPath(value,{depth:0}),live:false};
  if(!live && state.age!=null) state={...state, age:0};
  if(fn==='DJF'||fn==='MSTPUMP'){const p=fn==='DJF'?masterFilterGlyph(value,state.res??glyphContext.masterReso):masterPumpGlyph(value);return {fn,engine:engineId,d:p.d,dim:p.dim,live,cell:null};}
- if(/^PIPS[234]$/.test(fn)){const p=pipsGlyph(Number(fn[4]),value);return {fn,engine:engineId,d:p.d,dim:p.dim,live,cell:null};}
+ if(/^PIPS[234]$/.test(fn)){const p=pipsGlyph(Number(fn[4]),value);return {fn,engine:engineId,d:p.d,dim:p.dim,fill:p.fill,fillDim:p.fillDim,pipBox:true,boxW:40,live,cell:null};}
  if(fn==='LOOPID'){const[n,sel]=String(arg??'0,-1').split(',').map(Number);const p=loopIdGlyph(n,Number.isInteger(sel)?sel:-1);return {fn,engine:engineId,d:p.d,dim:p.dim||null,fill:p.fill||null,fillDim:p.fillDim||null,live,cell:null};}
  // KNOBPIPS: the same knob-strip pips with no Off picture (BREAK PHRASE: draw_knobs lights its Off pip like any other).
  if(fn==='STRIPPIPS'||fn==='KNOBPIPS'){if(fn==='STRIPPIPS'&&/^off$/i.test(state.mode??''))return {fn,engine:engineId,...offGlyph(),live,cell:null};const p=stripPips(state.count,state.idx!=null?state.idx/Math.max(1,state.count-1):value,fn==='KNOBPIPS');return {fn,engine:engineId,d:p.d,dim:p.dim,fill:p.fill,fillDim:p.fillDim||null,pipBox:!!p.pipBox,boxW:p.boxW||40,live,cell:null};}
@@ -583,7 +581,7 @@ export function renderSvg(fnId, value, engineId, state={}){
  if(drawn.cell) return `<svg class="glyph readout readout-wave" data-fn="${drawn.fn}" viewBox="0 0 102 26" width="102" height="26" aria-hidden="true"><rect width="102" height="26" fill="#101a1f"/><path d="${drawn.d}" fill="none" stroke="#dde7de" stroke-width="1"/></svg>`;
  const tc=drawn.fn==='TUNE'?tuneChrome(value):null;
  const under=tc?`<path d="${tc.base}" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1"/>${tc.hatch?`<path d="${tc.hatch}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width=".6"/>`:''}<path d="${tc.tick}" fill="none" stroke="currentColor" stroke-opacity=".7" stroke-width="1"/>`:'';
- const pip=drawn.fn==='KNOBPIPS'||/^BRK(COMPLEX|ANCHOR|FILL)$/.test(drawn.fn);
+ const pip=drawn.fn==='KNOBPIPS'||/^PIPS[234]$/.test(drawn.fn)||/^BRK(COMPLEX|ANCHOR|FILL)$/.test(drawn.fn);
  const dimmed=drawn.dim?`<path d="${drawn.dim}" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1"/>`:'';
  const rects=(list,op)=>(list??[]).map(([x0,y0,x1,y1,own])=>`<rect x="${num(x0)}" y="${num(y0)}" width="${num(x1-x0)}" height="${num(y1-y0)}" fill="currentColor"${(own??op)?` fill-opacity="${own!=null?num(own,3):op}"`:''}/>`).join('');
  const pipBoxes=drawn.pipBox?(drawn.fillDim??[]).map(([x0,y0,x1,y1])=>`<rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1"/>`).join(''):'';

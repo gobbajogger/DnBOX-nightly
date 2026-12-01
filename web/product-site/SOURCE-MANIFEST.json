@@ -799,8 +799,8 @@
     },
     {
       "path": "remote/break-sequence.mjs",
-      "bytes": 13870,
-      "sha256": "3350a9514fa1536e1c90d0559bd99cd3c5dfb05e323b2712db57beed5b12c13f"
+      "bytes": 14303,
+      "sha256": "7d2a7620feb87dac345fc665789f4ccd3cc2228b906fa91a15b05d3e4f4bb5b1"
     },
     {
       "path": "remote/catalog.json",
@@ -1024,8 +1024,8 @@
     },
     {
       "path": "remote/glyph-live.mjs",
-      "bytes": 8065,
-      "sha256": "9c89d63de637f29a575c31467417c07d380d1f876ce4b9d827a08298b84298b4"
+      "bytes": 8101,
+      "sha256": "bec0dadcbc1b13a27cdc6b8fc2fe1ba8cf9b96a53bde60e8faf46129cf072b76"
     },
     {
       "path": "remote/glyph-registry.mjs",
@@ -1034,8 +1034,8 @@
     },
     {
       "path": "remote/glyph-render.mjs",
-      "bytes": 41447,
-      "sha256": "390630811c082c3550eb35edca32aaeadc51830f9a9a848a1954ea9ea70b9088"
+      "bytes": 41383,
+      "sha256": "81b86212a813b5a748f51978fffa553ab9dc2698c725f571e7c606128273e4f6"
     },
     {
       "path": "remote/glyphs.mjs",
@@ -1214,8 +1214,8 @@
     },
     {
       "path": "remote/style.css",
-      "bytes": 52862,
-      "sha256": "682b0d1e18336b75c021800122dac81c8150b304b7dc2fbaee04d623f85fed0c"
+      "bytes": 52588,
+      "sha256": "d35a3970bbf60033cb6f27841a5972de9bc1e36bc0f36912a1a90031b0a8fc7c"
     },
     {
       "path": "remote/tempo-control.mjs",
