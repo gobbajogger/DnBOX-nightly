@@ -1,0 +1,230 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* DnBOX Remote DAW layout (approved map 2026-12-01): one transport, one track strip, first-class
+   tabs, pages that fit 844x390 / 390x844 / 1024x640 without scroll where the map says so.
+   Loaded after style.css; names, glyphs and colours stay the firmware's (LOOK.md). */
+body{grid-template-rows:auto minmax(0,1fr) 0}
+#status.status-message{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));height:auto;z-index:20;pointer-events:none;border:1px solid var(--line);border-radius:var(--r-panel);background:var(--panel)}
+.daw-top{display:flex;flex-direction:column;gap:4px;padding:6px 10px 4px;border-bottom:1px solid var(--line)}
+.transport-bar,.strip-row{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:nowrap}
+.transport-bar .btn,.strip-row .btn{min-height:32px;height:32px;padding:0 8px;font-size:12px}
+.transport{display:flex;gap:4px;margin-left:0;height:auto}
+.transport .btn{width:auto;min-width:34px;padding:0 6px;display:flex;align-items:center;gap:3px}
+.transport .btn:disabled{opacity:.38}
+.tempo-ctl{display:flex;align-items:center;gap:2px}
+.tempo-ctl .tempo-btn{min-width:28px;height:32px;padding:0}
+.tempo-center{display:flex;align-items:center;gap:4px}
+.tempo-value{min-width:60px;text-align:center;font-weight:700;font-size:13px;cursor:ns-resize;user-select:none}
+.position{display:flex;align-items:baseline;gap:6px;font-weight:700;padding:0 4px}
+.position output{min-width:28px;color:var(--fg)}
+.position strong{color:var(--accent)}
+.history{display:flex;gap:2px}
+.history .btn{width:32px;padding:0;display:grid;place-items:center}
+.history svg{width:16px;height:16px}
+.conn-state{font-weight:700;font-size:12px;letter-spacing:.04em;color:var(--muted);white-space:nowrap;margin-left:auto}
+.conn-state[data-session=connected]{color:#82f05a}
+.connect{flex:none}
+.transport-bar .overflow summary{height:32px;display:grid;place-items:center}
+.strip-row .engines{height:auto;margin:0;flex:none}
+.engine-list{display:flex;gap:4px}
+.engine-list .engine{display:flex;align-items:center;gap:4px;height:32px;min-height:32px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-control);background:var(--panel);color:var(--fg);font:700 12px/1 var(--font);white-space:nowrap;width:auto;min-width:0}
+.engine-list .engine .fw-lane{width:4px;height:16px;border-radius:2px;background:var(--engine);flex:none}
+.engine-list .engine[aria-pressed=true]{border-color:var(--engine);box-shadow:inset 0 -3px 0 var(--engine)}
+.engine-list .engine-name{font:500 10px/1 var(--font);color:var(--muted);letter-spacing:.03em}
+.strip-row .tabs{display:flex;gap:2px;height:32px;margin:0 0 0 auto;align-items:center;overflow-x:auto}
+.strip-row .tab{height:32px;min-height:32px;padding:0 10px;border:0;border-radius:var(--r-control);background:none;color:var(--muted);font:700 12px/1 var(--font);white-space:nowrap;width:auto;min-width:0}
+.strip-row .tab[aria-current=page]{background:var(--control);color:var(--fg);box-shadow:inset 0 -2px 0 var(--part,var(--accent))}
+main{padding:6px 10px 6px}
+#synth-sequence-nav{position:absolute;right:14px;z-index:4;margin-top:2px}
+#synth-sequence-nav button{min-height:24px;height:24px;padding:0 10px;font:700 11px/1 var(--font);border:1px solid var(--line);border-radius:6px;background:var(--control);color:var(--fg)}
+/* Roll: one row height for Bass A and B; pitch-rail labels never clip; motion lane under the roll. */
+.roll-panel{grid-template-rows:16px minmax(0,1fr) var(--lane-h) auto}
+#pitch-rail{overflow:hidden}
+#pitch-rail [data-key-note]{white-space:nowrap;overflow:visible;font-size:10px}
+.roll-motion{display:grid;grid-template-columns:var(--key-w) repeat(16,minmax(0,1fr));height:22px;border-top:1px solid var(--line);align-items:stretch}
+.roll-motion[hidden]{display:none}
+.roll-motion .roll-motion-title{grid-column:1;min-height:0;height:100%;padding:0 4px;border:0;background:none;color:#46cdff;font:700 9px/1 var(--font);text-align:left;overflow:hidden;white-space:nowrap}
+.roll-motion .rm{position:relative;font-size:9px;color:var(--fg);display:grid;place-items:center;border-left:1px solid var(--grid-16);background:linear-gradient(to top,rgba(70,205,255,.35) calc(var(--v)*100%),transparent 0)}
+.roll-motion .rm.unset{background:none;color:var(--muted)}
+/* Parameter inspector: an Enter-to-type field, shown only while typing. */
+#parameter-inspector{position:fixed;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+#parameter-inspector.editing,#parameter-inspector:focus-within{left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:auto;height:auto;z-index:30;padding:6px 10px;background:var(--panel);border:1px solid var(--accent);border-radius:var(--r-panel)}
+#parameter-inspector label{margin:0!important}
+/* Shared firmware control card: label + live glyph + value (unit attached). */
+#other-view .fwc{display:grid;grid-template-columns:max-content minmax(26px,1fr) max-content;align-items:center;gap:6px;min-height:36px;height:auto;padding:2px 8px;border:1px solid var(--line);border-radius:var(--r-control);background:var(--panel);color:var(--fg);text-align:left;font-weight:500;touch-action:none;cursor:ns-resize;width:100%}
+#other-view .fwc .fwc-label{font:700 11px/1.1 var(--font);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#other-view .fwc .glyph{width:100%;max-width:44px;height:24px;display:block;justify-self:center}
+#other-view .fwc .glyph svg,#other-view .fwc .glyph canvas{width:100%;height:100%;display:block}
+#other-view .fwc output{font:700 12px/1 var(--font);text-align:right;white-space:nowrap;color:var(--fg)}
+#other-view .fwc:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#other-view .fwc[data-draft-only]{border-style:solid}
+#other-view .fwc-state{cursor:default}
+#other-view .fwc-state.empty output{color:var(--muted)}
+.fw-sections{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;align-content:start;align-items:start}
+#other-view .fw-section{border:1px solid var(--line);border-radius:var(--r-panel);padding:4px;background:rgba(16,26,31,.5);min-width:0}
+#other-view .fw-section.current{border-color:var(--part,var(--accent));box-shadow:0 0 0 1px var(--part,var(--accent)) inset}
+#other-view .fw-section h3{display:flex;gap:6px;align-items:center;margin:0 0 4px;font:700 11px/1 var(--font);letter-spacing:.05em;color:var(--fg)}
+#other-view .fw-section h3 b{display:inline-grid;place-items:center;min-width:16px;height:16px;border-radius:3px;background:var(--control);color:var(--part,var(--accent));font-size:10px}
+#other-view .fw-section.current h3 b{background:var(--part,var(--accent));color:var(--bg)}
+.fw-cards{display:grid;gap:3px}
+#other-view .sound-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px}
+#other-view .sound-head h2{margin:0 6px 0 0;font-size:16px;color:var(--part,var(--fg))}
+#other-view .sound-head h2 small{font-size:11px;color:var(--muted)}
+#other-view .sound-head label{margin:0;font-size:11px;font-weight:700}
+#other-view .sound-head select{min-height:30px;height:30px;font-size:12px}
+#other-view .voice-chips{display:flex;flex-wrap:wrap;gap:3px}
+#other-view .voice-chips button{min-height:26px;height:26px;padding:0 6px;font-size:10px}
+#other-view .voice-chips button[aria-pressed=true]{border-color:var(--part);color:var(--bg);background:var(--part)}
+#other-view .preset-note{font:700 10px/1 var(--font);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:3px 5px}
+/* Mix: five strips in strip order plus Master; FX beside (landscape) or below (portrait). */
+.daw-mix{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px;height:100%;min-height:0}
+.daw-mix .mixer{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;min-height:0}
+.daw-mix .mix-strip{display:grid;grid-template-rows:26px minmax(60px,1fr) repeat(3,auto);gap:3px;min-width:0;padding:3px;border:1px solid var(--line);border-radius:var(--r-panel);background:rgba(16,26,31,.5)}
+.daw-mix .mix-strip.master{grid-template-rows:26px repeat(4,auto);align-content:start}
+#other-view .daw-mix .mix-name{min-height:26px;height:26px;padding:0 2px;font:700 11px/1 var(--font);color:var(--part,var(--fg));border:0;background:none;display:grid;place-items:center;white-space:nowrap}
+#other-view .daw-mix .mix-name[aria-pressed=true]{color:var(--bg);background:var(--part);border-radius:5px}
+#other-view .daw-mix .mix-strip .fwc{grid-template-columns:1fr;grid-template-rows:auto 18px auto;justify-items:center;text-align:center;gap:1px;padding:3px 2px}
+#other-view .daw-mix .mix-strip .fwc .glyph{width:38px;height:18px}
+#other-view .daw-mix .mix-strip .fwc output{text-align:center;font-size:11px}
+#other-view .daw-mix .mix-strip .fwc.fader{grid-template-rows:auto 1fr auto;height:100%;min-height:60px;background:linear-gradient(to top,color-mix(in srgb,var(--part) 70%,transparent) calc(var(--v)*100%),var(--control) 0);border-color:var(--part)}
+#other-view .daw-mix .mix-strip .fwc.fader .glyph{display:none}
+#other-view .daw-mix .mix-strip .fwc.fader output,#other-view .daw-mix .mix-strip .fwc.fader .fwc-label{color:var(--fg);text-shadow:0 0 3px var(--bg)}
+.daw-mix .mix-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start;overflow:auto;min-height:0}
+.daw-mix .mix-side .master-more{grid-column:1/-1}
+.daw-mix .mix-side .master-more .fw-cards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+#other-view .mix-fx .fwc .glyph{width:44px;height:26px}
+/* Drums: all 16 steps and all 11 voices + ACCENT on screen, no scroll. */
+body[data-screen=drums] #other-view{overflow:hidden;display:flex;flex-direction:column;padding:2px 0}
+body[data-screen=drums] #other-view>.drum-nav{flex:none}
+#other-view .drum-nav{display:flex;gap:4px;align-items:center;margin:0 0 3px}
+#other-view .drum-nav button{min-height:24px;height:24px;padding:0 8px;font-size:11px}
+#other-view .drum-nav .drum-len{font:700 11px/1 var(--font);color:var(--muted);margin-left:auto}
+body[data-screen=drums] #other-view .funkybeats-sequencer{flex:1;min-height:0;max-height:none!important;display:flex;flex-direction:column;overflow:hidden!important;width:100%}
+body[data-screen=drums] #other-view .funkybeats-sequencer>.sequencer-grid{flex:1;min-height:0;overflow:hidden!important;display:grid;grid-auto-rows:minmax(0,1fr);gap:2px}
+body[data-screen=drums] #other-view .seq-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px;min-height:0;height:auto;width:100%;margin:0}
+body[data-screen=drums] #other-view .seq-numbers{display:grid;grid-template-columns:78px minmax(0,1fr);flex:none;height:14px;font-size:9px;color:var(--muted)}
+body[data-screen=drums] #other-view .seq-numbers>.seq-step-group{display:contents}
+body[data-screen=drums] #other-view .seq-numbers{grid-template-columns:96px repeat(16,minmax(0,1fr));gap:0 2px}
+body[data-screen=drums] #other-view .seq-numbers span{text-align:center}
+body[data-screen=drums] #other-view .seq-steps{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px;min-width:0;width:auto;height:100%}
+body[data-screen=drums] #other-view .seq-steps>.seq-step-group{display:contents}
+body[data-screen=drums] #other-view .seq-step{min-width:0!important;width:auto!important;height:auto!important;min-height:0!important;padding:0!important;border-radius:3px}
+body[data-screen=drums] #other-view .seq-channel-info{min-width:0;width:auto;height:100%;cursor:pointer;display:flex;align-items:center;overflow:hidden}
+body[data-screen=drums] #other-view .seq-channel-name{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden}
+body[data-screen=drums] #other-view .seq-channel-name svg{width:20px;height:12px;flex:none}
+body[data-screen=drums] #other-view .voice-word{font:700 10px/1 var(--font);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-screen=drums] #other-view .seq-row.sel .seq-channel-info{background:var(--part);border-radius:4px}
+body[data-screen=drums] #other-view .seq-row.sel .voice-word{color:var(--bg)}
+body[data-screen=drums] #other-view .drum-step-lane{flex:none;height:40px;min-height:40px;display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px}
+body[data-screen=drums] #other-view .drum-step-lane>button{min-height:0;height:100%;padding:0 4px;font-size:10px}
+body[data-screen=drums] #other-view #drum-lane{min-width:0;height:100%}
+/* Patterns: 5 x 32 session view on one screen, tracks in strip order, selected track lit. */
+#other-view .daw-patterns{height:100%;display:flex;flex-direction:column;min-height:0}
+#other-view .daw-patterns .launch-scroll{flex:1;min-height:0;overflow:hidden!important}
+#other-view .daw-patterns .perform-grid{display:grid!important;height:100%;grid-template-columns:62px repeat(32,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:2px;width:100%!important;min-width:0!important}
+#other-view .daw-patterns .perform-row-label{display:flex;align-items:center;gap:4px;font:700 11px/1 var(--font);min-width:0;padding:0 2px;border-radius:5px}
+#other-view .daw-patterns .perform-cell{min-width:0!important;width:auto!important;min-height:0!important;height:auto!important;padding:0!important;font:700 9px/1 var(--font)!important;border-radius:4px;display:grid;place-items:center;position:relative}
+#other-view .daw-patterns .perform-cell .cue-state{position:absolute;bottom:1px;font-size:6px}
+#other-view .daw-patterns .perform-cell[aria-pressed=true]{background:var(--accent);color:var(--bg);border-color:var(--accent)!important}
+#other-view .daw-patterns .perform-row-label:nth-of-type(1),#other-view .daw-patterns [data-launch-part="0"]{grid-row:1}
+#other-view .daw-patterns .perform-row-label:nth-of-type(2),#other-view .daw-patterns [data-launch-part="1"]{grid-row:2}
+#other-view .daw-patterns .perform-row-label:nth-of-type(5),#other-view .daw-patterns [data-launch-part="4"]{grid-row:3}
+#other-view .daw-patterns .perform-row-label:nth-of-type(3),#other-view .daw-patterns [data-launch-part="2"]{grid-row:4}
+#other-view .daw-patterns .perform-row-label:nth-of-type(4),#other-view .daw-patterns [data-launch-part="3"]{grid-row:5}
+body[data-part=drum909] .daw-patterns [data-launch-part="0"],body[data-part=drum808] .daw-patterns [data-launch-part="1"],body[data-part=chicago] .daw-patterns [data-launch-part="2"],body[data-part=miami] .daw-patterns [data-launch-part="3"],body[data-part=breaks] .daw-patterns [data-launch-part="4"]{background:color-mix(in srgb,var(--part) 18%,var(--panel));border-color:color-mix(in srgb,var(--part) 60%,transparent)!important}
+body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[data-part=drum808] .daw-patterns .perform-row-label:nth-of-type(2),body[data-part=chicago] .daw-patterns .perform-row-label:nth-of-type(3),body[data-part=miami] .daw-patterns .perform-row-label:nth-of-type(4),body[data-part=breaks] .daw-patterns .perform-row-label:nth-of-type(5){background:var(--part);color:var(--bg)!important}
+/* Song */
+.daw-song .song-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+#other-view .daw-song h2{margin:0;font-size:16px}
+.daw-song .song-len{color:var(--muted);font-weight:700;font-size:11px}
+#other-view .daw-song #song-add{margin-left:auto;min-height:32px;height:32px}
+.song-grid{display:grid;gap:2px}
+.song-row{display:grid;grid-template-columns:28px repeat(5,minmax(0,1fr)) 64px;gap:2px;align-items:stretch}
+.song-cols span{font:700 11px/1 var(--font);color:var(--part,var(--muted));padding:4px;text-align:center}
+.song-cell{display:grid;place-items:center;height:32px;border-radius:5px;background:color-mix(in srgb,var(--part) 22%,var(--panel));border-left:3px solid var(--part);font-weight:700}
+.song-n{display:grid;place-items:center;color:var(--muted);font-weight:700}
+.song-row.playing .song-n{color:var(--bg);background:var(--accent);border-radius:5px}
+#other-view .song-rep{margin:0!important}
+#other-view .song-rep input{width:60px;min-height:32px;height:32px}
+.song-empty{padding:16px;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r-panel)}
+/* Motion: part + engine + parameter, a value on each of 16 steps. */
+#other-view .daw-motion h2{margin:0 0 6px;font-size:16px;color:var(--part)}
+.daw-motion #motion-grid{position:relative;height:clamp(140px,48vh,420px);border:1px solid var(--line);border-radius:var(--r-panel);background:var(--panel)}
+#other-view .daw-motion #motion-grid button{position:absolute;bottom:0;width:6.25%;min-height:38px;padding:0;border:1px solid var(--bg);border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--part) 55%,var(--panel));display:flex;flex-direction:column;justify-content:space-between;align-items:center;font-size:10px;color:var(--fg)}
+#other-view .daw-motion #motion-grid button.unset{background:var(--control);color:var(--muted)}
+#other-view .daw-motion #motion-grid button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:-2px}
+#other-view .daw-motion #motion-grid button b{font-size:9px;color:var(--muted);padding-top:2px}
+#other-view .daw-motion #motion-grid button span{padding-bottom:2px;font-weight:700}
+.motion-edit{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+#other-view .motion-edit label{margin:0}
+#other-view .motion-edit input{width:64px}
+/* Projects */
+.daw-projects{display:grid;gap:10px;max-width:720px}
+#other-view .daw-projects h2{margin:0 0 4px;font-size:18px}
+.daw-projects .project-actions{display:flex;gap:6px}
+.daw-projects .destinations{display:flex;flex-wrap:wrap;gap:6px}
+#other-view .daw-projects .destinations a{display:inline-grid;place-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-control);background:var(--panel);color:var(--fg);font-weight:700;text-decoration:none}
+/* Help (hold H or /) */
+#help-sheet{max-width:min(560px,calc(100vw - 24px));background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-panel);padding:12px 16px}
+#help-sheet h2{margin:0 0 8px;font-size:14px;letter-spacing:.08em}
+#help-sheet .help-rows{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 10px;font-size:12px}
+#help-sheet dt{font-weight:700;color:var(--accent)}
+#help-sheet dd{margin:0}
+#help-sheet button{min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-control);background:var(--control);color:var(--fg)}
+/* BREAK: all 16 steps visible in both orientations. */
+#break-sequence .break-grid{overflow:visible!important}
+#break-sequence .break-row{display:grid!important;grid-template-columns:repeat(16,minmax(0,1fr))!important;gap:2px;min-width:0!important;width:100%!important}
+#break-sequence .break-row .seq-step{min-width:0!important;width:auto!important;padding:0!important}
+#break-sequence .break-cell-value{font-size:11px}
+/* Landscape phone (844x390): two header rows. */
+@media (orientation:landscape) and (max-height:500px){
+ .daw-top{padding:4px 8px 3px;gap:3px}
+ .transport-bar .btn,.strip-row .btn,.engine-list .engine,.strip-row .tab{height:30px;min-height:30px}
+ .strip-row .tab{padding:0 7px}
+ main{padding:4px 8px}
+ .fw-sections{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+ #other-view .fwc{min-height:30px;padding:1px 6px;gap:4px}
+ #other-view .fw-section h3{margin-bottom:3px}
+ .fw-sections{grid-template-columns:repeat(auto-fill,minmax(186px,1fr));gap:4px}
+ #other-view .sound-head{margin-bottom:4px}
+}
+/* Portrait phone (390x844): transport wraps, strip and tabs get their own rows. */
+@media (orientation:portrait) and (max-width:600px){
+ .daw-top{padding:4px 6px 3px;gap:3px}
+ .transport-bar{flex-wrap:wrap;row-gap:4px;gap:4px}
+ .transport .btn{min-width:32px;padding:0 4px}
+ .tempo-value{min-width:52px;font-size:12px}
+ .conn-state{margin-left:auto}
+ .strip-row{flex-direction:column;align-items:stretch;gap:3px}
+ .engine-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+ .engine-list .engine{justify-content:center;padding:0 2px;font-size:11px;flex-direction:column;gap:1px;height:34px}
+ .engine-list .engine .fw-lane{width:18px;height:3px}
+ .engine-list .engine-name{font-size:8px}
+ .strip-row .tabs{margin:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px}
+ .strip-row .tab{padding:0 1px;font-size:10.5px;text-align:center}
+ main{padding:4px 6px}
+ /* 8+8: each voice gets two rows of eight. */
+ body[data-screen=drums] #other-view .seq-steps{grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+ body[data-screen=drums] #other-view .seq-numbers{display:none}
+ body[data-screen=drums] #other-view .seq-row,body[data-screen=drums] #other-view .drum-step-lane{grid-template-columns:64px minmax(0,1fr)}
+ body[data-screen=drums] #other-view .sequencer-grid{gap:4px}
+ body[data-screen=drums] #other-view .voice-word{white-space:normal;font-size:9.5px;line-height:1.05}
+ body[data-screen=drums] #other-view .seq-channel-name svg{width:16px}
+ .daw-mix{grid-template-columns:1fr;grid-template-rows:auto auto;overflow:auto}
+ .daw-mix .mixer{height:300px}
+ .daw-mix .mix-side{grid-template-columns:1fr;overflow:visible}
+ .fw-sections{grid-template-columns:1fr}
+ #break-sequence .break-row{grid-template-columns:repeat(8,minmax(0,1fr))!important}
+ /* Patterns portrait: tracks become columns, 32 clips run down the screen. */
+ #other-view .daw-patterns .perform-grid{grid-auto-flow:column;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:22px repeat(32,minmax(0,1fr))}
+ #other-view .daw-patterns .perform-row-label:nth-of-type(1),#other-view .daw-patterns [data-launch-part="0"]{grid-row:auto;grid-column:1}
+ #other-view .daw-patterns .perform-row-label:nth-of-type(2),#other-view .daw-patterns [data-launch-part="1"]{grid-row:auto;grid-column:2}
+ #other-view .daw-patterns .perform-row-label:nth-of-type(5),#other-view .daw-patterns [data-launch-part="4"]{grid-row:auto;grid-column:3}
+ #other-view .daw-patterns .perform-row-label:nth-of-type(3),#other-view .daw-patterns [data-launch-part="2"]{grid-row:auto;grid-column:4}
+ #other-view .daw-patterns .perform-row-label:nth-of-type(4),#other-view .daw-patterns [data-launch-part="3"]{grid-row:auto;grid-column:5}
+ #other-view .daw-patterns .perform-row-label{justify-content:center}
+ #other-view .daw-patterns .perform-cell{font-size:10px!important}
+ .song-row{grid-template-columns:22px repeat(5,minmax(0,1fr)) 52px}
+ #other-view .song-rep input{width:50px}
+}
+#changes{white-space:pre-line;max-height:60vh;overflow:auto;font-size:12px;line-height:1.5}
+.roll-motion .roll-motion-title{white-space:normal;font-size:8px;line-height:1}

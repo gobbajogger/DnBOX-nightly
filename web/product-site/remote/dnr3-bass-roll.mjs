@@ -99,8 +99,10 @@ export function mountBassRoll(root, link, getPart, onScope=()=>{}) {
     const count=snapshot?.length??0;
     const locked=desync||writing||!snapshot, unavailable=!(session&&capable());
     const controls=`<header><button data-roll-source="draft" data-roll-focus="draft" aria-pressed="${!live()}">Draft</button><button data-roll-source="firmware" data-roll-focus="firmware" aria-pressed="${live()}" ${unavailable?'disabled':''}>Firmware</button>${live()?'<button data-roll-reload data-roll-focus="reload">Refresh</button>':''}</header>`;
-    const pattern=snapshot?`P${String(snapshot.pat+1).padStart(2,'0')}`:'';
-    if(!live()){node.innerHTML=controls+'<p>Draft · browser only</p>';}
+    const pattern=snapshot?`P${snapshot.pat+1}`:'';
+    // Draft before Connect: no source switcher and no banner; the roll itself is the editor.
+    if(unavailable){node.hidden=true;node.replaceChildren?.();return;}
+    if(!live()){node.innerHTML=controls;}
     else if(!snapshot){node.innerHTML=controls+`<p role="status">${message||'Reading active firmware pattern…'}</p>`;}
     else {
       const shown=snapshot.steps.slice(page*16,(page+1)*16);

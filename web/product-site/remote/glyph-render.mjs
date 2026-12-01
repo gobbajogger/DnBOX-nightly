@@ -31,7 +31,7 @@ const MERGED={
 // Every G001-G082 id has a value-driven family. Names come from glyph-registry FUNCTION_GLYPH.
 export const ID_FAMILY=Object.freeze(Object.fromEntries([
  ...['G001','G002','G003','G004','G005','G006','G007','G008','G009','G010','G011','G012'].map(id=>[id,'VOICE']),
- ['G013','TUNE'],['G014','TUNE'],['G015','ATTACK'],['G016','DECAY'],['G017','TUNE'],['G018','TUNE'],['G019','LEVEL'],['G020','DECAY'],
+ ['G013','TUNE'],['G014','TUNE'],['G015','ATTACK'],['G016','DECAY'],['G017','PITCH'],['G018','PDEPTH'],['G019','LEVEL'],['G020','DECAY'],
  ['G021','TONE'],['G022','LEVEL'],['G023','WAVE'],['G024','WAVE'],['G025','WAVE'],['G026','WIDTH'],['G027','LFO'],['G028','LFO'],
  ['G029','WIDTH'],['G030','LFO'],['G031','ENV'],['G032','FILTER'],['G033','FILTER'],['G034','HPF'],['G035','LEVEL'],['G036','GLIDE'],
  ['G037','ADSR'],['G038','ADSR'],['G039','DRIVE'],['G040','DRIVE'],['G041','LFO'],['G042','LFO'],['G043','LFO'],['G044','DRIVE'],
@@ -43,10 +43,10 @@ export const ID_FAMILY=Object.freeze(Object.fromEntries([
 ]));
 const NAMES={
  WAVE:'WAVE',WIDTH:'WIDTH',PWM:'WIDTH',PULSE:'WIDTH',ENV:'ENV',ADSR:'ADSR',LFO:'LFO',
- FILTER:'FILTER',CUTOFF:'FILTER',RES:'FILTER',TUNE:'TUNE',PITCH:'TUNE',
+ FILTER:'FILTER',CUTOFF:'FILTER',RES:'FILTER',TUNE:'TUNE',PITCH:'PITCH',
  DECAY:'DECAY',ATTACK:'ATTACK',TAPE:'TAPE',WEAR:'TAPE',TONE:'TONE',LEVEL:'LEVEL',
  GLIDE:'GLIDE',PAN:'PAN',HPF:'HPF',LOWCUT:'HPF',PEAK:'FILTER',BALANCE:'PAN',
- BITE:'DRIVE',GNAW:'DRIVE',CRUSH:'DRIVE',DRIVE:'DRIVE',DIST:'DRIVE',SNAPPY:'DECAY',PDEPTH:'TUNE',
+ BITE:'DRIVE',GNAW:'DRIVE',CRUSH:'DRIVE',DRIVE:'DRIVE',DIST:'DRIVE',SNAPPY:'DECAY',PDEPTH:'PDEPTH',PDPTH:'PDEPTH',DDEPTH:'PDEPTH',
  CHORUS:'LFO',CARRIER:'LFO',XMOD:'LFO',WOBBLE:'LFO',FM:'LFO',MORPH:'LFO',AUTOPAN:'LFO',PHASER:'LFO',MOTION:'LFO',
  TIME:'ECHO',FEEDBACK:'ECHO',REV:'ECHO',DLY:'ECHO',PINGPONG:'ECHO',RETURN:'LEVEL',SUSTAIN:'ADSR',RELEASE:'DECAY',
  COMP:'COMP',THRESH:'COMP',RATIO:'COMP',MAKEUP:'COMP',LIMIT:'COMP',GLUE:'COMP',PUMP:'COMP',
@@ -247,23 +247,31 @@ export function bd909Hz(tau,m,pm,tMs){
  const t=tMs-16;
  return base+(t>0?df*Math.exp(-t/tau):df);
 }
-function tunePath(engine, value){
- const u=unit(value);
- if(engine==='909'||engine==='808'){
-  const tau=32-u*26;
-  const pts=[];
-  for(let i=0;i<24;i++){
-   const hz=bd909Hz(tau,u,1,i*100/23);
-   const y=Math.log2(hz/40)/3.32;
-   pts.push([i*40/23, 22-Math.max(0,Math.min(1,y))*18]);
-  }
-  return path(pts);
- }
+// TUNE is one shared role glyph on every part and engine: the polished 909 KICK
+// pitch contour from fw-ux LOOK.md (hold, then drop; antialiased contour over a dim
+// baseline, dim tick at the hold end + time constant, white hit cursor riding it).
+// The curve is bd909Hz (drum909.c). Never a tuning fork, a slash or a sine.
+const TUNE_MS=100,TUNE_X=t=>t*40/TUNE_MS,TUNE_Y=hz=>22-Math.max(0,Math.min(1,Math.log2(hz/40)/3.32))*18;
+function tuneTau(value){return 6+unit(value)*26;}  // drum909.c: TUNE time constant 6..32 ms; 0% drops fastest (firmware frames)
+function tunePath(_engine, value){
+ const u=unit(value),tau=tuneTau(value);
  const pts=[];
- const cycles=1+u*2;
- for(let i=0;i<24;i++) pts.push([i*40/23, 12-8*Math.sin(6.2831853*i*cycles/23)]);
+ for(let i=0;i<48;i++){const t=i*TUNE_MS/47;pts.push([TUNE_X(t), TUNE_Y(bd909Hz(tau,u,1,t))]);}
  return path(pts);
 }
+// Chrome for the polished TUNE contour (LOOK.md): dim baseline, a sparse dim hatch
+// under the contour (every other sample, never a solid box), a brighter tick at the
+// hold end + time constant, and the white hit cursor riding the contour.
+export function tuneChrome(value){
+ const u=unit(value),tau=tuneTau(value),hatch=[];
+ for(let i=0;i<48;i+=2){const t=i*TUNE_MS/47,x=TUNE_X(t),y=TUNE_Y(bd909Hz(tau,u,1,t));if(22.5-y>1.2)hatch.push(path([[x,y+0.9],[x,22.5]]));}
+ const tt=Math.min(TUNE_MS,16+tau),x=TUNE_X(tt);
+ return {base:path([[0,22.5],[40,22.5]]),hatch:hatch.join(' '),tick:path([[x,20],[x,23.5]]),cursor:[TUNE_X(16),TUNE_Y(bd909Hz(tau,u,1,16))]};
+}
+// PITCH (Miami CARRIER) is a carrier wave, visually distinct from TUNE (LOOK.md).
+function pitchPath(value){const cycles=1+unit(value)*3,pts=[];for(let i=0;i<40;i++)pts.push([i*40/39,12-7*Math.sin(6.2831853*i*cycles/39)]);return path(pts);}
+// P.DEPTH keeps the R22 G018 drop; the drop deepens with the value.
+function pdepthPath(value){const d=unit(value)*12,pts=[[4,6],[11,6]];for(let i=1;i<=8;i++){const t=i/8;pts.push([11+t*12,6+d*(1-(1-t)*(1-t))]);}pts.push([35,6+d]);return path(pts);}
 
 function filterPath(value, state){
  const cut=unit(state.cutoff??value);
@@ -347,7 +355,7 @@ const DRAW={
  WAVE:wavePath, WIDTH:widthPath, ADSR:adsrPath, ENV:adsrPath,
  // These take (value,state); the engine argument is dropped. Before this fix they
  // received the engine name as the value, so they never moved with the control.
- FILTER:(e,v,s)=>filterPath(v,s), TUNE:tunePath, DECAY:(e,v)=>decayPath(v), ATTACK:(e,v)=>attackPath(v),
+ FILTER:(e,v,s)=>filterPath(v,s), TUNE:tunePath, PITCH:(e,v)=>pitchPath(v), PDEPTH:(e,v)=>pdepthPath(v), DECAY:(e,v)=>decayPath(v), ATTACK:(e,v)=>attackPath(v),
  LFO:(e,v,s)=>lfoPath(v,s), TAPE:(e,v,s)=>tapePath(v,s), TONE:(e,v)=>tonePath(v), LEVEL:(e,v)=>levelPath(v),
  GLIDE:(e,v)=>glidePath(v), PAN:(e,v)=>panPath(v)
 };
@@ -368,7 +376,10 @@ export function render(fnId, value, engineId='chicago', state={}){
 export function renderSvg(fnId, value, engineId, state={}){
  const drawn=render(fnId,value,engineId,state);
  if(drawn.cell) return `<svg class="glyph readout readout-wave" data-fn="${drawn.fn}" viewBox="0 0 102 26" width="102" height="26" aria-hidden="true"><rect width="102" height="26" fill="#101a1f"/><path d="${drawn.d}" fill="none" stroke="#dde7de" stroke-width="1"/></svg>`;
- return `<svg class="glyph readout" data-fn="${drawn.fn}" viewBox="0 0 40 24" width="40" height="24" aria-hidden="true"><path d="${drawn.d}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+ const tc=drawn.fn==='TUNE'?tuneChrome(value):null;
+ const under=tc?`<path d="${tc.base}" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1"/>${tc.hatch?`<path d="${tc.hatch}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width=".6"/>`:''}<path d="${tc.tick}" fill="none" stroke="currentColor" stroke-opacity=".7" stroke-width="1"/>`:'';
+ const over=tc?`<rect x="${num(tc.cursor[0]-1.4)}" y="${num(tc.cursor[1]-1.4)}" width="2.8" height="2.8" fill="#fff"/>`:'';
+ return `<svg class="glyph readout" data-fn="${drawn.fn}" viewBox="0 0 40 24" width="40" height="24" aria-hidden="true">${under}<path d="${drawn.d}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>${over}</svg>`;
 }
 // Proven WAVE and WIDTH re-render the nine MIDI steps. Other families still
 // interpolate until their proofs arrive. Idle and zero depth stay on one frame.

@@ -29,7 +29,7 @@ for (const denied of [false, true]) {
     assert.deepEqual(requests, denied ? [{sysex: true}] : []);
     assert.equal(link.connected(), false);
     assert.equal(link.noRemoteReply(), false);
-    assert.equal(get('conn-state').textContent, 'Disconnected');
+    assert.equal(get('conn-state').textContent, denied ? 'Draft · MIDI blocked' : 'Draft · no Web MIDI');
     assert.equal(get('connect')['aria-pressed'], 'false');
     assert.equal(get('draft-project-label').hidden, false);
     assert.equal(get('connection-result').hidden, false);

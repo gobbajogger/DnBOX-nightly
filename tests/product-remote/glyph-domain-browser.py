@@ -12,13 +12,14 @@ async def cases(origin):
     context=await browser.new_context(viewport={'width':w,'height':h},reduced_motion='reduce');page=await context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     try:
      await page.goto(origin+'/remote/');await page.locator('[data-view="sound"]').click();await page.locator('#part').select_option('chicago')
-     control=page.locator('[data-native-param="source-sound/CHICAGO/0|1:2:0:0:0"]');await control.wait_for();images={}
-     for raw,key in [(0,'Home'),(1,'ArrowRight'),(2,'ArrowRight'),(127,'End')]:
-      await control.press(key)
-      actual=await control.evaluate("e=>{const g=e.closest('.funkybeats-typed-unit').querySelector('[data-glyph-fn]');return {raw:+e.value,target:g.glyphAnimator.target,domain:g.dataset.glyphDomain,pixels:g.querySelector('canvas').toDataURL()}}")
-      assert actual['raw']==raw and abs(actual['target']-raw/127)<1e-12,actual;assert actual['domain']=='normalized';images[raw]=actual['pixels']
+     # Sound cards are label + glyph + value + unit; Enter opens the value field (DAW map).
+     control=page.locator('.fwc[data-param="source-sound/CHICAGO/0|1:2:0:0:0"]');await control.wait_for();images={};field=page.locator('#parameter-value')
+     for raw in [0,1,2,127]:
+      await control.press('Enter');await field.fill(str(raw));await field.press('Tab')
+      actual=await control.evaluate("e=>{const g=e.querySelector('[data-glyph-fn]');return {target:g.glyphAnimator.target,domain:g.dataset.glyphDomain,pixels:g.querySelector('canvas').toDataURL()}}")
+      assert abs(actual['target']-raw/127)<1e-12,(raw,actual['target']);assert actual['domain']=='normalized';images[raw]=actual['pixels']
      assert images[1]!=images[127] and images[2]!=images[127]
-     await page.locator('[data-view="mix"]').click();drive=page.locator('[data-mix-param-label="Master DRIVE"]');await drive.press('Enter');field=page.locator('#parameter-value')
+     await page.locator('[data-view="mix"]').click();drive=page.locator('[data-mix-param-label="MASTER DRIVE"]');await drive.press('Enter');field=page.locator('#parameter-value')
      for raw in [0,1,2,127]:
       await field.fill(str(raw));await field.press('Tab');target=await drive.locator('[data-glyph-fn]').evaluate('e=>e.glyphAnimator.target');assert abs(target-raw/127)<1e-12,(raw,target)
      assert not errors,errors;assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth')

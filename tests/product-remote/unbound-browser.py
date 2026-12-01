@@ -26,8 +26,8 @@ spec = importlib.util.spec_from_file_location('fb', Path(__file__).with_name('fu
 fb = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fb)
 
-VIEWS = ('roll', 'sound', 'mix', 'patterns', 'files', 'drums', 'locks', 'song')
-MENU_VIEWS = ('drums', 'locks', 'song')
+VIEWS = ('roll', 'sound', 'mix', 'patterns', 'files', 'locks', 'song')  # DAW map: drums are Sequence on 909/808; Song and Motion are tabs
+MENU_VIEWS = ()
 ENGINES = tuple(os.environ.get('UNBOUND_ENGINES', 'drum909,drum808,chicago,miami,breaks').split(','))
 VIEWS = tuple(os.environ.get('UNBOUND_VIEWS', ','.join(VIEWS)).split(','))
 # Controls whose effect needs a prior state: the precondition gesture runs first.
@@ -98,8 +98,20 @@ async def open_draft_picker(page, control):
 
 async def gesture(page, item):
     loc = await resolve(page, item)
+    # A choice inside a closed picker (<details>) is reached by opening that picker first.
+    if loc is not None and not await loc.is_visible():
+        opened = await loc.evaluate("e=>{const d=e.closest('details');if(!d||d.open)return false;d.querySelector('summary')?.click();return true}")
+        if opened:
+            await page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
     if loc is None or not await loc.is_visible() or not await loc.is_enabled():
-        return 'gone'   # hidden or disabled by an earlier gesture: the caller retries from a fresh view
+        return 'gone'
+    if await loc.get_attribute('role') == 'slider' and item['tag'] not in ('input',):
+        # A non-input slider (the BPM readout) is driven from the keyboard.
+        before = await page.evaluate(STATE)
+        await loc.focus()
+        await loc.press('ArrowUp')
+        if await page.evaluate(STATE) != before:
+            return None   # hidden or disabled by an earlier gesture: the caller retries from a fresh view
     if 'data-note=' in item['key'] or 'data-lane-step=' in item['key']:
         before = await page.evaluate(STATE)
         await loc.focus()

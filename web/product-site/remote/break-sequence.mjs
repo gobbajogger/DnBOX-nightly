@@ -54,13 +54,13 @@ export function mountBreakSequence(root, state, onEdit, {device}={}) {
     const source = query('[data-break-source]');
     if (!source) return;
     source.dataset.breakSource = deviceMode ? 'firmware' : 'draft';
-    source.textContent = deviceMode ? (snapshot?.error || (!records ? 'Device · reading BREAK steps…' :
-      'Device · P' + String(snapshot.pat + 1).padStart(2, '0') + (snapshot.playing ? ' · Stop to edit' : working ? ' · checking…' : ''))) :
-      'Draft · edits stay in this browser.';
+    source.textContent = deviceMode ? (snapshot?.error || (!records ? 'Reading BREAK steps…' :
+      'P' + (snapshot.pat + 1) + (snapshot.playing ? ' · Stop to edit' : working ? ' · checking…' : ''))) : 'Draft';
+    source.classList.toggle('sr-only', !deviceMode || (!snapshot?.error && !!records && !snapshot.playing && !working));
     query('[data-break-limit]').hidden = !deviceMode;
     for (const row of buttons('[data-break-slot]')) {
       const i = Number(row.dataset.breakSlot), id = state.loops[i];
-      row.querySelector('[data-break-loop-name]').textContent = deviceMode ? 'Not reported by device' : id ? startingBreakName(id) : 'No loop selected';
+      row.querySelector('[data-break-loop-name]').textContent = deviceMode ? 'NOT REPORTED' : id ? startingBreakName(id, 'MISSING') : 'NO LOOP';
       const summary = row.querySelector('summary');
       summary.setAttribute('aria-disabled', String(deviceMode));
       if (deviceMode) row.open = false;
@@ -77,7 +77,7 @@ export function mountBreakSequence(root, state, onEdit, {device}={}) {
     for (const b of buttons('[data-break-step]')) {
       const i = Number(b.dataset.breakStep), record = deviceMode ? records?.[i] : {slice: state.slices[i], on: state.steps?.[i]};
       const v = record?.slice;
-      b.querySelector('.break-cell-value').textContent = v === undefined ? '…' : v ? String(v) : '–';
+      b.querySelector('.break-cell-value').textContent = v === undefined ? '…' : v ? String(v) : 'AUTO';
       b.value = v === undefined ? '' : String(v);
       b.dataset.value = b.value;
       b.setAttribute('aria-label', 'Select step ' + (i + 1) + ', ' + (v === undefined ? 'slice unconfirmed' : v ? 'slice ' + v : 'Auto'));
@@ -98,7 +98,7 @@ export function mountBreakSequence(root, state, onEdit, {device}={}) {
     const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
     const chip = (label, data) => { const b = el('button', 'break-chip', label); b.type = 'button'; Object.assign(b.dataset, data); b.setAttribute('aria-pressed', 'false'); return b; };
     const source = el('p', 'break-row-label'); source.dataset.breakSource = '';
-    const limit = el('p', 'break-row-label', 'Loop choice and rate are Draft only. Device slice numbers use the installed Loop A.'); limit.dataset.breakLimit = '';
+    const limit = el('p', 'break-row-label', 'Loop and rate stay in Draft · slices use the installed Loop A'); limit.dataset.breakLimit = '';
     const loops = el('div', 'break-loops');
     for (const [index, name] of ['A', 'B'].entries()) {
       const row = el('details', 'break-loop'); row.dataset.breakSlot = index;
@@ -117,7 +117,7 @@ export function mountBreakSequence(root, state, onEdit, {device}={}) {
     for (const r of rates) rateRow.append(chip(r, {breakRate: r}));
     // One horizontally scrollable 16-step grid keeps slice and trigger in sync.
     const grid = el('div', 'break-grid funkybeats-sequencer');
-    grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', 'BREAK steps 1–16, scroll for later steps');
+    grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', 'BREAK steps 1–16');
     const onRow = el('div', 'break-row'), sliceRow = el('div', 'break-row');
     for (let i = 0; i < 16; i++) {
       const on = el('button', 'seq-step break-on'); on.type = 'button'; on.dataset.breakOn = i;
@@ -128,8 +128,6 @@ export function mountBreakSequence(root, state, onEdit, {device}={}) {
       onRow.append(on); sliceRow.append(cell);
     }
     grid.append(sliceRow, onRow);
-    const help = el('p', 'break-row-label break-help', 'Select a step, then pick a slice or Auto. Lower row toggles on/off.');
-    help.append(el('span', 'break-scroll-hint', ' Swipe for later steps.'));
     const bar = el('div', 'break-actions');
     const target = el('strong'); target.dataset.breakTarget = '';
     const details = el('details', 'break-picker');
@@ -139,7 +137,7 @@ export function mountBreakSequence(root, state, onEdit, {device}={}) {
     details.append(summary, pad);
     const auto = chip('Auto', {breakSlice: 0}); auto.title = 'Let the generator choose a slice';
     bar.append(target, details, auto);
-    editor.append(source, loops, limit, help, grid, bar, rateRow);
+    editor.append(source, loops, limit, grid, bar, rateRow);
     root.replaceChildren(editor, previews);
     paint();
     // Optional audio previews must not block step edits (including offline drafts).

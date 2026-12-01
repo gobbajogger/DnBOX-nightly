@@ -34,6 +34,9 @@ function addDrumVoiceIcon(info,kit,voice,selected=false){
  for(const [key,value] of Object.entries({class:'fw-drum-voice-icon','data-voice-glyph':label,
    viewBox:accent?'2000 -2000 20000 13000':'0 0 23000 12500',focusable:'false','aria-hidden':'true'}))svg.setAttribute(key,value);
  path.setAttribute('d',d);svg.appendChild(path);name.appendChild(svg);
+ // The voice in full, as the firmware names it (KICK, not BD); tapping it selects that voice.
+ const word=new Element('span');word.className='voice-word';word.children=[label];name.appendChild(word);
+ if(!accent)info.dataset.selectVoice=String(voice);
 }
 export function renderFunkyBeatsDrums({kit='909',notes,endSample,steps=16,accents=null,offset=0,hits=null,length=null,live=null,selected=null}){
  if(!DRUM_VOICES[kit]||!Array.isArray(notes)||!Number.isInteger(endSample)||endSample<=0||!Number.isInteger(steps)||steps<1||steps>64)throw Error('Invalid local drum viewport');
@@ -53,7 +56,7 @@ export function renderFunkyBeatsDrums({kit='909',notes,endSample,steps=16,accent
    if(live){Object.assign(step.dataset,{firmwareStep:offset+s,firmwareTrack:ch});if(!record||live.busy)step.setAttribute("disabled","");}
    else if(hits)Object.assign(step.dataset,{drumStep:offset+s,drumVoice:ch,drumTrack:track});else Object.assign(step.dataset,{drumStep:offset+s,drumNote:voices[ch][1],drumStart:event?.start??start,drumTrack:track});
    step.dataset.col=offset+s;if(beyond(s))step.className+=' beyond';
-   step.setAttribute('aria-label',`${voices[ch][0]} step ${offset+s+1} ${event?'velocity '+event.velocity:'empty'}`);
+   step.setAttribute('aria-label',`${DRUM_VOICE_GEOMETRY[kit][ch][0]} step ${offset+s+1} ${event?'velocity '+event.velocity:'empty'}`);
    step.setAttribute('aria-pressed',String(!!event));
    if(event){step.className+=' hit';if(event.id)step.dataset.hit=event.id;step.children[0].style.opacity=String(.3+modelStep.velocity*.7);step.children[1].style.height=(modelStep.velocity*100)+'%';}
   }

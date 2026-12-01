@@ -35,7 +35,7 @@ test('ported upstream sequencer renders all typed drum cells with safe, stable i
   const html=renderFunkyBeatsDrums({kit,notes,endSample:88200});
   assert.equal((html.match(/data-drum-note=/g)||[]).length,176);
   assert.equal((html.match(/class="seq-step-group"/g)||[]).length,48);
-  assert.match(html,/BD step 1 velocity 88/);assert.match(html,/BD step 5 velocity 104/);assert.doesNotMatch(html,/data-hit="foreign"/);
+  assert.match(html,/KICK step 1 velocity 88/);assert.match(html,/KICK step 5 velocity 104/);assert.doesNotMatch(html,/data-hit="foreign"/);
   assert.equal(DRUM_VOICES[kit].length,11);assert.doesNotMatch(html,/seq-mute|seq-solo|seq-eucl|AudioContext|Not loaded/);
   const escaped=renderFunkyBeatsDrums({kit,notes:[{...notes[0],id:'"<script>'}],endSample:88200});assert.doesNotMatch(escaped,/<script>/);assert.match(escaped,/&quot;&lt;script&gt;/);
  }

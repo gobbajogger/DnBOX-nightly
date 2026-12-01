@@ -38,24 +38,14 @@ async def cases():
                 beat_style = await beats.first.evaluate('e=>[getComputedStyle(e).fontWeight,getComputedStyle(e).color]')
                 assert bar_style != beat_style and int(bar_style[0]) > int(beat_style[0]), (bar_style, beat_style)
                 start = await offset(head)
-                await page.locator('#play').click()
-                seen = set()
-                positions = []
-                for _ in range(24):
-                    await page.wait_for_timeout(60)
-                    step = await head.get_attribute('data-step')
-                    if step:
-                        seen.add(int(step))
-                        positions.append(await offset(head))
-                assert len(seen) >= 4, seen
-                assert max(positions) > start + 10, (start, positions)
-                await expect(head).to_have_attribute('aria-label', re.compile(r'^Playhead at beat [1-4], step ([1-9]|1[0-6])$'))
-                await expect(page.locator('#beat-ruler .current')).to_have_count(1)
-                await page.locator('#stop').click()
+                # DAW map: the transport is inactive until Live. Draft cannot pretend to play.
+                await expect(page.locator('#play')).to_be_disabled()
+                await page.wait_for_timeout(400)
                 await expect(head).to_have_attribute('aria-label', 'Playhead at start')
                 await expect(page.locator('#beat-ruler .current')).to_have_count(0)
                 assert abs(await offset(head) - start) < 0.5
-                # Draft playback is allowed, but cannot pretend the instrument is recording.
+                seen = set()
+                # Draft cannot pretend the instrument is recording either.
                 # Actual Record panel and transport are covered through native WASM Web MIDI.
                 await expect(page.locator('#rec')).to_be_disabled()
                 await expect(page.locator('#rec')).to_have_attribute('aria-pressed', 'false')
@@ -66,7 +56,7 @@ async def cases():
                 await context.close()
         finally:
             await browser.close()
-    print('PLAYHEAD PASS: Draft Play sweeps by step, Stop resets, and Record requires the instrument; Bar 1 outranks beats', flush=True)
+    print('PLAYHEAD PASS: Draft transport inactive (Play/Record need the instrument), playhead stays at start; Bar 1 outranks beats', flush=True)
 
 
 def main():

@@ -22,8 +22,9 @@ ROUTES = (
     'presets/legacy/index.html', 'projects/index.html', 'remote/index.html', 'remote/device/index.html',
     'remote/identity/index.html', 'starting-breaks/index.html', 'tools/index.html',
 )
-REMOTE_TABS = ('roll', 'sound', 'mix', 'patterns', 'files')
-REMOTE_MENU = ('locks', 'song')  # the drum grid is Sequence on 909/808
+REMOTE_TABS = ('roll', 'sound', 'mix', 'patterns', 'song', 'locks', 'files')  # DAW map: Song and Motion are tabs
+REMOTE_MENU = ()
+REDIRECTS = ('remote/device/index.html', 'remote/identity/index.html')
 WIDTH, HEIGHT = 844, 390
 OVERFLOW = '''()=>{const d=document.documentElement,w=innerWidth;
  const wide=[...document.querySelectorAll('body *')].filter(e=>{const r=e.getBoundingClientRect();
@@ -54,6 +55,10 @@ async def cases():
                 await page.add_init_script('navigator.requestMIDIAccess=()=>Promise.reject(Error("no device in test"))')
                 response = await page.goto(f'{core.ORIGIN}/{route}', wait_until='load')
                 assert response.status == 200, (route, response.status)
+                if route in REDIRECTS:
+                    # DAW map: the retired device/identity pages redirect to the Remote.
+                    await page.wait_for_url(lambda u: u.rstrip('/').endswith('/remote'), wait_until='load')
+                    await expect(page.locator('main')).to_have_attribute('aria-busy', 'false')
                 await page.evaluate('document.fonts.ready')
                 if route == 'remote/index.html':
                     await expect(page.locator('main')).to_have_attribute('aria-busy', 'false')

@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// DnBOX Remote DAW layout helpers (approved map 2026-12-01). Names, pages and value text come from
+// firmware-labels.json; this file only orders, numbers and formats them. No device I/O lives here.
+import {firmwarePages, firmwareParam, firmwareValue} from './firmware-labels.mjs';
+import {DRUM_VOICE_GEOMETRY} from './drum-voice-icons.generated.mjs';
+import {renderSvg} from './glyph-render.mjs';
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+// Track strip order and firmware part index (firmware-engines.json parts: 909 0, 808 1, Bass A 2, Bass B 3, BREAK 4).
+export const TRACKS = Object.freeze([
+  {part: 'drum909', label: '909', index: 0, color: '#ff9628'},
+  {part: 'drum808', label: '808', index: 1, color: '#ff4840'},
+  {part: 'breaks', label: 'BREAK', index: 4, color: '#d678ff'},
+  {part: 'chicago', label: 'Bass A', index: 2, color: '#82f05a'},
+  {part: 'miami', label: 'Bass B', index: 3, color: '#46cdff'}
+]);
+export const trackOf = part => TRACKS.find(t => t.part === part) ?? null;
+// Drum voices by their firmware names (KICK, SNARE, …), never BD/SD.
+export const VOICE_NAMES = Object.freeze({'909': DRUM_VOICE_GEOMETRY['909'].map(v => v[0]), '808': DRUM_VOICE_GEOMETRY['808'].map(v => v[0])});
+// Value text as the firmware paints it, minus its known glitches: no space before a unit
+// ("10%", "+0.1st", "1.0s"). A dotted note value is written 1/8D (like 1/8T), never "1/8." with a
+// stray period; 1/8 and dotted 1/8 are different firmware values and stay distinct.
+export function unitText(value) {
+  let s = String(value ?? '').trim();
+  s = s.replace(/^([-+]?\d+(?:\.\d+)?)\s+(%|st|ms|s|Hz|kHz|dB|ct|bpm|x)$/i, '$1$2');
+  s = s.replace(/^(\d+\/\d+)\.$/, '$1D');
+  return s;
+}
+const TITLE_FIX = {'AMP ENVELOP': 'AMP ENVELOPE', 'FILTER ADSR': 'FILTER ENVELOPE', 'AMP ADSR': 'AMP ENVELOPE', 'FILTER ENV': 'FILTER ENVELOPE', 'AMP ENV': 'AMP ENVELOPE'};
+const DRUM_ABBR = new Set(['BD', 'SD', 'LT', 'MT', 'HT', 'RS', 'CP', 'CH', 'OH', 'CR', 'RD', 'CB', 'CY']);
+// Kinds 41/42/43 are ENGINE / PRESET / bank selectors, painted as selectors, not knobs.
+const SELECTOR_KINDS = new Set([41, 42, 43]);
+// Numbered firmware rows for one sound: every page the instrument has for that part/voice/engine,
+// in firmware order with MORE last, each ref shown once.
+export function soundRows(view, partIndex, {sel = 0, mix = 0, engine} = {}) {
+  const pages = firmwarePages(view, partIndex, {sel, mix, engine});
+  const ordered = [...pages.filter(p => p.page >= 0).sort((a, b) => a.page - b.page), ...pages.filter(p => p.page < 0)];
+  const seen = new Set(), out = [];
+  for (const p of ordered) {
+    const refs = p.refs.filter(r => r && !seen.has(r) && !SELECTOR_KINDS.has(Number(String(r).split(':')[0])));
+    refs.forEach(r => seen.add(r));
+    if (!refs.length) continue;
+    let title = TITLE_FIX[p.title] ?? p.title;
+    if (DRUM_ABBR.has(title)) title = 'SOUND';
+    const same = out.find(o => o.title === title);
+    if (same) same.refs.push(...refs); else out.push({title, refs});
+  }
+  return out.map((r, i) => ({...r, n: i + 1}));
+}
+// The firmware's own label for a ref, with the 909 KICK pitch-depth shown the way its screen paints it.
+export function refLabel(ref, engine, {part, sel} = {}) {
+  const p = firmwareParam(ref, engine); if (!p) return null;
+  if (part === 0 && sel === 0 && String(ref).startsWith('1:0:0:4')) return 'P.DEPTH';
+  return p.name;
+}
+export function refText(ref, raw, engine) { return unitText(firmwareValue(ref, raw, engine) ?? String(raw)); }
+// One control card: label + live glyph + value (with unit) on one row. data-param drives the shared
+// drag/wheel/keyboard gesture; the glyph is the shared R22 role glyph for that label.
+export function card({id, occurrence, label, glyph = label, engine = 'chicago', frac = 0, text = '', cls = '', draftOnly = false, title = '', attrs = ''}) {
+  const f = Math.max(0, Math.min(1, Number(frac) || 0));
+  return '<button type="button" class="fwc' + (cls ? ' ' + cls : '') + '" data-param="' + esc(id) + '"' + (occurrence !== undefined ? ' data-param-occurrence="' + esc(occurrence) + '"' : '') +
+    (draftOnly ? ' data-draft-only' : '') + ' style="--v:' + f.toFixed(4) + '" aria-label="' + esc((title ? title + ' ' : '') + label + ' ' + text) + '"' + attrs + '>' +
+    '<span class="fwc-label">' + esc(label) + '</span>' +
+    '<span class="glyph" data-glyph-fn="' + esc(glyph) + '" data-glyph-engine="' + esc(engine) + '" data-glyph-domain="normalized" data-glyph-value="' + f + '">' + renderSvg(glyph, f, engine, {live: false, valueDomain: 'normalized'}) + '</span>' +
+    '<output data-param-value="' + esc(id) + '">' + esc(text) + '</output></button>';
+}
+// A non-editable honest state (missing / no loop / not connected) uses words, never "—" or INVALID.
+export function stateCard(label, text, cls = '') {
+  return '<div class="fwc fwc-state' + (cls ? ' ' + cls : '') + '" role="group" aria-label="' + esc(label + ' ' + text) + '"><span class="fwc-label">' + esc(label) + '</span><span class="glyph" aria-hidden="true"></span><output>' + esc(text) + '</output></div>';
+}
+export function sectionsHtml(sections, current = 0) {
+  return '<div class="fw-sections">' + sections.map((s, i) => '<section class="fw-section' + (i === current ? ' current' : '') + '" data-fw-section="' + i + '" aria-label="' + esc(s.n + ' ' + s.title) + '"><h3><b>' + s.n + '</b>' + esc(s.title) + '</h3><div class="fw-cards">' + s.cards.join('') + '</div></section>').join('') + '</div>';
+}
+export const HELP_ROWS = Object.freeze([
+  ['TAP:', 'a step or clip toggles it; a card selects it'],
+  ['DRAG:', 'a card up or down changes its value'],
+  ['HOLD +', 'drag (or Shift + drag) moves in fine steps'],
+  ['DOUBLE TAP:', 'resets a value'],
+  ['WHEEL:', 'nudges the card under the pointer · Ctrl + wheel zooms the roll'],
+  ['SPACE', 'play / stop when Live · R or Shift + Space record'],
+  ['1–5', '909 · 808 · BREAK · Bass A · Bass B'],
+  ['TAB / ARROWS', 'move across every control on screen'],
+  ['+ / −', 'nudge · ENTER types a value · ESC cancels'],
+  ['[ ]  PGUP / PGDN', 'previous / next firmware row'],
+  ['CMD/CTRL + Z', 'undo · Shift + Cmd/Ctrl + Z redo · Cmd/Ctrl + C / V copy and paste notes'],
+  ['HOLD H  or  /', 'this sheet']
+]);
+export function helpHtml() { return '<dl class="help-rows">' + HELP_ROWS.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl>'; }
+// Spatial focus move across every visible control in a root.
+export function moveFocus(root, from, key) {
+  const items = [...root.querySelectorAll('button:not([disabled]),select:not([disabled]),input:not([disabled]):not([type=hidden]),[tabindex="0"]')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !e.closest('[hidden]'); });
+  const a = from.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+  let best = null, score = Infinity;
+  for (const e of items) {
+    if (e === from) continue;
+    const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, dx = x - ax, dy = y - ay;
+    const along = key === 'ArrowRight' ? dx : key === 'ArrowLeft' ? -dx : key === 'ArrowDown' ? dy : -dy;
+    const across = key === 'ArrowRight' || key === 'ArrowLeft' ? Math.abs(dy) : Math.abs(dx);
+    if (along <= 2) continue;
+    const s = along + across * 3;
+    if (s < score) { score = s; best = e; }
+  }
+  best?.focus({preventScroll: false});
+  return best;
+}
+// The shared role glyph for a firmware label: FILTER ATTACK and AMP ATTACK draw the same ATTACK
+// glyph, every TUNE the same 909 KICK pitch contour (PITCH keeps its carrier wave), and so on (one firmware glyph per role).
+export function roleGlyph(label) {
+  const l = String(label ?? '').toUpperCase().trim();
+  if (/ATTACK$/.test(l)) return 'ATTACK';
+  if (/DECAY$/.test(l)) return 'DECAY';
+  if (/SUSTAIN$/.test(l)) return 'SUSTAIN';
+  if (/RELEASE$/.test(l)) return 'RELEASE';
+  if (/^(TUNE|TRANSPOSE)$/.test(l)) return 'TUNE';
+  if (l === 'PITCH') return 'PITCH';
+  if (/^(RESONANCE|RESO|PEAK)$/.test(l)) return 'PEAK';
+  if (/CUTOFF$/.test(l)) return 'CUTOFF';
+  if (/^(HIGH PASS|LOW CUT|REV LOW CUT)$/.test(l)) return 'LOW CUT';
+  if (/^(FILTER ENV|ENV DEPTH|ENV)$/.test(l)) return 'ENV';
+  if (/^(LFO RATE|CHORUS RATE|WOBBLE|RATE)$/.test(l)) return 'WOBBLE';
+  if (/^(PWM DEPTH|WIDTH)$/.test(l)) return 'WIDTH';
+  if (/^WAVE( MIX)?$/.test(l)) return 'WAVE';
+  if (/^(CRUSH|CRUSH RATE|BITE|GNAW|DIST|DRIVE)$/.test(l)) return 'DRIVE';
+  if (/^(REV|DLY|TIME|FEEDBACK|PING-PONG)$/.test(l)) return 'ECHO';
+  if (/RETURN$/.test(l)) return 'LEVEL';
+  return l;
+}

@@ -72,11 +72,21 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
   const close = $('close-connection'); if (close) close.addEventListener('click', () => { const panel = $('connection-result'); if (panel) panel.hidden = true; button?.focus?.(); });
   let client = null, transport = null, busy = false, hello = null, noRemoteReply = false;
   const listeners = new Set(), notifications = new Set();
+  // Header word for the session: Live only when connected; otherwise Draft plus why Connect failed.
+  function shortReason(note, noReply) {
+    if (noReply) return 'no reply';
+    if (/Web MIDI/.test(note)) return 'no Web MIDI';
+    if (/just one/.test(note)) return 'one DnBOX only';
+    if (/No DnBOX MIDI/.test(note)) return 'no DnBOX found';
+    if (/didn.t answer/.test(note)) return 'no answer';
+    if (/Allow MIDI/.test(note)) return 'MIDI blocked';
+    return 'not connected';
+  }
   function show(state, note = '', noReply = false) {
     noRemoteReply = noReply;
     // STATE reports active pattern IDs, not a device project title.
     if (draftProjectLabel) draftProjectLabel.hidden = state === STATE.CONNECTED;
-    if (label) { label.textContent = state === STATE.CONNECTED ? 'Connected' : 'Disconnected'; label.dataset.session = state; label.title = note; }
+    if (label) { label.textContent = state === STATE.CONNECTED ? 'Live' : note ? 'Draft · ' + shortReason(note, noReply) : 'Draft'; label.dataset.session = state; label.title = note; }
     if (button) { button.textContent = state === STATE.CONNECTED ? 'Disconnect' : 'Connect'; button.setAttribute('aria-pressed', String(state === STATE.CONNECTED)); }
     // A failed connect says why in the connection panel (dismissed with its Close button).
     const panel = $('connection-result'), message = $('connection-message');

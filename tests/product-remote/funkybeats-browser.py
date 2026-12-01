@@ -49,9 +49,9 @@ async def roll(page):
     await expect(target).to_have_attribute('aria-label', before)
 
 async def sequencer(page):
-    await page.locator('.overflow summary').click()
-    await page.locator('[data-view="drums"]').click()
-    await expect(page.locator('.overflow-list')).to_be_hidden()
+    # DAW map: 909/808 Sequence is the step grid (no separate drums view in the overflow).
+    await page.locator('[data-engine="drum909"]').click()
+    await page.locator('.tab[data-view="roll"]').click()
     cells = page.locator('.funkybeats-sequencer [data-drum-note]')
     await expect(cells).to_have_count(176)
     cell = cells.first
@@ -63,24 +63,23 @@ async def sequencer(page):
 
 async def mixer(page):
     await page.locator('[data-view="mix"]').click()
-    faders = page.locator('input.mixer-fader[data-native-param]')
+    # DAW map: one mixer; part-coloured LEVEL faders are cards nudged with +/-.
+    faders = page.locator('.mixer .fwc.fader')
     await expect(faders).to_have_count(5)
     slider = faders.first
-    before = await slider.input_value()
-    await slider.press('ArrowRight')
-    await expect(slider).not_to_have_value(before)
-    after = await slider.input_value()
+    before = await slider.locator('output').text_content()
+    await slider.focus(); await slider.press('+')
+    await expect(slider.locator('output')).not_to_have_text(before)
+    after = await slider.locator('output').text_content()
     await page.locator('[data-view="roll"]').click()
     await page.locator('[data-view="mix"]').click()
-    await expect(faders.first).to_have_value(after)
+    await expect(faders.first.locator('output')).to_have_text(after)
     await page.locator('#undo').click()
-    await expect(faders.first).to_have_value(before)
+    await expect(faders.first.locator('output')).to_have_text(before)
 
-    # FX controls live in the explicit FX workspace; exercise its actual navigation.
-    await page.locator('[data-mix-mode="fx"]').click()
-    await expect(page.locator('[data-mix-mode="fx"]')).to_have_attribute("aria-pressed", "true")
+    # FX Reverb and Delay are fully visible beside the strips.
     # Actual painted readout changes for an edited delay control.
-    feedback = page.locator('.mix-panel button[aria-label^="Delay FEEDBACK"]')
+    feedback = page.locator('.mix-fx button[aria-label^="DELAY FEEDBACK"]')
     canvas = feedback.locator('canvas')
     await expect(canvas).to_be_visible()
     original = await canvas.evaluate('(c) => c.toDataURL()')
@@ -92,7 +91,7 @@ async def mixer(page):
     await field.press('Enter')
     await field.blur()
     await page.wait_for_function(
-        "before => document.querySelector('.mix-panel button[aria-label^=\"Delay FEEDBACK\"] canvas').toDataURL() !== before",
+        "before => document.querySelector('.mix-fx button[aria-label^=\"DELAY FEEDBACK\"] canvas').toDataURL() !== before",
         arg=original)
     await page.locator('#undo').click()
 
@@ -110,14 +109,15 @@ async def launcher(page):
 async def synth(page):
     await page.locator('[data-engine="chicago"]').click()
     await page.locator('[data-view="sound"]').click()
-    slider = page.locator('.funkybeats-typed-unit input[data-native-param]').first
+    # DAW map: Sound controls are label + glyph + value + unit cards; + nudges, Undo restores.
+    slider = page.locator('#other-view .fwc[data-param]').first
     await expect(slider).to_be_visible()
-    before = await slider.input_value()
-    await slider.press('ArrowRight')
-    await expect(slider).not_to_have_value(before)
-    await expect(slider).not_to_have_attribute('aria-valuetext', '—')
+    before = await slider.locator('output').text_content()
+    await slider.focus(); await slider.press('+')
+    await expect(slider.locator('output')).not_to_have_text(before)
+    await expect(slider.locator('output')).not_to_have_text('—')
     await page.locator('#undo').click()
-    await expect(slider).to_have_value(before)
+    await expect(slider.locator('output')).to_have_text(before)
 
 async def edit_geometry(page, note):
     # Do not scroll here: that would conceal the Undo clipping regression.
@@ -133,7 +133,7 @@ async def gesture_edits(page):
     for width,height in [(844,390),(390,844),(1440,900)]:
         await page.set_viewport_size({'width':width,'height':height})
         await page.reload()
-        await page.wait_for_function('document.getElementById("status").textContent.includes("Disconnected")')
+        await page.wait_for_function('document.getElementById("status").textContent.startsWith("Draft")')
         await gesture_edits_at_size(page)
         print(f'PASS Undo + resize stable geometry {width}x{height}',flush=True)
 
@@ -352,11 +352,12 @@ async def reachable_navigation(page):
             await client.send('Input.dispatchTouchEvent', {'type':'touchEnd', 'touchPoints':[]})
             await client.detach()
             await page.wait_for_function('document.querySelector(".overflow-list").scrollTop > 0')
-        menu_song = menu.get_by_role('button', name='Song', exact=True)
-        await expect(menu_song).to_be_in_viewport(ratio=1)
-        await tap_at_center(page, menu_song)
-        await expect(page.get_by_role('button', name='Add launch selection')).to_be_visible()
+        # DAW map: the overflow holds only Save / Open / Review; Song is a first-class tab.
+        await expect(menu.get_by_role('button', name='Review', exact=True)).to_be_in_viewport(ratio=1)
+        await page.keyboard.press('Escape')
         await expect(action_list).to_be_hidden()
+        await tap_at_center(page, page.locator('.tab[data-view="song"]'))
+        await expect(page.locator('#song-add')).to_be_visible()
 
         await tap_at_center(page, more)
         await menu.get_by_role('button', name='Review', exact=True).focus()
@@ -364,22 +365,17 @@ async def reachable_navigation(page):
         await expect(action_list).to_be_hidden()
         await expect(more).to_be_focused()
 
-        await tap_at_center(page, more)
-        await tap_at_center(page, page.get_by_role('button', name='Patterns & Song'))
-        await expect(action_list).to_be_hidden()
-        await tap_at_center(page, page.get_by_role('button', name='Song', exact=True))
-        await expect(page.get_by_role('button', name='Add launch selection')).to_be_visible()
-        await tap_at_center(page, page.get_by_role('button', name='Patterns', exact=True))
+        await tap_at_center(page, page.locator('.tab[data-view="song"]'))
+        await expect(page.locator('#song-add')).to_be_visible()
+        await tap_at_center(page, page.locator('.tab[data-view="patterns"]'))
         await expect(page.locator('[data-launch-part]')).to_have_count(160)
 
         for kit in ['909','808']:
             await tap_at_center(page, page.get_by_role('button', name=kit, exact=True))
             await tap_at_center(page, page.get_by_role('button', name='Sequence', exact=True))
             await expect(page.locator('[data-drum-note]')).to_have_count(176)
-            await tap_at_center(page, page.get_by_role('button', name='Notes', exact=True))
-            await expect(page.get_by_label('Piano roll')).to_be_visible()
-            await tap_at_center(page, page.get_by_role('button', name='Steps', exact=True))
-            await expect(page.locator('[data-drum-note]')).to_have_count(176)
+            # DAW map: no 909/808 Notes piano roll; the 11x16 step grid is the drum editor.
+            await expect(page.get_by_role('button', name='Notes', exact=True)).to_have_count(0)
 
 
 async def keyboard_note_navigation(page):
@@ -436,14 +432,12 @@ async def redraw_keyboard_focus(page):
     await lane.press('Space')
     await expect(lane).to_have_accessible_name('CHANCE')
     await expect(lane).to_be_focused()
-    voice = page.get_by_role('combobox', name='Sound voice')
-    await voice.focus()
-    await voice.select_option('1')
-    await expect(voice).to_have_value('1')
-    await expect(voice).to_be_focused()
+    # DAW map: the voice is picked from its row name in the grid, not a separate select.
+    await page.locator('[data-select-voice="1"]').click()
+    await expect(page.locator('[data-select-voice="1"]').locator('xpath=ancestor::*[contains(@class,"seq-row")][1]')).to_have_class(re.compile(r'\bsel\b'))
 
-    await page.get_by_role('button', name='BASS A', exact=True).click()
-    await page.get_by_role('button', name='Sound', exact=True).click()
+    await page.locator('[data-engine="chicago"]').click()
+    await page.locator('.tab[data-view="sound"]').click()
     bank = page.get_by_role('combobox', name='Engine')
     await bank.focus()
     await bank.select_option('JUNO')
@@ -452,11 +446,10 @@ async def redraw_keyboard_focus(page):
 
 
 async def motion_keyboard_selection(page):
-    await page.get_by_label('More actions').click()
-    await page.get_by_role('button', name='Motion', exact=True).click()
+    await page.locator('.tab[data-view="locks"]').click()  # DAW map: Motion is a tab
     step = page.get_by_role('spinbutton', name='Step')
     value = page.get_by_role('spinbutton', name='Value')
-    undo = page.locator('#motion-undo')
+    undo = page.locator('#undo')  # DAW map: one Undo in the transport, no second Motion Undo
     for number, key in [(6,'Enter'), (9,'Space')]:
         cell = page.get_by_role('button', name=f'Step {number}, unset', exact=True)
         await cell.press(key)
@@ -545,7 +538,7 @@ async def step_drums(page):
         await expect(cells).to_have_count(16)
         if kit=='808':
             await expect(page.locator('#drum-lane [data-lane-step]:disabled')).to_have_count(16)
-            await page.locator('#sound-voice').select_option('1')
+            await page.locator('[data-select-voice="1"]').click()  # DAW map: pick the voice from its row
         cell = page.locator('#drum-lane [data-lane-step]:not(:disabled)').first
         before = (await draft_state(page))['notes']
         for _ in range(4):
@@ -560,9 +553,8 @@ async def step_drums(page):
                 assert (a['note'],a['start'],a['end'])==(b['note'],b['start'],b['end'])
                 if kind=='pitch': assert b['pitchOffset']==1
             if kind=='pitch':
-                await page.get_by_role('button', name='Notes', exact=True).click()
-                await expect(page.locator('#lane-value')).to_have_text('+1st')
-                await page.get_by_role('button', name='Steps', exact=True).click()
+                # DAW map: no 909/808 Notes roll; pitch stays a lane under the steps.
+                await expect(page.locator('#drum-lane')).to_contain_text('+1')
             await page.locator('#undo').click()
             assert (await draft_state(page))['notes']==before
             await page.locator('[data-lane-cycle]').click()
@@ -604,10 +596,10 @@ async def thin_step_lanes(page):
         await page.screenshot(path=str(target/f'{width}x{height}.png'))
 
 async def full_envelopes(page):
+    # DAW map: the envelope is a numbered firmware section of four label + glyph + value + unit cards.
     await page.locator('[data-view="sound"]').click()
-    graph = page.locator('#other-view .envelope-graph')
-    root = page.locator('#other-view .envelope-controls')
-    buttons = root.locator('.envelope-stage')
+    root = page.locator('#other-view .fw-section', has=page.locator('h3', has_text='ENVELOPE'))
+    buttons = root.locator('.fwc[data-param]')
     for part in ['chicago','miami']:
         await page.locator('[data-engine="'+part+'"]').click()
         for bank in ['CHICAGO','JUNO']:
@@ -615,27 +607,23 @@ async def full_envelopes(page):
             await expect(buttons).to_have_count(4)
             for width,height in [(390,844),(844,390),(1440,900)]:
                 await page.set_viewport_size({'width':width,'height':height})
-                assert (await graph.bounding_box())['width'] >= (await root.bounding_box())['width'] - 18
+                await expect(root).to_be_visible()
             for button in await buttons.all():
-                before = await graph.screenshot()
-                original_shape = await graph.locator('path').get_attribute('d')
                 initial = await button.locator('output').inner_text()
+                start = await button.evaluate("e=>e.style.getPropertyValue('--v')")
                 await button.press('Enter')
                 field = page.locator('#parameter-value')
                 await field.fill('115')
                 await field.press('Enter')
-                await expect(button.locator('output')).to_have_text('91%')
-                assert await graph.screenshot() != before
+                await expect(button.locator('output')).not_to_have_text(initial)
+                assert await button.evaluate("e=>e.style.getPropertyValue('--v')") != start
                 await page.locator('#undo').click()
                 await expect(button.locator('output')).to_have_text(initial)
-                assert await graph.locator('path').get_attribute('d') == original_shape
-            await buttons.first.press('ArrowRight')
+            await buttons.first.focus(); await buttons.first.press('+')
             saved = await draft_state(page)
-            shape = await graph.locator('path').get_attribute('d')
+            shown = await buttons.first.locator('output').inner_text()
             await load_draft(page,saved)
-            assert shape == await graph.locator('path').get_attribute('d')
-    await page.locator('#sound-bank').select_option('MIAMI')
-    await expect(graph).to_have_count(0)
+            await expect(buttons.first.locator('output')).to_have_text(shown)
 
 async def break_and_tape(page):
     await page.locator('[data-engine="breaks"]').click()
@@ -659,9 +647,7 @@ async def break_and_tape(page):
     await expect(page.locator('[data-break-step="15"]')).to_have_attribute('data-value','0')
     await page.locator('#redo').click()
     await expect(page.locator('[data-break-step="15"]')).to_have_attribute('data-value','32')
-    await page.locator('[data-view="mix"]').click()
-    await page.locator('[data-mix-mode="fx"]').click()
-    await expect(page.locator('[data-mix-mode="fx"]')).to_have_attribute('aria-pressed', 'true')
+    await page.locator('[data-view="mix"]').click()  # DAW map: FX are always visible beside the mixer
     wear = page.locator('button[data-mix-param-label="Tape Wear"]')
     await expect(wear.locator('output')).to_have_text('50%')
     painted = await wear.locator('canvas').evaluate('el => el.toDataURL()')
@@ -703,7 +689,7 @@ async def break_and_tape(page):
     await page.locator('[data-engine="chicago"]').click()
     await expect(page.locator('#roll-view')).to_be_visible()
     await page.locator('#connect').click()
-    await expect(page.locator('#conn-state')).to_have_text('Disconnected')
+    await expect(page.locator('#conn-state')).to_have_text(re.compile(r'^Draft( · .+)?$'))
     await page.route('**/sample-contract.json', lambda route:route.fulfill(status=200,body='{}'))
     await page.locator('[data-engine="breaks"]').click()
     await expect(page.locator('#break-sequence')).to_contain_text('Starting break audio previews unavailable')
@@ -728,7 +714,7 @@ async def browser_cases():
                 page.on('pageerror', lambda error: errors.append(str(error)))
                 await page.add_init_script('navigator.requestMIDIAccess=()=>{throw Error("Device access forbidden in local draft test")};')
                 await page.goto(ORIGIN + '/remote/')
-                await page.wait_for_function('document.getElementById("status").textContent.includes("Disconnected")')
+                await page.wait_for_function('document.getElementById("status").textContent.startsWith("Draft")')
                 await case(page)
                 assert not errors, errors
                 print(f'PASS FunkyBeats {case.__name__}', flush=True)

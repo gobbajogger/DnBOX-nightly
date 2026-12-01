@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 from playwright.async_api import async_playwright, expect
+DRAFT_LABEL=re.compile(r'^Draft( · .+)?$')  # DAW map: Draft / Live connection label
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = None
@@ -75,7 +76,7 @@ async def open_remote(browser, w, h):
     page.on('pageerror', lambda e: errors.append(str(e)))
     await page.add_init_script('navigator.requestMIDIAccess=()=>{throw Error("no device in this test")};' + MOCK)
     await page.goto(ORIGIN + '/remote/')
-    await expect(page.locator('#conn-state')).to_have_text('Disconnected')
+    await expect(page.locator('#conn-state')).to_have_text(DRAFT_LABEL)
     return context, page, errors
 
 async def drums_default(page, w, h):
@@ -184,16 +185,19 @@ async def keybed(page, w, h):
 async def reset_knob(page, w, h):
     await page.locator('[data-engine="chicago"]').click()
     await page.locator('.tab[data-view="sound"]').click()
-    knob = page.locator('#other-view input[type="range"]').first
+    # DAW map: Sound controls are cards (label + glyph + value + unit); Enter types a value, double-click resets.
+    knob = page.locator('#other-view .fwc[data-param]').first
     await expect(knob).to_be_visible()
-    start = await knob.input_value()
-    mx = await knob.get_attribute('max')
-    target = '0' if start != '0' else (mx or '1')
-    await knob.fill(target); await knob.dispatch_event('change')
-    knob = page.locator('#other-view input[type="range"]').first
-    assert await knob.input_value() == target
+    level = lambda k: k.evaluate("e=>parseFloat(e.style.getPropertyValue('--v'))")
+    start = await level(knob)
+    await knob.press('Enter'); field = page.locator('#parameter-value')
+    lo, hi = await field.get_attribute('min'), await field.get_attribute('max')
+    await field.fill(lo); await field.press('Tab')
+    if abs(await level(knob) - start) < 1e-6:
+        await knob.press('Enter'); await field.fill(hi); await field.press('Tab')
+    assert abs(await level(knob) - start) > 1e-6
     await knob.dblclick()
-    await expect(page.locator('#other-view input[type="range"]').first).to_have_value(start)
+    await page.wait_for_function("s=>Math.abs(parseFloat(document.querySelector('#other-view .fwc[data-param]').style.getPropertyValue('--v'))-s)<1e-4", arg=start)
     # Step lanes: double-click (mouse) and double-tap (touch) reset the step to the default velocity 100.
     await page.locator('[data-engine="drum909"]').click()
     await page.locator('.tab[data-view="roll"]').click()
@@ -213,7 +217,7 @@ async def midi_unavailable_and_denied(page, w, h):
         {configurable: true, value: undefined})""")
     await page.locator('#connect').tap()
     await expect(page.locator('#connection-message')).to_contain_text('Web MIDI isn’t available')
-    await expect(page.locator('#conn-state')).to_have_text('Disconnected')
+    await expect(page.locator('#conn-state')).to_have_text(DRAFT_LABEL)
     await expect(page.locator('#draft-project-label')).to_be_visible()
     await page.locator('#close-connection').tap()
     await expect(page.locator('#connection-result')).to_be_hidden()
@@ -229,7 +233,7 @@ async def midi_unavailable_and_denied(page, w, h):
     }""")
     await page.locator('#connect').tap()
     await expect(page.locator('#connection-message')).to_contain_text('Allow MIDI access')
-    await expect(page.locator('#conn-state')).to_have_text('Disconnected')
+    await expect(page.locator('#conn-state')).to_have_text(DRAFT_LABEL)
     assert await page.evaluate('window.__requestedMidi') == [{'sysex': True}]
     await page.locator('#close-connection').tap()
     await expect(page.locator('#draft-project-label')).to_be_visible()
@@ -246,12 +250,12 @@ async def connection(page, w, h):
         assert gone not in html, gone
     await page.evaluate('window.__installDnbox(false)')
     await page.locator('#connect').click()
-    await expect(page.locator('#conn-state')).to_have_text('Disconnected', timeout=5000)
+    await expect(page.locator('#conn-state')).to_have_text(DRAFT_LABEL, timeout=5000)
     await page.wait_for_timeout(1200)
-    await expect(page.locator('#conn-state')).to_have_text('Disconnected')
+    await expect(page.locator('#conn-state')).to_have_text(DRAFT_LABEL)
     await page.evaluate('window.__installDnbox(true)')
     await page.locator('#connect').click()
-    await expect(page.locator('#conn-state')).to_have_text('Connected', timeout=5000)
+    await expect(page.locator('#conn-state')).to_have_text('Live', timeout=5000)
     await page.wait_for_function('window.__dnr3Replies.some(r => r.op === 0x30 && r.fields.bpm_x10 === 1250)')
     await expect(page.locator('#tempo')).to_have_text('125 BPM')
     await expect(page.locator('#tempo-state')).to_have_text('Device')
@@ -282,9 +286,9 @@ async def connection(page, w, h):
     await page.evaluate('window.__dnr3Replies.length = 0')
     await page.locator('#connect').click()
     await page.wait_for_function('window.__dnr3Replies.some(r => r.op === 0x07)')
-    await expect(page.locator('#conn-state')).to_have_text('Disconnected')
+    await expect(page.locator('#conn-state')).to_have_text(DRAFT_LABEL)
     await page.locator('#connect').click()
-    await expect(page.locator('#conn-state')).to_have_text('Connected')
+    await expect(page.locator('#conn-state')).to_have_text('Live')
     await page.wait_for_function('window.__dnr3Replies.some(r => r.op === 0x30 && r.fields.bpm_x10 === 1260)')
     await expect(page.locator('#tempo')).to_have_text('126 BPM')
     await expect(page.locator('#tempo-state')).to_have_text('Device')
@@ -379,7 +383,7 @@ async def adjacent_arp_steps(page, w, h):
     await page.evaluate(TYPED_SEQUENCE_MOCK)
     await page.evaluate('window.__installDnbox(true)')
     await tap('#connect')
-    await expect(page.locator('#conn-state')).to_have_text('Connected')
+    await expect(page.locator('#conn-state')).to_have_text('Live')
     for track, slot, cid, target, raw in [('chicago',0,82,'1',13), ('miami',1,162,'11',11)]:
         await tap(f'[data-engine="{track}"]')
         await expect(roll).to_be_visible()

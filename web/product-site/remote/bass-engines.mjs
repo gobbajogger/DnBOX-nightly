@@ -54,7 +54,7 @@ export function presetSelect(slot, bank, index = 0, pick = null) {
     '<label class="fw-sound-pick">' + label + ' <select id="sound-preset" aria-label="Preset" data-preset-bank="' + at.bank + '">' + list.map((p, i) =>
     '<option value="' + at.bank + ':' + i + '"' + (Number.isInteger(p.firmwareIndex) ? ' data-firmware-index="' + p.firmwareIndex + '"' : '') + (i === at.preset ? ' selected' : '') + '>' +
     String(i + 1).padStart(3, '0') + ' ' + esc(p.name) + '</option>').join('') + '</select></label>' +
-    (sendable ? '' : '<small class="preset-note" data-preset-unsent>' + esc(chosen.name) + ' is not on firmware ' + esc(String(PRESET_BANKS.firmwareSha).slice(0, 8)) + (Number.isInteger(chosen.firmwareIndex) ? ' preset select (number ' + (chosen.firmwareIndex + 1) + ' is above ' + (PRESET_BANKS.sendMax + 1) + ')' : ' yet') + ', so it is not sent.</small>');
+    (sendable ? '' : '<small class="preset-note" data-preset-unsent title="' + esc(chosen.name + ' is not on firmware ' + String(PRESET_BANKS.firmwareSha).slice(0, 8) + (Number.isInteger(chosen.firmwareIndex) ? ' preset select (number ' + (chosen.firmwareIndex + 1) + ' is above ' + (PRESET_BANKS.sendMax + 1) + ')' : ' yet') + ', so it is not sent.') + '">NOT SENT</small>');
 }
 // The engine's knob pages exactly as the instrument shows them (firmware-labels.json), for a bank the
 // source-sound tables do not cover. Engine, preset and status stay in the selectors above.
