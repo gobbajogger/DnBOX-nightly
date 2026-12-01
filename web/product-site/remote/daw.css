@@ -357,6 +357,42 @@ body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[dat
  #other-view .daw-sound .fw-sections:has(> .fw-section:nth-child(3):last-child):has(> .fw-section:first-child > .fw-cards > .fwc:only-child) > .fw-section:has(> .fw-cards > .fwc:only-child){--u:2}
 }
 
+/* Discrete pips stay the firmware 40x24 picture. Contour tiles are 5:3 of the card;
+   scaled to that, TYPE is two billboard boxes and DIST / A/B SLICES are caverns.
+   Cap at the size that already reads: Sequence PHRASE at 1024 is 116x58; Sound DIST
+   and A/B SLICES at 844 (short tile, ~160x90) already look like those pips.
+   Do not use a 40x24 box in the card: that is a tiny mark in a hollow tile. */
+#other-view .daw-sound:not(.break-gen) .fwc .glyph[data-glyph-fn^="PIPS"],
+#other-view .daw-sound:not(.break-gen):not(:has(#sound-bank)) .fwc .glyph[data-glyph-fn^="PIPS"],
+#other-view .daw-sound:not(.break-gen) .fwc .glyph:has(> svg[data-fn^="PIPS"]){
+  width:min(100cqw,(100cqh - 15px) * 2,116px);
+  height:min(100cqh - 15px,100cqw * .6,58px);
+  max-width:116px;max-height:58px;
+  align-self:center;justify-self:center;
+}
+#other-view .daw-sound:not(.break-gen) .fwc .glyph[data-glyph-fn^="STRIPPIPS"],
+#other-view .daw-sound:not(.break-gen):not(:has(#sound-bank)) .fwc .glyph[data-glyph-fn^="STRIPPIPS"],
+#other-view .daw-sound:not(.break-gen) .fwc .glyph:has(> svg[data-fn^="STRIPPIPS"]){
+  width:min(100cqw,(100cqh - 15px) * 2,180px);
+  height:min(100cqh - 15px,100cqw * .6,90px);
+  max-width:180px;max-height:90px;
+  align-self:center;justify-self:center;
+}
+#other-view .daw-sound:not(.break-gen) .fwc .glyph[data-glyph-fn^="PIPS"] canvas,
+#other-view .daw-sound:not(.break-gen) .fwc .glyph[data-glyph-fn^="PIPS"] svg,
+#other-view .daw-sound:not(.break-gen):not(:has(#sound-bank)) .fwc .glyph[data-glyph-fn^="PIPS"] canvas,
+#other-view .daw-sound:not(.break-gen):not(:has(#sound-bank)) .fwc .glyph[data-glyph-fn^="PIPS"] svg,
+#other-view .daw-sound:not(.break-gen) .fwc .glyph:has(> svg[data-fn^="PIPS"]) svg{
+  width:100%;height:100%;max-width:116px;max-height:58px;
+}
+#other-view .daw-sound:not(.break-gen) .fwc .glyph[data-glyph-fn^="STRIPPIPS"] canvas,
+#other-view .daw-sound:not(.break-gen) .fwc .glyph[data-glyph-fn^="STRIPPIPS"] svg,
+#other-view .daw-sound:not(.break-gen):not(:has(#sound-bank)) .fwc .glyph[data-glyph-fn^="STRIPPIPS"] canvas,
+#other-view .daw-sound:not(.break-gen):not(:has(#sound-bank)) .fwc .glyph[data-glyph-fn^="STRIPPIPS"] svg,
+#other-view .daw-sound:not(.break-gen) .fwc .glyph:has(> svg[data-fn^="STRIPPIPS"]) svg{
+  width:100%;height:100%;max-width:180px;max-height:90px;
+}
+
 /* BREAK Sequence generator (fw-ux ui.c V_SEQ breaks): GROOVE | RETRIG | MORE under the step grid, the same
    label + glyph + value tiles and legend headers as Sound. Rate and the three hold keys share one row above. */
 #break-sequence:not([hidden]){display:flex;flex-direction:column;flex:1 1 0;min-height:0}
