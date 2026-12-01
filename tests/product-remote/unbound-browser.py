@@ -140,6 +140,22 @@ async def gesture(page, item):
         await loc.dispatch_event('change')
     elif item['tag'] == 'input' and item['type'] == 'file':
         return 'file'
+    elif await loc.get_attribute('data-break-hold') is not None:
+        # A BREAK hold acts only while the finger is down: the page must change while held
+        # and return exactly to where it was on release (a latch or a no-op both fail).
+        before = await page.evaluate(STATE)
+        box = await loc.bounding_box()
+        await page.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+        await page.mouse.down()
+        await page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+        held = await page.evaluate(STATE)
+        await page.mouse.up()
+        await page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+        if held == before:
+            return 'hold changed nothing'
+        if await page.evaluate(STATE) != before:
+            raise AssertionError('hold did not return on release')
+        return 'hold'
     elif 'data-project-action=open' in item['key']:
         await open_draft_picker(page, loc)
         return 'file'
@@ -252,7 +268,7 @@ async def walk(browser, size):
                 checked += 1
                 tested.add((item['key'], item['label']))
                 after = await page.evaluate(STATE)
-                if note not in ('download', 'file') and after == before and item.get('current'):
+                if note not in ('download', 'file', 'hold') and after == before and item.get('current'):
                     # Already selected: select a sibling of the same kind, then selecting this one must switch back.
                     active = await resolve(page, item)
                     sibling = await active.evaluate(SIBLING) if active is not None else 'none'
@@ -268,7 +284,7 @@ async def walk(browser, size):
                             await page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
                         after = await page.evaluate(STATE)
                         dirty = True
-                if note not in ('download', 'file') and after == before:
+                if note not in ('download', 'file', 'hold') and after == before:
                     unbound.append(f'{engine}/{view}: {item["key"]} {item["label"]!r}' + (f' ({note})' if note else ''))
                     print('UNBOUND', unbound[-1], flush=True)
                 left = await page.evaluate("""v=>{const active=document.querySelector('[data-view="'+v+'"][aria-current="page"]');

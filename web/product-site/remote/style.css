@@ -374,7 +374,7 @@ dialog::backdrop{background:#000a}
 .break-steps {grid-template-columns:repeat(8,minmax(0,1fr));}
 #break-sequence label {display:grid;gap:4px;}
 #break-sequence select, #close-connection {color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:var(--hit);min-width:0;}
-#connection-result {position:fixed;z-index:10;top:64px;right:var(--margin);padding:16px;max-width:min(400px,90vw);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-panel);}
+#connection-result {position:fixed;z-index:10;top:calc(var(--head-h,64px) + 6px);right:var(--margin);padding:16px;max-width:min(400px,90vw);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-panel);}
 #connection-result h2 {margin:0;}
 @media(max-width:600px) {.break-steps {grid-template-columns:repeat(4,minmax(0,1fr));}}
 

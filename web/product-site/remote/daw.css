@@ -59,21 +59,21 @@ main{padding:6px 10px 6px}
 #parameter-inspector.editing,#parameter-inspector:focus-within{left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:auto;height:auto;z-index:30;padding:6px 10px;background:var(--panel);border:1px solid var(--accent);border-radius:var(--r-panel)}
 #parameter-inspector label{margin:0!important}
 /* Shared firmware control card: label + live glyph + value (unit attached). */
-#other-view .fwc{display:grid;grid-template-columns:max-content minmax(26px,1fr) max-content;align-items:center;gap:6px;min-height:36px;height:auto;padding:2px 8px;border:1px solid var(--line);border-radius:var(--r-control);background:var(--panel);color:var(--fg);text-align:left;font-weight:500;touch-action:none;cursor:ns-resize;width:100%}
-#other-view .fwc .fwc-label{font:700 11px/1.1 var(--font);letter-spacing:.02em;word-spacing:.2em;font-kerning:normal;text-rendering:geometricPrecision;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#other-view .fwc .glyph{width:100%;max-width:44px;height:24px;display:block;justify-self:center}
-#other-view .fwc .glyph svg,#other-view .fwc .glyph canvas{width:100%;height:100%;display:block}
-#other-view .fwc output{font:700 12px/1 var(--font);text-align:right;white-space:nowrap;color:var(--fg)}
-#other-view .fwc:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-#other-view .fwc[data-draft-only]{border-style:solid}
-#other-view .fwc-state{cursor:default}
-#other-view .fwc-state.empty output{color:var(--muted)}
+:is(#other-view,#break-sequence) .fwc{display:grid;grid-template-columns:max-content minmax(26px,1fr) max-content;align-items:center;gap:6px;min-height:36px;height:auto;padding:2px 8px;border:1px solid var(--line);border-radius:var(--r-control);background:var(--panel);color:var(--fg);text-align:left;font-weight:500;touch-action:none;cursor:ns-resize;width:100%}
+:is(#other-view,#break-sequence) .fwc .fwc-label{font:700 11px/1.1 var(--font);letter-spacing:.02em;word-spacing:.2em;font-kerning:normal;text-rendering:geometricPrecision;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(#other-view,#break-sequence) .fwc .glyph{width:100%;max-width:44px;height:24px;display:block;justify-self:center}
+:is(#other-view,#break-sequence) .fwc .glyph svg,:is(#other-view,#break-sequence) .fwc .glyph canvas{width:100%;height:100%;display:block}
+:is(#other-view,#break-sequence) .fwc output{font:700 12px/1 var(--font);text-align:right;white-space:nowrap;color:var(--fg)}
+:is(#other-view,#break-sequence) .fwc:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+:is(#other-view,#break-sequence) .fwc[data-draft-only]{border-style:solid}
+:is(#other-view,#break-sequence) .fwc-state{cursor:default}
+:is(#other-view,#break-sequence) .fwc-state.empty output{color:var(--muted)}
 .fw-sections{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;align-content:start;align-items:start}
-#other-view .fw-section{border:1px solid var(--line);border-radius:var(--r-panel);padding:4px;background:rgba(16,26,31,.5);min-width:0}
-#other-view .fw-section.current{border-color:var(--part,var(--accent));box-shadow:0 0 0 1px var(--part,var(--accent)) inset}
-#other-view .fw-section h3{display:flex;gap:6px;align-items:center;margin:0 0 4px;font:700 11px/1 var(--font);letter-spacing:.03em;word-spacing:.4em;font-kerning:normal;white-space:nowrap;color:var(--fg)}
-#other-view .fw-section h3 b{display:inline-grid;place-items:center;min-width:16px;height:16px;border-radius:3px;background:var(--control);color:var(--part,var(--accent));font-size:10px}
-#other-view .fw-section.current h3 b{background:var(--part,var(--accent));color:var(--bg)}
+:is(#other-view,#break-sequence) .fw-section{border:1px solid var(--line);border-radius:var(--r-panel);padding:4px;background:rgba(16,26,31,.5);min-width:0}
+:is(#other-view,#break-sequence) .fw-section.current{border-color:var(--part,var(--accent));box-shadow:0 0 0 1px var(--part,var(--accent)) inset}
+:is(#other-view,#break-sequence) .fw-section h3{display:flex;gap:6px;align-items:center;margin:0 0 4px;font:700 11px/1 var(--font);letter-spacing:0;word-spacing:.4em;font-kerning:normal;white-space:nowrap;color:var(--fg)}
+:is(#other-view,#break-sequence) .fw-section h3 b{display:inline-grid;place-items:center;min-width:16px;height:16px;border-radius:3px;background:var(--control);color:var(--part,var(--accent));font-size:10px}
+:is(#other-view,#break-sequence) .fw-section.current h3 b{background:var(--part,var(--accent));color:var(--bg)}
 .fw-cards{display:grid;gap:3px}
 #other-view .sound-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px}
 #other-view .sound-head h2{margin:0 6px 0 0;font-size:16px;color:var(--part,var(--fg))}
@@ -131,7 +131,7 @@ body[data-screen=drums] #other-view .seq-step{min-width:0!important;width:auto!i
 body[data-screen=drums] #other-view .seq-channel-info{min-width:0;width:auto;height:100%;cursor:pointer;display:flex;align-items:center;overflow:hidden}
 body[data-screen=drums] #other-view .seq-channel-name{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden}
 body[data-screen=drums] #other-view .seq-channel-name svg{width:20px;height:12px;flex:none}
-body[data-screen=drums] #other-view .voice-word{font:700 10px/1 var(--font);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-screen=drums] #other-view .voice-word{font:700 10px/1 var(--font);letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 body[data-screen=drums] #other-view .seq-row.sel .seq-channel-info{background:var(--part);border-radius:4px}
 body[data-screen=drums] #other-view .seq-row.sel .voice-word{color:var(--bg)}
 body[data-screen=drums] #other-view .drum-step-lane{flex:none;height:40px;min-height:40px;display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px}
@@ -141,7 +141,7 @@ body[data-screen=drums] #other-view #drum-lane{min-width:0;height:100%}
 #other-view .daw-patterns{height:100%;display:flex;flex-direction:column;min-height:0}
 #other-view .daw-patterns .launch-scroll{flex:1;min-height:0;overflow:hidden!important}
 #other-view .daw-patterns .perform-grid{display:grid!important;height:100%;grid-template-columns:62px repeat(32,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:2px;width:100%!important;min-width:0!important}
-#other-view .daw-patterns .perform-row-label{display:flex;align-items:center;gap:4px;font:700 11px/1 var(--font);min-width:0;padding:0 2px;border-radius:5px}
+#other-view .daw-patterns .perform-row-label{display:flex;align-items:center;gap:4px;font:700 11px/1 var(--font);min-width:0;padding:0 2px;border-radius:5px;grid-column:1}
 #other-view .daw-patterns .perform-cell{min-width:0!important;width:auto!important;min-height:0!important;height:auto!important;padding:0!important;font:700 9px/1 var(--font)!important;border-radius:4px;display:grid;place-items:center;position:relative}
 #other-view .daw-patterns .perform-cell .cue-state{position:absolute;bottom:1px;font-size:6px}
 #other-view .daw-patterns .perform-cell[aria-pressed=true]{background:var(--accent);color:var(--bg);border-color:var(--accent)!important}
@@ -259,6 +259,167 @@ body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[dat
 #changes{white-space:pre-line;max-height:60vh;overflow:auto;font-size:12px;line-height:1.5}
 /* A note name never extends its note past the roll's right edge (it widened the roll by 22px at 844x390). */
 .note>.note-name{min-width:0;max-width:100%!important;overflow:hidden;white-space:nowrap}
+/* A note too short for its name (a pulse, a 1/32): the name sits beside it, whole, never a clipped fragment. */
+#roll-grid .note.narrow{padding:0;overflow:visible}
+#roll-grid .note.narrow>.note-name{position:absolute;top:0;bottom:0;left:100%;margin-left:2px;display:flex;align-items:center;min-width:0;max-width:none!important;overflow:visible;padding:0 2px;background:var(--bg);color:var(--fg);font-size:10px;line-height:1}
+#roll-grid .note.narrow.at-end>.note-name{left:auto;right:100%;margin:0 2px 0 0}
 /* BREAK: the lower row is the firmware hit row (step on/off), labeled so it never reads as an empty spare row. */
 #break-sequence .break-on::after{content:"HIT";position:absolute;left:0;right:0;bottom:2px;text-align:center;font:600 8px/1 var(--font);letter-spacing:.04em;color:var(--muted);pointer-events:none}
 #break-sequence .break-on.hit::after{color:var(--fg)}
+/* Sound: glyph tiles (user 16:07/16:31, coordinator 17:04: the empty page goes to bigger glyphs).
+   Every Sound control is a tile and its glyph fills it. Glyph aspect stays between the firmware 40x24 (5:3) and 2:1,
+   so shapes are never stretched flat or tall. Sections are flex "strips" of their tiles that wrap and grow to fill
+   the row; --u is a section's width in tile units, --cap the units per row. Landscape rows stretch to the pane height
+   and the tile size decides the glyph (container query on the tile). Portrait keeps content-height tiles.
+   Sound only: Mix, Sequence and the header are untouched. */
+#other-view .daw-sound{--gh:94px;--cap:3;--gap:6px}
+#other-view .daw-sound .fw-sections{display:flex;flex-wrap:wrap;gap:var(--gap);align-content:flex-start;align-items:stretch}
+#other-view .daw-sound .fw-section{--u:1;min-width:0;flex:var(--u) var(--u) calc(var(--u) * (100% - (var(--cap) - 1) * var(--gap)) / var(--cap) + (var(--u) - 1) * var(--gap));display:flex;flex-direction:column}
+#other-view .daw-sound .fw-section:has(> .fw-cards > .fwc:nth-child(2)){--u:2}
+#other-view .daw-sound .fw-section:has(> .fw-cards > .fwc:nth-child(3)){--u:3}
+#other-view .daw-sound .fw-section:has(> .fw-cards > .fwc:nth-child(4)){--u:4}
+#other-view .daw-sound .fw-section .fw-cards{flex:1 1 auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;grid-template-rows:minmax(0,1fr)}
+/* BREAK LOOP A / LOOP B (.loop-card) have no glyph for NO LOOP: one compact LOOP A | LOOP B row over the glyph tiles (as in portrait). */
+#other-view .daw-sound .fw-section:has(> .fw-cards > .fwc.fwc-state.loop-card){--u:2}
+#other-view .daw-sound .fw-cards:has(> .fwc.fwc-state.loop-card){grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr)}
+#other-view .daw-sound .fwc{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l o" "g g";align-content:center;min-height:0;padding:4px 6px;row-gap:2px}
+#other-view .daw-sound .fwc .fwc-label{grid-area:l}
+#other-view .daw-sound .fwc output{grid-area:o}
+#other-view .daw-sound .fwc .glyph{grid-area:g;justify-self:center;max-width:none}
+#other-view .daw-sound .fwc .glyph:empty{display:none}
+#other-view .daw-sound .fwc .glyph canvas,#other-view .daw-sound .fwc .glyph svg{width:100%;height:100%}
+#other-view .daw-sound:has(#sound-bank) .fwc .fwc-label{white-space:normal;overflow-wrap:normal;word-break:keep-all;line-height:1.15}
+@media (orientation:landscape){
+ /* Rows stretch to the pane height; the tile is a size container and the glyph takes the largest 5:3..2:1 box in it. */
+ #other-view .daw-sound{--cap:4;--tmin:0px;display:flex;flex-direction:column;min-height:100%}
+ #other-view .daw-sound .fw-sections{flex:1 1 auto;align-content:stretch}
+ #other-view .daw-sound .fwc{container-type:size;min-height:var(--tmin);grid-template-rows:auto minmax(0,1fr);align-content:stretch}
+ #other-view .daw-sound .fwc .glyph{width:min(100cqw,(100cqh - 16px) * 2);height:min(100cqh - 16px,100cqw * .6);align-self:center}
+ /* Label row at the top of every tile like the other tiles; a tile without a glyph (LOOP A/B) is one compact row. */
+ #other-view .daw-sound .fwc.fwc-state.loop-card{container-type:normal;grid-template-rows:auto;align-content:center;min-height:34px}
+ /* Bass labels and values scale with the tile so a narrow tile shows CRUSH RATE / AMP SUSTAIN whole, never colliding. */
+ #other-view .daw-sound:has(#sound-bank) .fwc .fwc-label{font-size:clamp(8.5px,8.6cqw,11px)}
+ #other-view .daw-sound:has(#sound-bank) .fwc output{font-size:clamp(9px,9.6cqw,12px)}
+ /* Mix FX (REVERB, DELAY): the two sections take the pane height; rows share it and each glyph grows at 5:3, never stretched. */
+ .daw-mix .mix-side{align-content:stretch;grid-template-rows:minmax(0,1fr)}
+ #other-view .daw-mix .mix-side .fw-section{display:flex;flex-direction:column}
+ #other-view .daw-mix .mix-side .fw-cards{flex:1 1 auto;grid-auto-rows:minmax(0,1fr)}
+ #other-view .daw-mix .mix-side .fwc{container-type:size;min-height:30px}
+ #other-view .daw-mix .mix-side .fwc .glyph{max-width:100%;width:auto;height:min(100cqh - 6px,48px);aspect-ratio:5/3}
+ /* Section number + name sit on the card's top border (legend style) so each wrapped row does not lose a header line. */
+ #other-view .daw-sound .fw-sections{--gap:8px;padding-top:7px}
+ #other-view .daw-sound .fw-section{position:relative;padding:9px 4px 4px}
+ #other-view .daw-sound .fw-section h3{position:absolute;top:-8px;left:8px;margin:0;padding:0 5px;background:var(--bg);height:16px;z-index:1}
+ /* Row capacity per page shape: 3 sections without a 4-control one fill 3 units per row; (1,1,2) fills 2; BREAK 3. */
+ #other-view .daw-sound .fw-sections:has(> .fw-section:nth-child(3):last-child):not(:has(.fwc:nth-child(4))){--cap:3}
+ #other-view .daw-sound .fw-sections:has(> .fw-section:nth-child(3):last-child):has(> .fw-section:first-child > .fw-cards > .fwc:only-child){--cap:2}
+ #other-view .daw-sound .fw-sections:has(> .fw-section:nth-child(2):last-child){--cap:3}
+ #other-view .daw-sound:has(#sound-bank) .fw-sections{--cap:8}
+ /* MIAMI (5 sections, 16 controls): 7 units per row gives three even rows instead of two rows of tall narrow tiles. */
+ #other-view .daw-sound:has(#sound-bank) .fw-sections:has(> .fw-section:nth-child(5):last-child){--cap:7}
+ #other-view .daw-sound:has(#sound-bank) .fwc{column-gap:3px;padding-left:5px;padding-right:5px}
+ #other-view .daw-sound:has(#sound-bank) .fwc .fwc-label{letter-spacing:0;word-spacing:.1em}
+}
+@media (orientation:landscape) and (max-height:500px){
+ #other-view .daw-sound:has(#sound-bank) .fw-sections:has(> .fw-section:nth-child(5):last-child){--cap:8}
+}
+@media (orientation:portrait) and (max-width:600px){
+ /* Portrait: 3 units per row. A 4-control section is a full-width 2x2 block; 3 controls are one row of 3;
+    single-control sections pair up with their neighbours. Tile height follows the glyph (min(--gh, 60% of width)). */
+ #other-view .daw-sound{--gh:94px;--cap:3}
+ #other-view .daw-sound .fw-section:has(> .fw-cards > .fwc:nth-child(4)){--u:3}
+ #other-view .daw-sound .fw-section:has(> .fw-cards > .fwc:nth-child(4)) .fw-cards{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none}
+ /* Drum/BREAK portrait: 2 units per row. A 3-control section is 2 tiles over 1 full-width tile, and a single-control
+    section that cannot pair with a neighbour takes the full row; their glyphs keep the same height (2:1 at most). */
+ #other-view .daw-sound:not(:has(#sound-bank)){--cap:2}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-section:has(> .fw-cards > .fwc:nth-child(3)){--u:2}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-section:has(> .fw-cards > .fwc:nth-child(3):last-child) .fw-cards{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-cards > .fwc:nth-child(3):last-child{grid-column:span 2}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-section:has(> .fw-cards > .fwc.fwc-state.loop-card){--u:2}
+ #other-view .daw-sound .fwc .glyph{container-type:inline-size;width:100%;height:auto;max-width:calc(var(--gh) * 2)}
+ #other-view .daw-sound .fwc .glyph canvas,#other-view .daw-sound .fwc .glyph svg{height:min(var(--gh),60cqw)}
+ /* Portrait bass: 2-control strips and 2x2 blocks use label-over-value on the left with the glyph beside it, so the
+    tile height goes to the glyph; a 3-control section is one row of three upright tiles.
+    (Superseded: R12 asks for one tile language, so portrait bass uses the upright tile everywhere.) */
+ #other-view .daw-sound:has(#sound-bank){--gh:54px}
+ #other-view .daw-sound:has(#sound-bank) .fw-section h3{white-space:nowrap}
+ /* R9: a short drum/BREAK page fills the pane: rows stretch, tiles grow, the glyph takes the tile at 5:3..2:1.
+    A page taller than the pane keeps its tile height (min-height) and scrolls as before. */
+ #other-view .daw-sound:not(:has(#sound-bank)){display:flex;flex-direction:column;min-height:100%}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-sections{flex:1 1 auto;align-content:stretch}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-section .fw-cards{grid-auto-rows:minmax(0,1fr)}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fwc{container-type:size;min-height:calc(var(--gh) + 23px);grid-template-rows:auto minmax(0,1fr);align-content:stretch}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fwc .glyph{container-type:normal;width:min(100cqw,(100cqh - 15px) * 2);height:min(100cqh - 15px,100cqw * .6);max-width:none;align-self:center}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fwc .glyph canvas,#other-view .daw-sound:not(:has(#sound-bank)) .fwc .glyph svg{height:100%}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card{container-type:normal;min-height:34px;grid-template-rows:auto}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-section:has(> .fw-cards > .fwc.fwc-state.loop-card) .fw-cards{grid-template-rows:auto;grid-auto-rows:minmax(0,1fr)}
+ /* (1,1,2) voices (RIMSHOT...): each single-control section takes a full row, so the tile is wide and the glyph fills it. */
+ #other-view .daw-sound .fw-sections:has(> .fw-section:nth-child(3):last-child):has(> .fw-section:first-child > .fw-cards > .fwc:only-child) > .fw-section:has(> .fw-cards > .fwc:only-child){--u:2}
+}
+
+/* BREAK Sequence generator (fw-ux ui.c V_SEQ breaks): GROOVE | RETRIG | MORE under the step grid, the same
+   label + glyph + value tiles and legend headers as Sound. Rate and the three hold keys share one row above. */
+#break-sequence:not([hidden]){display:flex;flex-direction:column;flex:1 1 0;min-height:0}
+#break-sequence > .break-editor{flex:0 0 auto;margin-bottom:8px}
+.break-gen-host{flex:1 0 auto;min-height:0;display:flex;flex-direction:column}
+/* Rate sits in the step's action row; the three hold keys are one row of equal pads across the page. */
+#break-sequence .break-holds{grid-column:1/-1;flex-wrap:nowrap}
+.break-holds .break-chip{flex:1 1 0;min-width:0;touch-action:none;user-select:none;-webkit-user-select:none}
+.break-holds .break-chip.held,.break-holds .break-chip[aria-pressed=true]{background:var(--track);border-color:var(--track);color:var(--bg)}
+#break-sequence .break-gen{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+#break-sequence .break-gen .fw-sections{--gap:8px;--cap:11;flex:1 1 auto;display:flex;flex-wrap:wrap;gap:var(--gap);align-content:stretch;align-items:stretch;padding-top:7px}
+#break-sequence .break-gen .fw-section{--u:1;position:relative;padding:9px 4px 4px;min-width:0;display:flex;flex-direction:column;flex:var(--u) var(--u) calc(var(--u) * (100% - (var(--cap) - 1) * var(--gap)) / var(--cap) + (var(--u) - 1) * var(--gap))}
+#break-sequence .break-gen .fw-section:has(> .fw-cards > .fwc:nth-child(3)){--u:3}
+#break-sequence .break-gen .fw-section:has(> .fw-cards > .fwc:nth-child(4)){--u:4}
+#break-sequence .break-gen .fw-section h3{position:absolute;top:-8px;left:8px;margin:0;padding:0 5px;background:var(--bg);height:16px;z-index:1}
+#break-sequence .break-gen .fw-cards{flex:1 1 auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+/* Firmware knob cell (break_layout_controls): name on top, glyph, value under it, all centred. */
+#break-sequence .break-gen .fwc{container-type:size;grid-template-columns:minmax(0,1fr);grid-template-areas:"l" "g" "o";grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;text-align:center;align-content:stretch;min-height:84px;padding:3px 3px 4px;row-gap:1px}
+#break-sequence .break-gen .fwc .fwc-label{grid-area:l;max-width:100%;letter-spacing:0;word-spacing:.1em}
+#break-sequence .break-gen .fwc output{grid-area:o;text-align:center}
+#break-sequence .break-gen .fwc .glyph{grid-area:g;justify-self:center;align-self:center;max-width:none;width:min(100cqw - 4px,(100cqh - 30px) * 2);height:min(100cqh - 30px,(100cqw - 4px) * .6)}
+#break-sequence .break-gen .fwc .glyph svg{width:100%;height:100%;display:block}
+@media (orientation:landscape){
+ #break-sequence .break-actions .break-rate{margin-left:auto}
+ /* A tall pane: GROOVE | RETRIG share the first row and MORE takes the second, so the tiles stay wide enough for their glyphs. */
+ #break-sequence .break-gen .fw-sections{--cap:8}
+}
+@media (orientation:landscape) and (max-height:500px){
+ /* A short pane: the three pages in one row under the grid, as compact as the label, glyph and value allow. */
+ #break-sequence .break-gen .fw-sections{--cap:11}
+ #break-sequence .break-holds{padding-block:0}
+ #break-sequence > .break-editor{margin-bottom:2px}
+ #break-sequence .break-gen .fwc{min-height:44px;padding:2px 2px 3px}
+ #break-sequence .break-gen .fwc .fwc-label{font-size:10px;line-height:1}
+ #break-sequence .break-gen .fwc output{font-size:11px;line-height:1}
+ #break-sequence .break-gen .fwc .glyph{width:min(100cqw - 2px,(100cqh - 23px) * 2);height:min(100cqh - 23px,(100cqw - 2px) * .6)}
+}
+@media (orientation:portrait) and (max-width:600px){
+ /* Portrait: one section per row, four (three) tiles across. */
+ #break-sequence .break-gen .fwc{min-height:84px}
+ #break-sequence .break-gen .fw-sections{--cap:4}
+}
+
+/* BREAK Sound LOOPS (firmware renders/break/loops.png: LOOP A, LOOP B, B CHANCE, PITCH in one row).
+   NO LOOP has no glyph: a compact label + value tile. A chosen loop shows the firmware identity boxes
+   (ui.c loop_identity_glyph: filled C_LINE boxes, the chosen one lit) at 5:3, never stretched.
+   Portrait: the compact LOOP A | LOOP B row over B CHANCE | PITCH (1850); a chosen loop adds its boxes under the
+   label row. Landscape: LOOP A, LOOP B, B CHANCE, PITCH in one row. LOOP tiles stay content-sized at the
+   start of the row; a chosen loop's boxes sit under the label and name at 5:3. B CHANCE and PITCH take the rest. */
+#other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card:not(.empty) output{word-spacing:.25em}
+#other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card .glyph:empty{display:none}
+#other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card:has(> .glyph:not(:empty)){container-type:normal;grid-template-areas:"l o" "g g";grid-template-rows:auto auto;align-content:start}
+#other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card .glyph:not(:empty){container-type:normal;max-width:none;width:auto;height:40px;aspect-ratio:5/3;align-self:center;justify-self:center}
+#other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card .glyph svg{width:100%;height:100%}
+/* Chosen identity box is firmware part_col(); the others stay C_LINE (fill-opacity .3). */
+#other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card .glyph svg rect:not([fill-opacity]){fill:var(--part,currentColor)}
+@media (orientation:landscape){
+ /* One row of four, like firmware. LOOP A and LOOP B stay content-sized (not a 184px lock, not the
+    1825 full-width hollow bars, not a tall cavern around NO LOOP). B CHANCE and PITCH take the rest. */
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-section:has(> .fw-cards > .fwc.fwc-state.loop-card){--u:4}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card){grid-auto-flow:column;grid-template-columns:max-content max-content minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card{container-type:normal;align-self:start;width:max-content;min-height:34px;grid-template-columns:auto auto;grid-template-areas:"l o" "g g";grid-template-rows:auto;align-content:center;column-gap:8px}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card:has(> .glyph:not(:empty)){grid-template-rows:auto auto;align-content:start}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card output{justify-self:end;align-self:center;font-size:12px}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card .glyph:not(:empty){height:40px;width:auto;aspect-ratio:5/3;align-self:center;justify-self:start}
+}

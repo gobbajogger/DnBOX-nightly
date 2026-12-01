@@ -37,18 +37,23 @@ export function paintPixels(data,w,h,fn,value01,engine,state={}){
  const pad=Math.max(1,Math.round(h*0.08)),gx=pad,gy=pad,gw=w-2*pad,gh=h-2*pad;
  const kind=referenceKind(fn,engine);
  if(kind){paintGlyph({data,width:w,height:h},kind,unit(value01)*127,gx,gy,gw,gh,INK);return kind;}
- const r=render(fn,value01,engine,{...state,valueDomain:'normalized'}),vw=r.cell?102:r.box?r.box[2]:40,vh=r.cell?26:r.box?r.box[3]:24,ox=r.box?r.box[0]:0,oy=r.box?r.box[1]:0,scale=Math.min(gw/vw,gh/vh);
+ const r=render(fn,value01,engine,{...state,valueDomain:'normalized'}),vw=r.cell?102:40,vh=r.cell?26:24,scale=Math.min(gw/vw,gh/vh);
  // The reel diameter is physical geometry. Preserve it in wide or tall cards.
  const sx=r.fn==='TAPE'?scale:gw/vw,sy=r.fn==='TAPE'?scale:gh/vh;
  const left=gx+(gw-sx*vw)/2,top=gy+(gh-sy*vh)/2;
- const at=([x,y])=>[left+(x-ox)*sx,top+(y-oy)*sy],tc=r.fn==='TUNE'?tuneChrome(value01):null;
- // TUNE: dim baseline + tick first, then the contour, then the white hit cursor.
+ const at=([x,y])=>[left+x*sx,top+y*sy],tc=r.fn==='TUNE'?tuneChrome(value01):null;
+ // TUNE: dim baseline + tick first, then the contour, then (only while live) the white hit cursor.
  const dim=k=>INK.map((c,i)=>Math.round(FACE[i]+(c-FACE[i])*k));
+ const fillRect=([x0,y0,x1,y1],col)=>{const[a,b]=at([x0,y0]),[c,d]=at([x1,y1]);for(let y=Math.round(b);y<Math.max(Math.round(b)+1,Math.round(d));y++)for(let x=Math.round(a);x<Math.max(Math.round(a)+1,Math.round(c));x++){if(x<0||y<0||x>=w||y>=h)continue;const k=(y*w+x)*4;data[k]=col[0];data[k+1]=col[1];data[k+2]=col[2];}};
  if(tc){for(const line of polylines(tc.base))strokePoly(data,w,h,line.map(at),dim(0.3));for(const line of polylines(tc.hatch))strokePoly(data,w,h,line.map(at),dim(0.18));for(const line of polylines(tc.tick))strokePoly(data,w,h,line.map(at),dim(0.7));}
  if(r.dim)for(const line of polylines(r.dim))strokePoly(data,w,h,line.map(at),dim(0.4));
- for(const line of polylines(r.d))strokePoly(data,w,h,line.map(at),INK);
- // White hit cursor: a small square riding the contour, as on the firmware framebuffer.
- if(tc){const[cx,cy]=at(tc.cursor),rr=Math.max(1,Math.round(h*0.06));for(let y=Math.round(cy)-rr;y<=Math.round(cy)+rr;y++)for(let x=Math.round(cx)-rr;x<=Math.round(cx)+rr;x++){if(x<0||y<0||x>=w||y>=h)continue;const k=(y*w+x)*4;data[k]=data[k+1]=data[k+2]=255;}}
+ for(const rc of r.fillDim??[])fillRect(rc,dim(0.3));
+ for(const rc of r.fill??[])fillRect(rc,rc[4]!=null?dim(rc[4]):INK); // a 5th entry blends C_LINE toward the ink (BREAK GROOVE pips)
+ // ATTACK ink is white for the first 30 ms of a live hit (ui_drum_voice.inc DG_ATTACK); otherwise part ink.
+ const ink=state.live&&(r.fn==='BEATER'||r.fn==='ATTACK')&&(state.age??99)<30?[255,255,255]:INK;
+ for(const line of polylines(r.d))strokePoly(data,w,h,line.map(at),ink);
+ // White hit cursor (ui_curve_cursor, cv_rect 3x3 against 1 px strokes), only while the voice is live.
+ if(tc&&state.live){const[cx,cy]=at(tc.cursor);for(let y=Math.round(cy)-1;y<=Math.round(cy)+1;y++)for(let x=Math.round(cx)-1;x<=Math.round(cx)+1;x++){if(x<0||y<0||x>=w||y>=h)continue;const k=(y*w+x)*4;data[k]=data[k+1]=data[k+2]=255;}}
  return r.fn;
 }
 export class GlyphAnimator{

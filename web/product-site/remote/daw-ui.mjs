@@ -3,7 +3,7 @@
 // firmware-labels.json; this file only orders, numbers and formats them. No device I/O lives here.
 import {firmwarePages, firmwareParam, firmwareValue} from './firmware-labels.mjs';
 import {DRUM_VOICE_GEOMETRY} from './drum-voice-icons.generated.mjs';
-import {renderSvg} from './glyph-render.mjs';
+import {renderSvg, tableArg} from './glyph-render.mjs';
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 // Track strip order and firmware part index (firmware-engines.json parts: 909 0, 808 1, Bass A 2, Bass B 3, BREAK 4).
 export const TRACKS = Object.freeze([
@@ -64,8 +64,8 @@ export function card({id, occurrence, label, glyph = label, engine = 'chicago', 
     '<output data-param-value="' + esc(id) + '">' + esc(text) + '</output></button>';
 }
 // A non-editable honest state (missing / no loop / not connected) uses words, never "—" or INVALID.
-export function stateCard(label, text, cls = '') {
-  return '<div class="fwc fwc-state' + (cls ? ' ' + cls : '') + '" role="group" aria-label="' + esc(label + ' ' + text) + '"><span class="fwc-label">' + esc(label) + '</span><span class="glyph" aria-hidden="true"></span><output>' + esc(text) + '</output></div>';
+export function stateCard(label, text, cls = '', glyphSvg = '') {
+  return '<div class="fwc fwc-state' + (cls ? ' ' + cls : '') + '" role="group" aria-label="' + esc(label + ' ' + text) + '"><span class="fwc-label">' + esc(label) + '</span><span class="glyph" aria-hidden="true">' + glyphSvg + '</span><output>' + esc(text) + '</output></div>';
 }
 export function sectionsHtml(sections, current = 0) {
   return '<div class="fw-sections">' + sections.map((s, i) => '<section class="fw-section' + (i === current ? ' current' : '') + '" data-fw-section="' + i + '" aria-label="' + esc(s.n + ' ' + s.title) + '"><h3><b>' + s.n + '</b>' + esc(s.title) + '</h3><div class="fw-cards">' + s.cards.join('') + '</div></section>').join('') + '</div>';
@@ -125,4 +125,67 @@ export function roleGlyph(label) {
   if (/^(REV|DLY|TIME|FEEDBACK|PING-PONG)$/.test(l)) return 'ECHO';
   if (/RETURN$/.test(l)) return 'LEVEL';
   return l;
+}
+// The firmware's own picture for a control that has no shared R22 role (fw-ux ui.c orig_strip_glyph,
+// juno_strip_glyph, draw_s1_control, matrix_glyph, control_glyph, knob-strip pips; ui_drum_voice.inc dv_glyph).
+// Returns null when the shared role glyph applies. Never the LEVEL tent for a mode, a switch or an unmapped row.
+const BASS = /^(chicago|synth ?one|juno|superj6|miami)$/i;
+export function firmwareGlyph(label, {engine = '', ref = ''} = {}) {
+  const l = String(label ?? '').toUpperCase().trim(), e = String(engine).toLowerCase().replace(/\s+/g, ' ');
+  const p = ref ? firmwareParam(ref, BASS.test(e) ? e : undefined) : null, table = p?.values ? tableArg(p.values, p.max) : '';
+  if (/^drum(909|808)$/.test(e)) {
+    if (l === 'TAIL') return 'DECAY';                    // dv_glyph: Decay or Tail -> DG_DECAY
+    if (l === 'ACCENT') return 'ACCENT';                 // DG_ACCENT: four ticks
+    if (l === 'DIST' && table) return 'STRIPPIPS:' + table; // a mode: knob-strip pips, never the DRIVE ramp
+    return null;
+  }
+  if (e === 'mixer') return l === 'DIST' && table ? 'STRIPPIPS:' + table : null;
+  if (e === 'breaks') {
+    if (/^[AB] SLICES$/.test(l) && table) return 'STRIPPIPS:' + table; // R_BRKSLICE: named switch -> pips
+    if (l === 'B CHANCE') return 'SCALE';                // R_BRKSET: neutral value scale
+    // R_BRKSET GROOVE (ui_break_layout_controls.h break_groove_pips): COMPLEXITY, ANCHOR, FILL step pips.
+    if (l === 'COMPLEXITY') return 'BRKCOMPLEX';
+    if (l === 'ANCHOR') return 'BRKANCHOR';
+    if (l === 'FILL') return 'BRKFILL';
+    // ROLL and RETRIG 2X..8X are chances like B CHANCE beside them: the same scale.
+    if (/^(ROLL|RETRIG [2348]X)$/.test(l)) return 'SCALE';
+    // PHRASE, A LENGTH, B LENGTH: named switches under 12 positions -> knob-strip pips (draw_knobs).
+    if (/^(PHRASE|[AB] LENGTH)$/.test(l) && table) return 'KNOBPIPS:' + table;
+    return null;
+  }
+  if (!BASS.test(e)) return null;
+  if (/^(LEVEL|OUTPUT|OSC 1 LEVEL)$/.test(l)) return 'METER';
+  if (e === 'chicago') {
+    if (l === 'ON') return 'POWER';
+    if (l === 'MODE' && table) return 'ARROW:' + table;
+    if (l === 'SPEED') return 'CLOCK';
+    if (l === 'RANGE' && table) return 'STAIRS:' + table;
+    if (l === 'TYPE' && table) return 'FXTYPE:' + table;
+    if (/^EDIT [12]$/.test(l)) return 'BAR';
+    if (l === 'ENV/GATE') return 'ENVGATE';
+    if (l === 'ENV') return 'ENVKNEE';
+    return null;
+  }
+  if (/^synth ?one$/.test(e)) {
+    if (l === 'ON') return 'POWER';
+    if (/^(RANGE|MODE|SPEED|STEPS|INTERVAL|GATE|FILTER ENV)$/.test(l)) return 'RAIL';
+    if (l === 'CRUSH RATE') { const hz = (p?.values ?? []).map(v => parseFloat(v)); return hz.length > 1 ? 'RATEHOLD:' + hz[0] + '>' + hz[hz.length - 1] : 'RATEHOLD'; }
+    return null;
+  }
+  if (/^(juno|superj6)$/.test(e)) {
+    if (/^(ON|RANGE|MODE|SPEED|STEPS|INTERVAL|GATE)$/.test(l)) return 'BAR';
+    if (l === 'SUB') return 'SUB';
+    if (l === 'HIGH PASS') return 'JHPF';
+    if (l === 'ENV DEPTH') return 'ENVKNEE';
+    if (l === 'CHORUS MIX') return 'CHORUSMIX';
+    return null;
+  }
+  if (e === 'miami') {
+    if (l === 'SUB') return 'SUB';
+    if (l === 'STEREO') return 'STEREO';
+    if (l === 'DEPTH') return 'FM';
+    if (l === 'CRUSH') return 'CRUSHWAVE';
+    if (l === 'SHAPE' && table) return 'SHAPE:' + table;
+  }
+  return null;
 }

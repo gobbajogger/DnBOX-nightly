@@ -33,8 +33,12 @@ export function changedBreakSteps(before, after) {
   return out;
 }
 
-export function mountBreakSequence(root, state, onEdit, {device}={}) {
+// The three BREAK hold keys (fw-ux dsp/breaks.h breaks_live: key 8 reverse, 9 jungle stretch, 10 stutter).
+// Held while pressed, released on let go.
+export const BREAK_HOLDS = Object.freeze([['REVERSE', 8], ['JUNGLE STRETCH', 9], ['STUTTER', 10]]);
+export function mountBreakSequence(root, state, onEdit, {device, generator, mountGlyphs, onHold}={}) {
   let serial = 0, selectedStep = 0;
+  const held = new Set();
   function stop() {
     serial++;
   }
@@ -62,6 +66,8 @@ export function mountBreakSequence(root, state, onEdit, {device}={}) {
       if (deviceMode) row.open = false;
     }
     for (const b of buttons('[data-break-loop],[data-break-rate]')) b.disabled = deviceMode;
+    // DNR3 has no hold message: a Live session keeps the holds off rather than pretend.
+    for (const b of buttons('[data-break-hold]')) { if (deviceMode) release(b); b.disabled = deviceMode; b.setAttribute('aria-pressed', String(held.has(b.dataset.breakHold))); }
     for (const b of buttons('[data-break-on],[data-break-slice]')) b.disabled = !eligible(current);
     for (const b of buttons('[data-break-loop]')) b.setAttribute('aria-pressed', String(!deviceMode && (state.loops[Number(b.dataset.breakLoop)] ?? '') === b.dataset.breakValue));
     for (const b of buttons('[data-break-rate]')) b.setAttribute('aria-pressed', String(!deviceMode && b.dataset.breakRate === state.rate));
@@ -85,8 +91,23 @@ export function mountBreakSequence(root, state, onEdit, {device}={}) {
     query('[data-break-open-slices]').textContent = selectedSlice === undefined ? 'Pick slice' : selectedSlice ? 'Slice ' + selectedSlice : 'Pick slice';
     for (const b of buttons('[data-break-slice]')) b.setAttribute('aria-pressed', String(Number(b.dataset.breakSlice) === selectedSlice));
   }
+  function hold(b, down) {
+    const key = b.dataset.breakHold, was = held.has(key);
+    if (down === was || (down && b.disabled)) return;
+    if (down) held.add(key); else held.delete(key);
+    b.setAttribute('aria-pressed', String(down));
+    b.classList.toggle('held', down);
+    onHold?.(b.dataset.breakHoldName, down, Number(key));
+  }
+  function release(b) { hold(b, false); }
+  function releaseAll() { if (!held.size) return; for (const b of root.querySelectorAll?.('[data-break-hold]') ?? []) release(b); held.clear(); }
+  function refreshGenerator() {
+    const host = query('[data-break-gen]');
+    if (host && generator) { host.innerHTML = generator(); mountGlyphs?.(host); }
+  }
   async function show() {
     stop();
+    releaseAll();
     const editor = document.createElement('section');
     editor.className = 'break-editor';
     const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
@@ -130,10 +151,25 @@ export function mountBreakSequence(root, state, onEdit, {device}={}) {
     for (let n = 1; n <= 32; n++) pad.append(chip(String(n), {breakSlice: n}));
     details.append(summary, pad);
     const auto = chip('Auto', {breakSlice: 0}); auto.title = 'Let the generator choose a slice';
-    bar.append(target, details, auto);
-    editor.append(source, loops, limit, grid, bar, rateRow);
+    bar.append(target, details, auto, rateRow);
+    const holds = el('div', 'break-loop-row break-holds');
+    holds.setAttribute('role', 'group'); holds.setAttribute('aria-label', 'BREAK holds');
+    for (const [name, key] of BREAK_HOLDS) {
+      const b = chip(name, {breakHold: key, breakHoldName: name});
+      b.setAttribute('aria-label', 'Hold ' + name);
+      b.addEventListener('pointerdown', e => { if (e.button !== 0) return; b.setPointerCapture?.(e.pointerId); hold(b, true); e.preventDefault(); });
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, () => release(b));
+      b.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { hold(b, true); } if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); } });
+      b.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { release(b); e.preventDefault(); e.stopPropagation(); } });
+      b.addEventListener('blur', () => release(b));
+      holds.append(b);
+    }
+    const gen = el('div', 'break-gen-host'); gen.dataset.breakGen = '';
+    if (generator) gen.innerHTML = generator();
+    editor.append(source, loops, limit, grid, bar, holds);
     // The firmware BREAK page is the step grid and its loops; the site's starting-break picker stays on /starting-breaks/ and the installer.
-    root.replaceChildren(editor);
+    root.replaceChildren(editor, gen);
+    mountGlyphs?.(gen);
     paint();
   }
   function edit(mutate) {
@@ -190,5 +226,5 @@ export function mountBreakSequence(root, state, onEdit, {device}={}) {
     currentCell(next)?.focus({preventScroll: true});
     currentCell(next)?.scrollIntoView({block: 'nearest', inline: 'nearest'});
   });
-  return {show, stop, paint};
+  return {show, stop: () => { releaseAll(); stop(); }, paint, refreshGenerator};
 }

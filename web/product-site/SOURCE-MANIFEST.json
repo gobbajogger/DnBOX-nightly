@@ -769,8 +769,8 @@
     },
     {
       "path": "remote/app.mjs",
-      "bytes": 126974,
-      "sha256": "92620b99d3f5ec3a7e076bd16fc525241e48262c4d55913ee1b5e52fa2f8b9af"
+      "bytes": 130494,
+      "sha256": "9d155362de6cc1756fc24cb7b213c58fcd429a96134311c07d76ab5c0e60613e"
     },
     {
       "path": "remote/assets/Barlow-OFL.txt",
@@ -799,8 +799,8 @@
     },
     {
       "path": "remote/break-sequence.mjs",
-      "bytes": 11360,
-      "sha256": "333c10d90862833fef9d2d8d076e91d71ae2073c3390549343aad684f471a77a"
+      "bytes": 13867,
+      "sha256": "d460d0f268afba2cfccdb77b96d91b4a14a1b94f580f2e40a1d4731a37b5bec2"
     },
     {
       "path": "remote/catalog.json",
@@ -824,13 +824,13 @@
     },
     {
       "path": "remote/daw-ui.mjs",
-      "bytes": 8852,
-      "sha256": "6aae19bb2620d7278de77fbe5b8e91a501336a552c59a55127dcfdeff4129525"
+      "bytes": 12237,
+      "sha256": "797e72b1632d0ba940b93104a26bf60966ee83838a7e4536b6ffa41c4c420be5"
     },
     {
       "path": "remote/daw.css",
-      "bytes": 26673,
-      "sha256": "ae8190364d51c2485496ee68facfbacd408b920aa24c00ac8d245c77a23bf107"
+      "bytes": 43598,
+      "sha256": "f7f1bf7e4e0954250eec2f1fc3d6b72ccc4558e9a674c4e1a8e480454aa9304e"
     },
     {
       "path": "remote/device/app.mjs",
@@ -1024,8 +1024,8 @@
     },
     {
       "path": "remote/glyph-live.mjs",
-      "bytes": 6102,
-      "sha256": "0a0941ae9ec24f6bdc83ab4dd05bed95ebbf1ec6e356a4ab2ad3765a1bbfe0ee"
+      "bytes": 6746,
+      "sha256": "50e59ee90b22ef4433e3b8117abc0185d89855724b97aff97f16bf6ad47fda04"
     },
     {
       "path": "remote/glyph-registry.mjs",
@@ -1034,8 +1034,8 @@
     },
     {
       "path": "remote/glyph-render.mjs",
-      "bytes": 25005,
-      "sha256": "6e79d5613b2861807838cd7dd550b2ee5ba06e00e392c76198f1d048afc7eac9"
+      "bytes": 40497,
+      "sha256": "142ca7c207ccd89038752f7f44015aeb599b0cfc90e1bf84eff0b3e0aaf018db"
     },
     {
       "path": "remote/glyphs.mjs",
@@ -1214,8 +1214,8 @@
     },
     {
       "path": "remote/style.css",
-      "bytes": 52836,
-      "sha256": "dfcbae83695a41f9ce0907ddb1760a4586ef65f084257b622a7fa724843d04e2"
+      "bytes": 52862,
+      "sha256": "682b0d1e18336b75c021800122dac81c8150b304b7dc2fbaee04d623f85fed0c"
     },
     {
       "path": "remote/tempo-control.mjs",
