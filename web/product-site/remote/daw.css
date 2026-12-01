@@ -213,6 +213,53 @@ body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[dat
 #break-sequence .break-cell-value{font-size:11px}
 /* Landscape phone (844x390): two header rows. */
 @media (orientation:landscape) and (min-width:900px) and (min-height:501px){
+ /* DIST (808/909) and A/B SLICES (BREAK Sound) are STRIPPIPS, already capped 180x90.
+    At this tall landscape pane the tile still stretches with the contour row, a cavern
+    around the pips. Hug the tile to the cap. Do not change the picture. Short landscape
+    and portrait already read. Nested :has() inside :has() drops the whole rule. */
+ #other-view .daw-sound:not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]),
+ #other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]){
+  display:flex;
+  flex-wrap:wrap;
+  align-items:stretch;
+  grid-template-columns:none;
+  grid-auto-flow:row;
+  grid-auto-columns:auto;
+  grid-template-rows:none;
+ }
+ #other-view .daw-sound:not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc,
+ #other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc{
+  flex:1 1 0;
+  min-width:0;
+ }
+ #other-view .daw-sound:not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]),
+ #other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]){
+  container-type:normal;
+  flex:0 0 auto;
+  align-self:start;
+  width:max-content;
+  max-width:100%;
+  height:auto;
+  min-height:0;
+  grid-template-rows:auto auto;
+  align-content:start;
+ }
+ #other-view .daw-sound:not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph,
+ #other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph{
+  container-type:normal;
+  width:180px;
+  height:90px;
+  max-width:100%;
+  max-height:90px;
+  align-self:center;
+  justify-self:center;
+ }
+ #other-view .daw-sound:not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph canvas,
+ #other-view .daw-sound:not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph svg,
+ #other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph canvas,
+ #other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph svg{
+  width:100%;height:100%;max-width:180px;max-height:90px;
+ }
  /* Open slice pad at 1024: keep Auto with Step / Pick slice / Rate, and put the 8×4 pad beside Loop + step grid so GROOVE | RETRIG | MORE are not a row of labels with the pictures cut off. */
  #break-sequence:has(.break-picker[open]) > .break-editor{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.9fr);gap:8px 12px}
  #break-sequence:has(.break-picker[open]) > .break-editor > [data-break-source],
@@ -430,6 +477,79 @@ body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[dat
   width:100%;height:100%;max-width:180px;max-height:90px;
 }
 
+/* 808 Sound TYPE is PIPS2 (TOM/CONGA, RIM/CLAVE, CLAP/MARACAS): two state boxes.
+   The 116x58 cap already holds the picture; the tile was still the contour row, a cavern
+   around that picture. Hug the tile to the capped picture. Do not scale the boxes.
+   Contour neighbours keep the rest of the row (no hole beside a short tile).
+   Nested :has() inside :has() drops the whole rule, so match data-glyph-fn only
+   (live glyphs keep that attribute). */
+#other-view .daw-sound:not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="PIPS"]),
+#other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="PIPS"]){
+  display:flex;
+  flex-wrap:wrap;
+  align-items:stretch;
+  grid-template-columns:none;
+  grid-auto-flow:row;
+  grid-auto-columns:auto;
+  grid-template-rows:none;
+}
+#other-view .daw-sound:not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="PIPS"]) > .fwc,
+#other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="PIPS"]) > .fwc{
+  flex:1 1 0;
+  min-width:0;
+}
+@media (orientation:portrait) and (max-width:600px){
+/* Portrait was a 2-col grid. Unconstrained flex let HANDCLAP's four SOUND tiles
+   (TUNE, ATTACK, TYPE, DECAY) sit in one row and shrink the contour pictures.
+   Keep two columns; the hugged TYPE stays max-content and DECAY takes the rest. */
+#other-view .daw-sound:not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="PIPS"]) > .fwc,
+#other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="PIPS"]) > .fwc{
+  min-width:calc(50% - 3px);
+}
+#other-view .daw-sound:not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="PIPS"]) > .fwc:nth-child(3):last-child,
+#other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="PIPS"]) > .fwc:nth-child(3):last-child{
+  flex:1 1 100%;
+}
+}
+#other-view .daw-sound:not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="PIPS"]) > .fwc:has(> .glyph[data-glyph-fn^="PIPS"]),
+#other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="PIPS"]) > .fwc:has(> .glyph[data-glyph-fn^="PIPS"]){
+  container-type:normal;
+  flex:0 0 auto;
+  align-self:start;
+  width:max-content;
+  min-width:0;
+  max-width:100%;
+  height:auto;
+  min-height:0;
+  grid-template-rows:auto auto;
+  align-content:start;
+}
+#other-view .daw-sound:not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="PIPS"]) .glyph,
+#other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="PIPS"]) .glyph{
+  container-type:normal;
+  width:116px;
+  height:58px;
+  max-width:100%;
+  max-height:58px;
+  align-self:center;
+  justify-self:center;
+}
+#other-view .daw-sound:not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="PIPS"]) .glyph canvas,
+#other-view .daw-sound:not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="PIPS"]) .glyph svg,
+#other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="PIPS"]) .glyph canvas,
+#other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="PIPS"]) .glyph svg{
+  width:100%;height:100%;max-width:116px;max-height:58px;
+}
+
+/* Chicago Sound at portrait: 5 AMPLIFIER's ENV/GATE gate and LEVEL meter were a sliver / off
+   the first screen (gate top at the fold, meter below it). The pictures need 23 CSS px more.
+   Take it from the four 6px section gaps and the sound-head's 6px margin, not from OSC / FILTER /
+   ENVELOPE tiles and not by shrinking Sound to fit ARP. Other engines keep the 6px gap. */
+@media (orientation:portrait) and (max-width:600px){
+ #other-view .daw-sound:has(#sound-bank option[value="CHICAGO"]:checked) > .sound-head{margin-bottom:0}
+ #other-view .daw-sound:has(#sound-bank option[value="CHICAGO"]:checked) .fw-sections{gap:0}
+}
+
 /* BREAK Sequence generator (fw-ux ui.c V_SEQ breaks): GROOVE | RETRIG | MORE under the step grid, the same
    label + glyph + value tiles and legend headers as Sound. Rate and the three hold keys share one row above. */
 #break-sequence:not([hidden]){display:flex;flex-direction:column;flex:1 1 0;min-height:0}
@@ -481,6 +601,10 @@ body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[dat
  #break-sequence > .break-editor{margin-bottom:2px;gap:4px}
  #break-sequence .break-loop summary{min-height:44px}
  #break-sequence .break-gen .fw-sections{padding-top:3px}
+ /* Open Loop A/B picker only: the choice-row padding was parking the MORE section title
+    sliced through the word. Take 6px here so the visible header is the complete word.
+    Closed BREAK is unchanged (the choice row is not displayed). */
+ #break-sequence .break-loop[open] > .break-loop-row{padding-block:1px}
 }
 
 /* BREAK Sound LOOPS. NO LOOP has no glyph: a compact label + value tile. A chosen loop shows the

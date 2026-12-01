@@ -829,8 +829,8 @@
     },
     {
       "path": "remote/daw.css",
-      "bytes": 50579,
-      "sha256": "31bc4f6a645fdf3661e5b44a1507da1df40bad82555ef7ed31cf4909a0462433"
+      "bytes": 57164,
+      "sha256": "acb352abbfd8f2f4cd1437086e721f3ef560b1553b2d76e5e805b678b676a2c9"
     },
     {
       "path": "remote/device/app.mjs",
