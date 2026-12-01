@@ -65,6 +65,18 @@ export function encodeEdit(edit, {epoch = 1, seq = 1} = {}) {
   throw Error('Unsupported edit');
 }
 
+// Which Web MIDI ports are a DnBOX. Over USB the port carries the USB product name
+// ("DnBOX <version> SMK-37 Elite|Pro", firmware/src/usb_product_name.h). Over Bluetooth MIDI the OS
+// names the port after the BLE name the firmware advertises: "<SMK_MODEL>-XXXX", the model and four
+// uppercase hex digits of its address (firmware/src/ble/ble_glue.h ble_addr_of; "SMK-37 Elite-" /
+// "SMK-37 Pro-" in the 59b13c518 native-fd14 images). Some systems add words around it (" Bluetooth").
+// Both are the same DNR3 over SysEx; HELLO still has to answer before the session is Live.
+const BLE_DNBOX_NAME = /(?:^|[^\w-])SMK-37 (?:Elite|Pro)-[0-9A-F]{4}(?![\w-])/;
+export function isDnboxPortName(name) {
+  const n = String(name ?? '');
+  return /\bDnBOX\b/i.test(n) || BLE_DNBOX_NAME.test(n);
+}
+
 export function mountDnr3Link({document: doc = globalThis.document, navigator: nav = globalThis.navigator,
   timeoutMs = Number.isFinite(globalThis.__DNBOX_MIDI_TIMEOUT) ? globalThis.__DNBOX_MIDI_TIMEOUT : 250, onChange = () => {}} = {}) {
   const $ = id => doc.getElementById(id);
@@ -112,10 +124,10 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
       const request = nav?.requestMIDIAccess;
       if (typeof request !== 'function') { show(STATE.DISCONNECTED, 'Web MIDI isn’t available in this browser. Keep editing the Draft here, or open Remote in a browser with Web MIDI to connect.'); return; }
       const access = await request.call(nav, {sysex: true});
-      const dnbox = p => p.state === 'connected' && /\bDnBOX\b/i.test(p.name ?? '');
+      const dnbox = p => p.state === 'connected' && isDnboxPortName(p.name);
       const inputs = [...access.inputs.values()].filter(dnbox), outputs = [...access.outputs.values()].filter(dnbox);
       if (inputs.length !== 1 || outputs.length !== 1 || inputs[0].name !== outputs[0].name) {
-        show(STATE.DISCONNECTED, inputs.length > 1 || outputs.length > 1 ? 'Connect just one DnBOX over USB, then try again.' : 'No DnBOX MIDI ports found. Connect it over USB, then try again.'); return;
+        show(STATE.DISCONNECTED, inputs.length > 1 || outputs.length > 1 ? 'Connect just one DnBOX, over USB or Bluetooth MIDI, then try again.' : 'No DnBOX MIDI ports found. Connect it over USB, or pair it as a Bluetooth MIDI device on this computer, then try again.'); return;
       }
       const [input] = inputs, [output] = outputs;
       await input.open?.(); await output.open?.();
@@ -134,9 +146,9 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
       transport?.close(); transport = null; client = null; hello = null;
       const noReply = Boolean(opening && !opening.hello && error?.code === 'timeout');
       show(STATE.DISCONNECTED, noReply
-        ? 'DnBOX MIDI was detected, but DnBOX didn’t answer Remote. Edits stay in Draft. Check USB and use firmware that supports Remote, then try again.'
+        ? 'DnBOX MIDI was detected, but DnBOX didn’t answer Remote. Edits stay in Draft. Check the USB or Bluetooth MIDI connection and use firmware that supports Remote, then try again.'
         : error?.code === 'unavailable' || /timeout/i.test(String(error?.message))
-          ? 'DnBOX didn’t answer. Check the USB connection, then try again.'
+          ? 'DnBOX didn’t answer. Check the USB or Bluetooth MIDI connection, then try again.'
           : 'MIDI access blocked', noReply);
     } finally { busy = false; }
   }

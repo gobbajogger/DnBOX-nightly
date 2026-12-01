@@ -139,7 +139,7 @@ function editorHistory(){
 function syncEditScope(){
  const el=$('edit-scope');if(!el)return;
  const history=editorHistory(),connected=remoteLink?.connected();
- const copy=!connected?(remoteLink?.noRemoteReply()?'Draft · MIDI found, but DnBOX didn’t answer Remote':'Draft · Connect via USB MIDI to edit your DnBOX'):
+ const copy=!connected?(remoteLink?.noRemoteReply()?'Draft · MIDI found, but DnBOX didn’t answer Remote':'Draft · Connect via USB or Bluetooth MIDI to edit your DnBOX'):
   history==='draft'?'Draft · Changes stay in this project':
   history==='mixed'?'Sound · Some controls change your DnBOX. Undo unavailable':
   history==='device'?'DnBOX · Undo unavailable in this editor':

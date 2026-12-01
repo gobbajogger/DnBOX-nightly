@@ -52,7 +52,7 @@ async def main():
                         const box=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {x:r.x,y:r.y,w:r.width,h:r.height,font:s.fontSize,color:s.color,bg:s.backgroundColor,radius:s.borderRadius,hidden:!e.getClientRects().length};};
                         return {width:document.documentElement.scrollWidth,innerWidth,mode:document.querySelector('[data-view][aria-current=page]')?.dataset.view,widgets:Object.fromEntries(els.map(k=>[k,document.querySelector(k)]).filter(([,v])=>v).map(([k,v])=>[k,box(v)]))};}""")
                     results.append({'size':[w,h],'view':view,**view_result})
-                await expect(page.locator('#edit-scope')).to_have_text('Draft · Connect via USB MIDI to edit your DnBOX')
+                await expect(page.locator('#edit-scope')).to_have_text('Draft · Connect via USB or Bluetooth MIDI to edit your DnBOX')
                 await expect(page.locator('.project-name')).to_have_text('Example project')
                 await cap('roll-draft')
                 assert await page.locator('.roll-panel').evaluate('e=>e.offsetWidth >= innerWidth - 48')
