@@ -38,7 +38,18 @@ async def main():
      assert await sends.count()==10
      for i in range(10):await nudge(sends.nth(i))
      master=page.locator('.mixer .mix-strip.master [data-param]');assert await master.count()>=1
-     for index in range(await master.count()):await nudge(master.nth(index))
+     async def nudge_local(target):
+      # DAW map: Draft-only master rows (fwd/ ids, no Remote catalog entry) live on the MASTER strip; they are never sent or saved, so check the shown value and Undo.
+      ident=await target.get_attribute('data-param');card=page.locator(f'.mixer .mix-strip.master [data-param="{ident}"]')
+      shown=lambda:card.evaluate('e=>{const c=e.closest(".fwc");return Number(c.style.getPropertyValue("--v")).toFixed(3)+"|"+c.querySelector("output")?.textContent}')
+      await card.scroll_into_view_if_needed();await card.focus();before_v=await shown();await card.press('-' if before_v.startswith('1.000') else '+');after_v=await shown()
+      # Rows whose firmware readout is one fixed value (e.g. 100%) keep their face; the edit still lands in Draft history.
+      assert after_v!=before_v or await page.locator('#undo').is_enabled(),(w,ident,before_v)
+      await page.locator('#undo').click();back=await shown();assert back==before_v,(w,ident,before_v,after_v,back)
+     for index in range(await master.count()):
+      t=master.nth(index)
+      if (await t.get_attribute('data-param') or '').startswith('fwd/'):await nudge_local(t)
+      else:await nudge(t)
      fresh=await state(page);legacy=json.loads(json.dumps(fresh));legacy['parameters']=[{'id':'current-state-and-reference/mix-parts-live.svg|1:5:0:1','value':32}];await core.load_draft(page,legacy);imported=await state(page);assert len([p for p in imported['parameters'] if p['id'].endswith('|1:5:0:1') and p['value']==32])==3
      conflict=json.loads(json.dumps(imported));conflict['parameters'][0]['value']=0
      await page.locator('#draft-file').set_input_files({'name':'conflict.json','mimeType':'application/json','buffer':json.dumps(conflict).encode()})

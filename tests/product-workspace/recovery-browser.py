@@ -32,11 +32,14 @@ async def draft_dialogs(page, origin):
  review=page.get_by_role('dialog',name='Review',exact=True)
  opened=page.get_by_role('dialog',name='Open draft',exact=True)
 
+ # DAW map: one Review, in the overflow; Projects keeps Save / Open.
+ await expect(page.locator('[data-project-action="review"]')).to_have_count(0)
+ await more.press('Enter')
  await project_review.press('Enter')
  await expect(review).to_be_visible()
  await expect(review.locator('#changes')).to_have_text('No changes.')
  await page.keyboard.press('Escape')
- await expect(project_review).to_be_focused()
+ await expect(more).to_be_focused()
 
  await patterns.click()
  await page.locator('[data-launch-part="0"][data-pattern="0"]').click()

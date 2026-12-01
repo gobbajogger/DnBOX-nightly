@@ -10,6 +10,8 @@ body{grid-template-rows:auto minmax(0,1fr) 0}
 .transport{display:flex;gap:4px;margin-left:0;height:auto}
 .transport .btn{width:auto;min-width:34px;padding:0 6px;display:flex;align-items:center;gap:3px}
 .transport .btn:disabled{opacity:.38}
+/* Rec stays grey like Play/Stop until the Live record path enables it. */
+.transport #rec:disabled .fw-rec circle{fill:var(--muted)}
 .tempo-ctl{display:flex;align-items:center;gap:2px}
 .tempo-ctl .tempo-btn{min-width:28px;height:32px;padding:0}
 .tempo-center{display:flex;align-items:center;gap:4px}
@@ -51,7 +53,7 @@ main{padding:6px 10px 6px}
 #parameter-inspector label{margin:0!important}
 /* Shared firmware control card: label + live glyph + value (unit attached). */
 #other-view .fwc{display:grid;grid-template-columns:max-content minmax(26px,1fr) max-content;align-items:center;gap:6px;min-height:36px;height:auto;padding:2px 8px;border:1px solid var(--line);border-radius:var(--r-control);background:var(--panel);color:var(--fg);text-align:left;font-weight:500;touch-action:none;cursor:ns-resize;width:100%}
-#other-view .fwc .fwc-label{font:700 11px/1.1 var(--font);letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#other-view .fwc .fwc-label{font:700 11px/1.1 var(--font);letter-spacing:.02em;font-kerning:normal;text-rendering:geometricPrecision;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #other-view .fwc .glyph{width:100%;max-width:44px;height:24px;display:block;justify-self:center}
 #other-view .fwc .glyph svg,#other-view .fwc .glyph canvas{width:100%;height:100%;display:block}
 #other-view .fwc output{font:700 12px/1 var(--font);text-align:right;white-space:nowrap;color:var(--fg)}
@@ -62,7 +64,7 @@ main{padding:6px 10px 6px}
 .fw-sections{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;align-content:start;align-items:start}
 #other-view .fw-section{border:1px solid var(--line);border-radius:var(--r-panel);padding:4px;background:rgba(16,26,31,.5);min-width:0}
 #other-view .fw-section.current{border-color:var(--part,var(--accent));box-shadow:0 0 0 1px var(--part,var(--accent)) inset}
-#other-view .fw-section h3{display:flex;gap:6px;align-items:center;margin:0 0 4px;font:700 11px/1 var(--font);letter-spacing:.05em;color:var(--fg)}
+#other-view .fw-section h3{display:flex;gap:6px;align-items:center;margin:0 0 4px;font:700 11px/1 var(--font);letter-spacing:.03em;font-kerning:normal;color:var(--fg)}
 #other-view .fw-section h3 b{display:inline-grid;place-items:center;min-width:16px;height:16px;border-radius:3px;background:var(--control);color:var(--part,var(--accent));font-size:10px}
 #other-view .fw-section.current h3 b{background:var(--part,var(--accent));color:var(--bg)}
 .fw-cards{display:grid;gap:3px}
@@ -79,7 +81,9 @@ main{padding:6px 10px 6px}
 .daw-mix{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px;height:100%;min-height:0}
 .daw-mix .mixer{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;min-height:0}
 .daw-mix .mix-strip{display:grid;grid-template-rows:26px minmax(60px,1fr) repeat(3,auto);gap:3px;min-width:0;padding:3px;border:1px solid var(--line);border-radius:var(--r-panel);background:rgba(16,26,31,.5)}
-.daw-mix .mix-strip.master{grid-template-rows:26px repeat(4,auto);align-content:start}
+.daw-mix .mix-strip.master{grid-template-rows:26px minmax(0,1fr);min-height:0}
+.daw-mix .master-cards .fwc{min-height:58px}
+.daw-mix .master-cards{display:grid;grid-auto-rows:max-content;gap:3px;align-content:start;overflow-y:auto;min-height:0;overscroll-behavior:contain}
 #other-view .daw-mix .mix-name{min-height:26px;height:26px;padding:0 2px;font:700 11px/1 var(--font);color:var(--part,var(--fg));border:0;background:none;display:grid;place-items:center;white-space:nowrap}
 #other-view .daw-mix .mix-name[aria-pressed=true]{color:var(--bg);background:var(--part);border-radius:5px}
 #other-view .daw-mix .mix-strip .fwc{grid-template-columns:1fr;grid-template-rows:auto 18px auto;justify-items:center;text-align:center;gap:1px;padding:3px 2px}
@@ -89,8 +93,6 @@ main{padding:6px 10px 6px}
 #other-view .daw-mix .mix-strip .fwc.fader .glyph{display:none}
 #other-view .daw-mix .mix-strip .fwc.fader output,#other-view .daw-mix .mix-strip .fwc.fader .fwc-label{color:var(--fg);text-shadow:0 0 3px var(--bg)}
 .daw-mix .mix-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start;overflow:auto;min-height:0}
-.daw-mix .mix-side .master-more{grid-column:1/-1}
-.daw-mix .mix-side .master-more .fw-cards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 #other-view .mix-fx .fwc .glyph{width:44px;height:26px}
 /* Drums: all 16 steps and all 11 voices + ACCENT on screen, no scroll. */
 body[data-screen=drums] #other-view{overflow:hidden;display:flex;flex-direction:column;padding:2px 0}
@@ -99,7 +101,14 @@ body[data-screen=drums] #other-view>.drum-nav{flex:none}
 #other-view .drum-nav button{min-height:24px;height:24px;padding:0 8px;font-size:11px}
 #other-view .drum-nav .drum-len{font:700 11px/1 var(--font);color:var(--muted);margin-left:auto}
 body[data-screen=drums] #other-view .funkybeats-sequencer{flex:1;min-height:0;max-height:none!important;display:flex;flex-direction:column;overflow:hidden!important;width:100%}
-body[data-screen=drums] #other-view .funkybeats-sequencer>.sequencer-grid{flex:1;min-height:0;overflow:hidden!important;display:grid;grid-auto-rows:minmax(0,1fr);gap:2px}
+body[data-screen=drums] #other-view .funkybeats-sequencer>.sequencer-grid{flex:1;min-height:0;overflow:hidden!important;display:flex;flex-direction:column;gap:2px}
+body[data-screen=drums] #other-view .sequencer-grid>.seq-row{flex:1 1 0}
+/* ACCENT is the pattern's accent step lane (protocol row 11), not a 12th voice: thinner, set apart, text label only. */
+body[data-screen=drums] #other-view .sequencer-grid>.seq-row.accent-row{flex:.6 1 0;margin-top:3px;padding-top:3px;border-top:1px dashed var(--line)}
+body[data-screen=drums] #other-view .accent-row .seq-channel-name svg{display:none}
+body[data-screen=drums] #other-view .accent-row .voice-word{font-size:9px;font-weight:600;letter-spacing:.04em;color:var(--accent)}
+body[data-screen=drums] #other-view .accent-row .seq-step{border-style:dashed;background:transparent}
+body[data-screen=drums] #other-view .accent-row .seq-step[aria-pressed=true]{background:var(--accent);border-style:solid}
 body[data-screen=drums] #other-view .seq-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px;min-height:0;height:auto;width:100%;margin:0}
 body[data-screen=drums] #other-view .seq-numbers{display:grid;grid-template-columns:78px minmax(0,1fr);flex:none;height:14px;font-size:9px;color:var(--muted)}
 body[data-screen=drums] #other-view .seq-numbers>.seq-step-group{display:contents}
@@ -147,7 +156,12 @@ body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[dat
 #other-view .song-rep input{width:60px;min-height:32px;height:32px}
 .song-empty{padding:16px;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r-panel)}
 /* Motion: part + engine + parameter, a value on each of 16 steps. */
-#other-view .daw-motion h2{margin:0 0 6px;font-size:16px;color:var(--part)}
+#other-view .daw-motion h2{margin:0 0 6px;font-size:13px;letter-spacing:.04em;color:var(--muted)}
+.daw-motion .motion-lane{display:grid;grid-template-columns:72px minmax(0,1fr);gap:4px}
+.daw-motion .motion-lane-title{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:4px;border:1px solid var(--part);border-radius:var(--r-panel);font:700 11px/1.1 var(--font);color:var(--part);overflow:hidden}
+.daw-motion .motion-lane-title small{font-size:9px;color:var(--muted)}
+.daw-motion .motion-lane-title strong{font-size:12px;color:var(--fg)}
+.daw-motion #motion-readout{font:700 11px/1 var(--font);color:var(--fg);min-width:110px}
 .daw-motion #motion-grid{position:relative;height:clamp(140px,48vh,420px);border:1px solid var(--line);border-radius:var(--r-panel);background:var(--panel)}
 #other-view .daw-motion #motion-grid button{position:absolute;bottom:0;width:6.25%;min-height:38px;padding:0;border:1px solid var(--bg);border-radius:3px 3px 0 0;background:color-mix(in srgb,var(--part) 55%,var(--panel));display:flex;flex-direction:column;justify-content:space-between;align-items:center;font-size:10px;color:var(--fg)}
 #other-view .daw-motion #motion-grid button.unset{background:var(--control);color:var(--muted)}
@@ -203,15 +217,21 @@ body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[dat
  .strip-row .tab{padding:0 1px;font-size:10.5px;text-align:center}
  main{padding:4px 6px}
  /* 8+8: each voice gets two rows of eight. */
+ /* Step numbers in the cells, so 8+8 reads as steps 1-8 over 9-16. */
+ body[data-screen=drums] #other-view .seq-steps{counter-reset:dstep}
+ body[data-screen=drums] #other-view .seq-step{position:relative}
+ body[data-screen=drums] #other-view .seq-row:not(.accent-row) .seq-step::before{counter-increment:dstep;content:counter(dstep);position:absolute;left:2px;top:2px;width:auto;height:auto;background:none;font:600 8px/1 var(--font);color:var(--muted);opacity:.6;pointer-events:none}
  body[data-screen=drums] #other-view .seq-steps{grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
  body[data-screen=drums] #other-view .seq-numbers{display:none}
- body[data-screen=drums] #other-view .seq-row,body[data-screen=drums] #other-view .drum-step-lane{grid-template-columns:64px minmax(0,1fr)}
+ body[data-screen=drums] #other-view .seq-row,body[data-screen=drums] #other-view .drum-step-lane{grid-template-columns:74px minmax(0,1fr);gap:3px}
  body[data-screen=drums] #other-view .sequencer-grid{gap:4px}
- body[data-screen=drums] #other-view .voice-word{white-space:normal;font-size:9.5px;line-height:1.05}
+ body[data-screen=drums] #other-view .voice-word{white-space:normal;word-break:keep-all;overflow-wrap:normal;hyphens:none;font-size:9.5px;letter-spacing:0;line-height:1.05}
+ body[data-screen=drums] #other-view .seq-channel-name{gap:3px}
  body[data-screen=drums] #other-view .seq-channel-name svg{width:16px}
  .daw-mix{grid-template-columns:1fr;grid-template-rows:auto auto;overflow:auto}
  .daw-mix .mixer{height:300px}
- .daw-mix .mix-side{grid-template-columns:1fr;overflow:visible}
+ .daw-mix .mix-side{grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+ .daw-mix .mix-side .fw-section{min-width:0}
  .fw-sections{grid-template-columns:1fr}
  #break-sequence .break-row{grid-template-columns:repeat(8,minmax(0,1fr))!important}
  /* Patterns portrait: tracks become columns, 32 clips run down the screen. */
@@ -228,3 +248,8 @@ body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[dat
 }
 #changes{white-space:pre-line;max-height:60vh;overflow:auto;font-size:12px;line-height:1.5}
 .roll-motion .roll-motion-title{white-space:normal;font-size:8px;line-height:1}
+/* A note name never extends its note past the roll's right edge (it widened the roll by 22px at 844x390). */
+.note>.note-name{min-width:0;max-width:100%!important;overflow:hidden;white-space:nowrap}
+/* BREAK: the lower row is the firmware hit row (step on/off), labeled so it never reads as an empty spare row. */
+#break-sequence .break-on::after{content:"HIT";position:absolute;left:0;right:0;bottom:2px;text-align:center;font:600 8px/1 var(--font);letter-spacing:.04em;color:var(--muted);pointer-events:none}
+#break-sequence .break-on.hit::after{color:var(--fg)}

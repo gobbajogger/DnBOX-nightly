@@ -44,7 +44,7 @@ export const ID_FAMILY=Object.freeze(Object.fromEntries([
 const NAMES={
  WAVE:'WAVE',WIDTH:'WIDTH',PWM:'WIDTH',PULSE:'WIDTH',ENV:'ENV',ADSR:'ADSR',LFO:'LFO',
  FILTER:'FILTER',CUTOFF:'FILTER',RES:'FILTER',TUNE:'TUNE',PITCH:'PITCH',
- DECAY:'DECAY',ATTACK:'ATTACK',TAPE:'TAPE',WEAR:'TAPE',TONE:'TONE',LEVEL:'LEVEL',
+ DECAY:'DECAY',ATTACK:'ATTACK',BEATER:'BEATER',TAPE:'TAPE',WEAR:'TAPE',TONE:'TONE',LEVEL:'LEVEL',
  GLIDE:'GLIDE',PAN:'PAN',HPF:'HPF',LOWCUT:'HPF',PEAK:'FILTER',BALANCE:'PAN',
  BITE:'DRIVE',GNAW:'DRIVE',CRUSH:'DRIVE',DRIVE:'DRIVE',DIST:'DRIVE',SNAPPY:'DECAY',PDEPTH:'PDEPTH',PDPTH:'PDEPTH',DDEPTH:'PDEPTH',
  CHORUS:'LFO',CARRIER:'LFO',XMOD:'LFO',WOBBLE:'LFO',FM:'LFO',MORPH:'LFO',AUTOPAN:'LFO',PHASER:'LFO',MOTION:'LFO',
@@ -290,6 +290,13 @@ function decayPath(value){
  }
  return path(pts);
 }
+// KICK ATTACK beater (firmware ui_drum_voice.inc DG_ATTACK at sx 1.375, sy 1.5):
+// baseline x+7..x+42 at y+19, click bar x+2..x+4 rising int(18*q+.5) px. Scaled into the 40x24 box.
+export function beaterPath(value){
+ const k=36/42,x=fx=>num(2+fx*k),base=21,h=Math.floor(18*unit(value)+.5)*(17/18),top=num(base-h);
+ const line=`M${x(7)} ${base}L${x(42)} ${base}`;
+ return h?line+`M${x(2.5)} ${base}L${x(2.5)} ${top}M${x(3.5)} ${base}L${x(3.5)} ${top}`:line;
+}
 function attackPath(value){
  const h=4+unit(value)*14;
  return path([[2,20],[6,20-h],[10,20],[40,20]]);
@@ -355,7 +362,7 @@ const DRAW={
  WAVE:wavePath, WIDTH:widthPath, ADSR:adsrPath, ENV:adsrPath,
  // These take (value,state); the engine argument is dropped. Before this fix they
  // received the engine name as the value, so they never moved with the control.
- FILTER:(e,v,s)=>filterPath(v,s), TUNE:tunePath, PITCH:(e,v)=>pitchPath(v), PDEPTH:(e,v)=>pdepthPath(v), DECAY:(e,v)=>decayPath(v), ATTACK:(e,v)=>attackPath(v),
+ FILTER:(e,v,s)=>filterPath(v,s), TUNE:tunePath, PITCH:(e,v)=>pitchPath(v), PDEPTH:(e,v)=>pdepthPath(v), DECAY:(e,v)=>decayPath(v), ATTACK:(e,v)=>attackPath(v), BEATER:(e,v)=>beaterPath(v),
  LFO:(e,v,s)=>lfoPath(v,s), TAPE:(e,v,s)=>tapePath(v,s), TONE:(e,v)=>tonePath(v), LEVEL:(e,v)=>levelPath(v),
  GLIDE:(e,v)=>glidePath(v), PAN:(e,v)=>panPath(v)
 };

@@ -111,6 +111,8 @@ export function roleGlyph(label) {
   if (/SUSTAIN$/.test(l)) return 'SUSTAIN';
   if (/RELEASE$/.test(l)) return 'RELEASE';
   if (/^(TUNE|TRANSPOSE)$/.test(l)) return 'TUNE';
+  if (/BALANCE$/.test(l)) return 'PAN';
+  if (/LEVEL$/.test(l)) return 'LEVEL';
   if (l === 'PITCH') return 'PITCH';
   if (/^(RESONANCE|RESO|PEAK)$/.test(l)) return 'PEAK';
   if (/CUTOFF$/.test(l)) return 'CUTOFF';

@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import {STARTING_BREAK_NAMES, startingBreakName} from '../starting-break-names.mjs';
-import {mountBreakPanel} from '../components/break-panel/panel.mjs';
-import {SAMPLE_CONTRACT_SHA256} from '../sample-pin.mjs';
-import {createStartingBreakPreview, normalizeStartingBreakSelection} from '../starting-break-preview.mjs';
+import {normalizeStartingBreakSelection} from '../starting-break-preview.mjs';
 
 const rates = ['1/16', '1/8', '1/4'];
 // Firmware BREAK pattern part (seq/pattern.h brkpart_t): steps bit s = the break may sound on
@@ -36,11 +34,9 @@ export function changedBreakSteps(before, after) {
 }
 
 export function mountBreakSequence(root, state, onEdit, {device}={}) {
-  let serial = 0, picker = null, selectedIds, selectedStep = 0;
+  let serial = 0, selectedStep = 0;
   function stop() {
     serial++;
-    picker?.destroy();
-    picker = null;
   }
   const live = () => device?.mode() === 'firmware';
   const query = selector => root.querySelector(selector);
@@ -92,8 +88,7 @@ export function mountBreakSequence(root, state, onEdit, {device}={}) {
   }
   async function show() {
     stop();
-    const own = serial;
-    const editor = document.createElement('section'), previews = document.createElement('div');
+    const editor = document.createElement('section');
     editor.className = 'break-editor';
     const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
     const chip = (label, data) => { const b = el('button', 'break-chip', label); b.type = 'button'; Object.assign(b.dataset, data); b.setAttribute('aria-pressed', 'false'); return b; };
@@ -138,21 +133,9 @@ export function mountBreakSequence(root, state, onEdit, {device}={}) {
     const auto = chip('Auto', {breakSlice: 0}); auto.title = 'Let the generator choose a slice';
     bar.append(target, details, auto);
     editor.append(source, loops, limit, grid, bar, rateRow);
-    root.replaceChildren(editor, previews);
+    // The firmware BREAK page is the step grid and its loops; the site's starting-break picker stays on /starting-breaks/ and the installer.
+    root.replaceChildren(editor);
     paint();
-    // Optional audio previews must not block step edits (including offline drafts).
-    try {
-      const response = await fetch('../sample-contract.json');
-      if (!response.ok) throw Error('Starting breaks unavailable');
-      const bytes = new Uint8Array(await response.arrayBuffer());
-      if (own !== serial) return;
-      const panel = await mountBreakPanel(previews, {contractBytes: bytes, contractSha256: SAMPLE_CONTRACT_SHA256, initialSelectedIds: selectedIds,
-        onSelection: value => { if (own === serial) selectedIds = value.selectedIds; }, ...createStartingBreakPreview()});
-      if (own !== serial) { panel.destroy(); return; }
-      picker = panel;
-    } catch {
-      if (own === serial) previews.textContent = 'Starting break audio previews unavailable.';
-    }
   }
   function edit(mutate) {
     const next = validateBreakSequence(state);

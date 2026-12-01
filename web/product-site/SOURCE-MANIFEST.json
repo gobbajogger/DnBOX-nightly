@@ -769,8 +769,8 @@
     },
     {
       "path": "remote/app.mjs",
-      "bytes": 125315,
-      "sha256": "66c139745246a32c6dc3a02139e99d2ee4be7b8e0bbf7333d9e5d2cdb60f1a43"
+      "bytes": 126663,
+      "sha256": "2d5463e3e610bdcc4ee80d2fb5e231f936018cc25ae6388f41f0532fb30cf127"
     },
     {
       "path": "remote/assets/Barlow-OFL.txt",
@@ -799,8 +799,8 @@
     },
     {
       "path": "remote/break-sequence.mjs",
-      "bytes": 12366,
-      "sha256": "d12d2eae006a66849641f7884379964073c899e7413c9c75383c03e91b80f74f"
+      "bytes": 11418,
+      "sha256": "e2dce5429562c7fd75f8c880a6c00539b6e74098ed4284da7fcd8cd37b1b032d"
     },
     {
       "path": "remote/catalog.json",
@@ -824,13 +824,13 @@
     },
     {
       "path": "remote/daw-ui.mjs",
-      "bytes": 8747,
-      "sha256": "3bb89a3942a3d4947686ef65d1e18a0b460597b0c798ea6fef7494e8c7fa3461"
+      "bytes": 8827,
+      "sha256": "7a7ee006eddb2679f136bfe211f8d4571facdb863ebe2c59d8dc0377c40236db"
     },
     {
       "path": "remote/daw.css",
-      "bytes": 22614,
-      "sha256": "5768f3abcba2a0de54e1339b91e7355b63d3bfa4219efc801de4e5a00fac6e15"
+      "bytes": 25466,
+      "sha256": "2984f58e6821bbdb5013ed2418068eb208ab714022d428a1522b4339539d944a"
     },
     {
       "path": "remote/device/app.mjs",
@@ -1034,8 +1034,8 @@
     },
     {
       "path": "remote/glyph-render.mjs",
-      "bytes": 21107,
-      "sha256": "6fb99526dc777895b4b8570181386f97e2029a57888c86d31e79c7888104104b"
+      "bytes": 21613,
+      "sha256": "42f747a3852803394e20335944e623e08c0efdf4577007bdfa73bb21b4184d78"
     },
     {
       "path": "remote/glyphs.mjs",
@@ -1064,8 +1064,8 @@
     },
     {
       "path": "remote/index.html",
-      "bytes": 9558,
-      "sha256": "2b5c210e8b19b6d02dbd9159b8886c8843841090630a25b3ffc62fd64d2380b3"
+      "bytes": 9491,
+      "sha256": "90943b10d3ea6d0ce9c2707f0f86cc00fe3003b8819c5222944bfdbd25771273"
     },
     {
       "path": "remote/keybed-scroll.mjs",

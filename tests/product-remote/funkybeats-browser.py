@@ -448,7 +448,7 @@ async def redraw_keyboard_focus(page):
 async def motion_keyboard_selection(page):
     await page.locator('.tab[data-view="locks"]').click()  # DAW map: Motion is a tab
     step = page.get_by_role('spinbutton', name='Step')
-    value = page.get_by_role('spinbutton', name='Value')
+    value = page.get_by_role('spinbutton', name='WAVE')  # DAW map: the value field is named for its parameter
     undo = page.locator('#undo')  # DAW map: one Undo in the transport, no second Motion Undo
     for number, key in [(6,'Enter'), (9,'Space')]:
         cell = page.get_by_role('button', name=f'Step {number}, unset', exact=True)
@@ -628,12 +628,9 @@ async def full_envelopes(page):
 async def break_and_tape(page):
     await page.locator('[data-engine="breaks"]').click()
     await expect(page.locator('[data-break-step]')).to_have_count(16)
-    await expect(page.locator('#break-sequence [data-action="play"]')).to_have_count(5)
-    preview = page.locator('#break-sequence [data-action="play"]').first
-    await preview.click()
-    await expect(preview).to_have_attribute('aria-pressed','true')
-    await expect(preview).to_have_attribute('aria-pressed','false',timeout=7000)
-    await expect(preview).to_have_text('Play')
+    # DAW map: the site's starting-break preview picker is not part of the firmware BREAK page.
+    await expect(page.locator('#break-sequence [data-action="play"]')).to_have_count(0)
+    await expect(page.locator('#break-sequence')).not_to_contain_text('Starting break')
     await expect(page.locator('[data-break-loop="0"][data-break-value=""]')).to_have_attribute('aria-pressed','true')
     await page.locator('[data-break-slot="0"] summary').click()
     await page.locator('[data-break-loop="0"][data-break-value="personal-br1-zone2"]').click()
@@ -690,9 +687,8 @@ async def break_and_tape(page):
     await expect(page.locator('#roll-view')).to_be_visible()
     await page.locator('#connect').click()
     await expect(page.locator('#conn-state')).to_have_text(re.compile(r'^Draft( · .+)?$'))
-    await page.route('**/sample-contract.json', lambda route:route.fulfill(status=200,body='{}'))
     await page.locator('[data-engine="breaks"]').click()
-    await expect(page.locator('#break-sequence')).to_contain_text('Starting break audio previews unavailable')
+    await expect(page.locator('#break-sequence')).not_to_contain_text('Starting break')
     await expect(page.locator('#break-sequence [data-action="play"]')).to_have_count(0)
     await page.locator('[data-break-step="2"]').click()
     await page.locator('[data-break-open-slices]').click()
