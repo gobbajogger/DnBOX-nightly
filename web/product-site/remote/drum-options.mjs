@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import {firmwareValue} from './firmware-labels.mjs';
+import {renderSvg} from './glyph-render.mjs';
 const kitIndex = kit => String(kit) === '808' ? 1 : 0;
 // Drum sequencer pages and the pattern/track parameter page. Every option, range, default and
 // value name comes from the firmware's SEQUENCE page (firmware-engines.json sequenceOptions).
@@ -40,13 +41,18 @@ export function renderDrumNav({page, params, length}) {
   return '<nav class="drum-nav" aria-label="Steps">' + pages + '<span class="drum-len">LEN ' + (length ?? '…') + '</span>' +
     '<button type="button" data-drum-params aria-pressed="' + !!params + '">PARAMS</button></nav>';
 }
+const SEQ_GLYPH = {R_DLEN: 'DLEN', R_SWING: 'SEQSWING', R_ACCENT: 'SCALE'};
 export function renderDrumParams({kit, values, options = SEQ.drum}) {
   return '<section class="drum-params" aria-label="' + esc(kit) + ' pattern parameters">' + options.map(o => {
     const v = values[o.pref] ?? o.default, scope = o.scope === 'part' ? kit : o.scope === 'pattern' ? 'ALL PARTS' : 'GLOBAL';
-    const head = '<div class="seq-opt-head"><span>' + esc(o.label) + '</span><small>' + esc(scope) + '</small><output data-seq-value-of="' + o.pref + '">' + esc(formatOption(o, v, kitIndex(kit))) + '</output></div>';
+    const text = formatOption(o, v, kitIndex(kit));
+    const head = '<div class="seq-opt-head"><span>' + esc(o.label) + '</span><small>' + esc(scope) + '</small><output data-seq-value-of="' + o.pref + '">' + esc(text) + '</output></div>';
+    const fn = SEQ_GLYPH[o.pref];
+    const q = o.max ? v / o.max : 0;
+    const picture = fn ? '<span class="glyph" data-glyph-fn="' + fn + '" data-glyph-value="' + q + '">' + renderSvg(fn, q) + '</span>' : '';
     const body = o.names && o.format === 'names'
       ? '<div class="seq-opt-chips" role="group" aria-label="' + esc(o.label) + '">' + o.names.map((n, i) => '<button type="button" data-seq-opt="' + o.pref + '" data-seq-value="' + i + '" aria-pressed="' + (i === v) + '">' + esc(n) + '</button>').join('') + '</div>'
-      : '<input type="range" min="0" max="' + o.max + '" step="1" value="' + v + '" data-seq-opt="' + o.pref + '" data-default="' + o.default + '" data-reset-key="seq-' + esc(kit) + '-' + o.pref + '" aria-label="' + esc(o.label) + '" aria-valuetext="' + esc(formatOption(o, v, kitIndex(kit))) + '">';
+      : picture + '<input type="range" min="0" max="' + o.max + '" step="1" value="' + v + '" data-seq-opt="' + o.pref + '" data-default="' + o.default + '" data-reset-key="seq-' + esc(kit) + '-' + o.pref + '" aria-label="' + esc(o.label) + '" aria-valuetext="' + esc(text) + '">';
     return '<div class="seq-opt" data-seq-option="' + o.pref + '">' + head + body + '</div>';
   }).join('') + '</section>';
 }

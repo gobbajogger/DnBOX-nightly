@@ -52,7 +52,7 @@ const NAMES={
  COMP:'COMP',THRESH:'COMP',RATIO:'COMP',MAKEUP:'COMP',LIMIT:'COMP',GLUE:'COMP',PUMP:'COMP',
  LINK:'GATE',TEMPO:'GATE',SWING:'GATE',LOCK:'GATE',NOTE:'GATE',GATE:'GATE',SLIDE:'GLIDE',SUB:'SUB',ACCENT:'ACCENT',MIX:'LEVEL',CHANCE:'LEVEL',VOICE:'VOICE',
  STEREO:'STEREO',FM:'FM',CRUSHWAVE:'CRUSHWAVE',RATEHOLD:'RATEHOLD',METER:'METER',ENVGATE:'ENVGATE',STAIRS:'STAIRS',FXTYPE:'FXTYPE',POWER:'POWER',ARROW:'ARROW',CLOCK:'CLOCK',
- RAIL:'RAIL',BAR:'BAR',SCALE:'SCALE',OFF:'OFF',SHAPE:'SHAPE',ENVKNEE:'ENVKNEE',JHPF:'JHPF',CHORUSMIX:'CHORUSMIX',STRIPPIPS:'STRIPPIPS',BRKCOMPLEX:'BRKCOMPLEX',BRKANCHOR:'BRKANCHOR',BRKFILL:'BRKFILL',LOOPID:'LOOPID',
+ RAIL:'RAIL',BAR:'BAR',SCALE:'SCALE',OFF:'OFF',SHAPE:'SHAPE',ENVKNEE:'ENVKNEE',JHPF:'JHPF',CHORUSMIX:'CHORUSMIX',STRIPPIPS:'STRIPPIPS',BRKCOMPLEX:'BRKCOMPLEX',BRKANCHOR:'BRKANCHOR',BRKFILL:'BRKFILL',LOOPID:'LOOPID',DLEN:'DLEN',SEQSWING:'SEQSWING',
  BD:'VOICE',SD:'VOICE',LT:'VOICE',MT:'VOICE',HT:'VOICE',RS:'VOICE',CP:'VOICE',CH:'VOICE',OH:'VOICE',CC:'VOICE',RC:'VOICE',CR:'VOICE',RD:'VOICE',CB:'VOICE',CY:'VOICE',COWBELL:'VOICE',DRUMBD:'VOICE'
 };
 
@@ -497,6 +497,15 @@ function brkFillGlyph(_e,value){const fill=[],fillDim=[],o=bInk(value),on=!!glyp
  fillDim.push(bpip(17,32,1,14));return {d:'',fill,fillDim};}
 // LOOP A / LOOP B (fw-ux ui.c loop_identity_glyph): one 7x7 box per loop slot, rows of four (at most
 // eight), the chosen slot in the part colour. sel < 0: no slot chosen, every box stays C_LINE.
+// Drum SEQUENCE LENGTH (ui.c control_glyph R_DLEN / R_BLEN): eight 7x7 rboxes, two rows of four,
+// filled j <= q*7/127, q = (val*127 + max/2)/max, max 63. Not LOOPID (one chosen slot).
+function dlenGlyph(_e,value){const v=Math.round(unit(value)*63),q=Math.trunc((v*127+31)/63),lim=Math.trunc(q*7/127),fill=[],fillDim=[];
+ for(let j=0;j<8;j++)(j<=lim?fill:fillDim).push(bpip(j%4*10,30+Math.trunc(j/4)*10,7,7));
+ return {d:'',fill,fillDim,pipBox:true};}
+// HOME / PERFORM SWING (ui.c perform_glyph R_SWING): floor, left and right ticks, middle tick at cx+val*7/127.
+// G073/G074 map to GATE, a duty picture. This is the three-tick groove. val is 0..100.
+function seqSwingGlyph(_e,value){const v=Math.round(unit(value)*100),mid=18+Math.trunc(v*7/127);
+ return {d:'',dim:path([[BX(0),BY(43.5)],[BX(37),BY(43.5)]]),fill:[bpip(0,30,3,14),bpip(mid,34,3,10),bpip(34,30,3,14)]};}
 function loopIdGlyph(count,sel){const n=Math.min(8,Math.max(0,count|0)),fill=[],fillDim=[];
  if(!n)return {d:'',dim:path([[BX(12),BY(38.5)],[BX(25),BY(38.5)]])};
  const rows=Math.ceil(n/4);
@@ -537,7 +546,7 @@ const DRAW={
  // received the engine name as the value, so they never moved with the control.
  FILTER:(e,v,s)=>filterPath(v,s), TUNE:tunePath, PITCH:(e,v)=>pitchPath(v), PDEPTH:(e,v)=>pdepthPath(v), DECAY:(e,v)=>decayPath(v), ATTACK:(e,v)=>/^(chicago|juno|superj6|synth ?one)$/i.test(String(e))?envAttackPath(e,v):attackPath(v), BEATER:(e,v)=>beaterPath(v),
  SUB:subGlyph, STEREO:stereoGlyph, FM:fmGlyph, CRUSHWAVE:crushGlyph, RATEHOLD:rateHoldGlyph, METER:meterGlyph, ENVGATE:envGateGlyph, STAIRS:stairsGlyph, FXTYPE:fxTypeGlyph,
- POWER:powerGlyph, ARROW:arrowGlyph, CLOCK:clockGlyph, RAIL:railGlyph,BRKCOMPLEX:brkComplexGlyph,BRKANCHOR:brkAnchorGlyph,BRKFILL:brkFillGlyph, BAR:barGlyph, SCALE:scaleGlyph, OFF:offGlyph, SHAPE:shapeGlyph, ACCENT:accentGlyph, ENVKNEE:envKneeGlyph, JHPF:junoHpfGlyph, CHORUSMIX:chorusMixGlyph,
+ POWER:powerGlyph, ARROW:arrowGlyph, CLOCK:clockGlyph, RAIL:railGlyph,BRKCOMPLEX:brkComplexGlyph,BRKANCHOR:brkAnchorGlyph,BRKFILL:brkFillGlyph, BAR:barGlyph, SCALE:scaleGlyph, DLEN:dlenGlyph, SEQSWING:seqSwingGlyph, OFF:offGlyph, SHAPE:shapeGlyph, ACCENT:accentGlyph, ENVKNEE:envKneeGlyph, JHPF:junoHpfGlyph, CHORUSMIX:chorusMixGlyph,
  LFO:(e,v,s)=>lfoPath(v,s), TAPE:(e,v,s)=>tapePath(v,s), TONE:(e,v)=>tonePath(v), LEVEL:(e,v)=>levelPath(v),
  GLIDE:(e,v)=>glidePath(v), PAN:(e,v)=>panPath(v)
 };
@@ -573,7 +582,7 @@ export function render(fnId, value, engineId='chicago', state={}){
  if(fn==='STRIPPIPS'||fn==='KNOBPIPS'){if(fn==='STRIPPIPS'&&/^off$/i.test(state.mode??''))return {fn,engine:engineId,...offGlyph(),live,cell:null};const p=stripPips(state.count,state.idx!=null?state.idx/Math.max(1,state.count-1):value,fn==='KNOBPIPS');return {fn,engine:engineId,d:p.d,dim:p.dim,fill:p.fill,fillDim:p.fillDim||null,pipBox:!!p.pipBox,boxW:p.boxW||40,live,cell:null};}
  const out=draw(engineId, value, state);
  const proof=(fn==='WIDTH'||(fn==='WAVE'&&engineId!=='miami'));
- if(out&&typeof out==='object')return {fn,engine:engineId,d:out.d??'',dim:out.dim||null,fill:out.fill||null,fillDim:out.fillDim||null,live,cell:null};
+ if(out&&typeof out==='object')return {fn,engine:engineId,d:out.d??'',dim:out.dim||null,fill:out.fill||null,fillDim:out.fillDim||null,pipBox:!!out.pipBox,live,cell:null};
  return {fn, engine:engineId, d:out, live, cell:proof?'102x26':null};
 }
 export function renderSvg(fnId, value, engineId, state={}){

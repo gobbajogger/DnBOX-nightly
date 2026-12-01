@@ -769,8 +769,8 @@
     },
     {
       "path": "remote/app.mjs",
-      "bytes": 130677,
-      "sha256": "eeb1dd64fe11a9f8111a5c33f3678547d138ba511d6890cd605c09c921a7ac77"
+      "bytes": 130916,
+      "sha256": "b6cc8ed7ffa48e9f25c0357e912fcaead8b15e6ad99a14d3d6740793d92769e5"
     },
     {
       "path": "remote/assets/Barlow-OFL.txt",
@@ -829,8 +829,8 @@
     },
     {
       "path": "remote/daw.css",
-      "bytes": 46315,
-      "sha256": "f10050e593d0824ba8bdff3438f1eb8e02fd352a32efc713a25d0bf03182a9a7"
+      "bytes": 48666,
+      "sha256": "77af264041c631dd6cb5271627210ac17d9dc1be0d0542d01086d97a12950314"
     },
     {
       "path": "remote/device/app.mjs",
@@ -964,8 +964,8 @@
     },
     {
       "path": "remote/drum-options.mjs",
-      "bytes": 4808,
-      "sha256": "445e397b9eaea7ab9409b09cc09437cac19402db63df889dc160386d437b5106"
+      "bytes": 5146,
+      "sha256": "ad867ab969a48ca218687f76f160e52aceaad19a75449a15e2658f853b283809"
     },
     {
       "path": "remote/drum-voice-icons.generated.mjs",
@@ -1034,8 +1034,8 @@
     },
     {
       "path": "remote/glyph-render.mjs",
-      "bytes": 41383,
-      "sha256": "81b86212a813b5a748f51978fffa553ab9dc2698c725f571e7c606128273e4f6"
+      "bytes": 42348,
+      "sha256": "1bdeca1e7ae497fb81f350a19029777b512d69318754649c54c3a0d1290896cf"
     },
     {
       "path": "remote/glyphs.mjs",

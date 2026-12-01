@@ -111,6 +111,32 @@ body[data-screen=drums] #other-view>.drum-nav{flex:none}
 #other-view .drum-nav{display:flex;gap:4px;align-items:center;margin:0 0 3px}
 #other-view .drum-nav button{min-height:24px;height:24px;padding:0 8px;font-size:11px}
 #other-view .drum-nav .drum-len{font:700 11px/1 var(--font);color:var(--muted);margin-left:auto}
+body[data-screen=drums] #other-view>.drum-params,body[data-screen=drums] #other-view>fieldset:has(.drum-params){flex:none;min-height:0;margin:0 0 3px;border:0;padding:0;min-width:0}
+#other-view .drum-params{display:grid;grid-template-columns:minmax(96px,1fr) minmax(320px,2.6fr) minmax(96px,1fr) minmax(96px,1fr);grid-template-areas:"len rate swing acc";gap:4px;align-items:stretch}
+#other-view .seq-opt[data-seq-option=R_DLEN]{grid-area:len}
+#other-view .seq-opt[data-seq-option=R_DRATE]{grid-area:rate}
+#other-view .seq-opt[data-seq-option=R_SWING]{grid-area:swing}
+#other-view .seq-opt[data-seq-option=R_ACCENT]{grid-area:acc}
+#other-view .seq-opt{position:relative;display:grid;grid-template-rows:auto minmax(24px,auto);gap:1px;padding:3px 4px 4px;justify-items:center;align-content:start}
+#other-view .seq-opt-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 4px;width:100%;font:700 10px/1.2 var(--font);align-items:baseline}
+#other-view .seq-opt-head small{grid-column:1;font-weight:400;font-size:8px;color:var(--muted)}
+#other-view .seq-opt-head output{grid-column:2;grid-row:1/3;align-self:center;margin:0;font-size:12px}
+#other-view .seq-opt .glyph{width:40px;height:24px}
+#other-view .seq-opt .glyph svg,#other-view .seq-opt .glyph canvas{width:100%;height:100%;display:block}
+#other-view .seq-opt input[type=range]{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:ns-resize}
+#other-view .seq-opt-chips{display:flex;flex-wrap:nowrap;gap:4px;width:100%;justify-content:stretch}
+#other-view .seq-opt-chips button{flex:1 0 auto}
+@media (max-width:500px) and (orientation:portrait){
+ #other-view .drum-params{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"len swing acc" "rate rate rate"}
+}
+@media (max-height:500px) and (orientation:landscape){
+ #other-view .seq-opt{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto;align-items:center;padding:2px 6px;gap:6px;justify-items:start}
+ #other-view .seq-opt-head{display:flex;flex-direction:column;gap:0;width:auto;font:700 10px/1.15 var(--font)}
+ #other-view .seq-opt-head small{font-size:8px}
+ #other-view .seq-opt-head output{margin:0;align-self:center;font-size:12px}
+ #other-view .seq-opt .glyph{justify-self:center}
+ #other-view .seq-opt-chips button{min-height:24px;height:24px;padding:0 4px;font-size:11px}
+}
 body[data-screen=drums] #other-view .funkybeats-sequencer{flex:1;min-height:0;max-height:none!important;display:flex;flex-direction:column;overflow:hidden!important;width:100%}
 body[data-screen=drums] #other-view .funkybeats-sequencer>.sequencer-grid{flex:1;min-height:0;overflow:hidden!important;display:flex;flex-direction:column;gap:2px}
 body[data-screen=drums] #other-view .sequencer-grid>.seq-row{flex:1 1 0}
