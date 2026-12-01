@@ -884,8 +884,8 @@
     },
     {
       "path": "remote/dnr3-bass-roll.mjs",
-      "bytes": 12926,
-      "sha256": "9bca9d7b133fad880f45ad297d3e7386c2fb388023a6ba36c21ef60e0b1bd428"
+      "bytes": 14900,
+      "sha256": "e71fd31a1bb5808e71edd3d7a6733dc51545f4a5141aaa40c692db912120b7af"
     },
     {
       "path": "remote/dnr3-break-steps.mjs",
