@@ -829,8 +829,8 @@
     },
     {
       "path": "remote/daw.css",
-      "bytes": 26864,
-      "sha256": "8a0db600aef08d42c0e1e4bbdbb8c89d495f39252f0af21fd8095d8a03e3d68d"
+      "bytes": 26673,
+      "sha256": "ae8190364d51c2485496ee68facfbacd408b920aa24c00ac8d245c77a23bf107"
     },
     {
       "path": "remote/device/app.mjs",
@@ -1024,8 +1024,8 @@
     },
     {
       "path": "remote/glyph-live.mjs",
-      "bytes": 6052,
-      "sha256": "8717b0e7600848a7bd7c57858bd611fbb4b80bae701769681a2ef6148e47d596"
+      "bytes": 6102,
+      "sha256": "0a0941ae9ec24f6bdc83ab4dd05bed95ebbf1ec6e356a4ab2ad3765a1bbfe0ee"
     },
     {
       "path": "remote/glyph-registry.mjs",
@@ -1034,8 +1034,8 @@
     },
     {
       "path": "remote/glyph-render.mjs",
-      "bytes": 24582,
-      "sha256": "c6c37754b7b5ae0293d17b317a09fc19559e1470f3b45a684014bb73ada55b22"
+      "bytes": 25005,
+      "sha256": "6e79d5613b2861807838cd7dd550b2ee5ba06e00e392c76198f1d048afc7eac9"
     },
     {
       "path": "remote/glyphs.mjs",

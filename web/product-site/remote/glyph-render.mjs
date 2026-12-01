@@ -291,9 +291,15 @@ function decayPath(value){
  return path(pts);
 }
 // KICK ATTACK beater (firmware ui_drum_voice.inc DG_ATTACK at sx 1.375, sy 1.5): baseline x+7..x+42 at y+19,
-// click bar at x+2 rising int(18*q+.5) px. Drawn in its own firmware-coordinate viewBox (44 x 20: x 0..44, y 0..20,
-// baseline y 19, full click 18 px) so a tall card box shows the click at firmware proportion, not squeezed into 40x24.
-export const BEATER_BOX=[44,20];
+// click bar at x+2 rising int(18*q+.5) px. Firmware coordinates; the viewBox is fitted to the drawn beater
+// (click + baseline + stroke, span = max(3,h)+1). SVG is the ordinary 44x24 card glyph, preserveAspectRatio none.
+// At 10% and 19% span is 4, so Y scale is 24/4 = 6 CSS px per firmware px. Stem-only on the Sound card
+// measures 10 CSS px at 10% (h=2) and 15 CSS px at 19% (h=3). For h>=4 the viewBox grows with h and the
+// click scales into the same 24px row rather than clipping or stretching the row.
+export function beaterBox(value){
+ const h=Math.floor(18*unit(value)+.5),span=Math.max(3,h)+1;
+ return [0,19.5-span,44,span];
+}
 export function beaterPath(value){
  const base=19,h=Math.floor(18*unit(value)+.5),top=base-h;
  const line=`M7 ${base}L42 ${base}`;
@@ -415,7 +421,7 @@ export function render(fnId, value, engineId='chicago', state={}){
  if(/^PIPS[234]$/.test(fn)){const p=pipsGlyph(Number(fn[4]),value);return {fn,engine:engineId,d:p.d,dim:p.dim,live,cell:null};}
  const d=draw(engineId, value, state);
  const proof=(fn==='WIDTH'||(fn==='WAVE'&&engineId!=='miami'));
- return {fn, engine:engineId, d, live, cell:proof?'102x26':null, box:fn==='BEATER'?BEATER_BOX:null};
+ return {fn, engine:engineId, d, live, cell:proof?'102x26':null, box:fn==='BEATER'?beaterBox(value):null};
 }
 export function renderSvg(fnId, value, engineId, state={}){
  const drawn=render(fnId,value,engineId,state);
@@ -424,8 +430,8 @@ export function renderSvg(fnId, value, engineId, state={}){
  const under=tc?`<path d="${tc.base}" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1"/>${tc.hatch?`<path d="${tc.hatch}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width=".6"/>`:''}<path d="${tc.tick}" fill="none" stroke="currentColor" stroke-opacity=".7" stroke-width="1"/>`:'';
  const dimmed=drawn.dim?`<path d="${drawn.dim}" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1"/>`:'';
  const over=tc?`<rect x="${num(tc.cursor[0]-1.4)}" y="${num(tc.cursor[1]-1.4)}" width="2.8" height="2.8" fill="#fff"/>`:'';
- const [bw,bh]=drawn.box??[40,24],fit=drawn.box?' preserveAspectRatio="none"':'';
- return `<svg class="glyph readout" data-fn="${drawn.fn}" viewBox="0 0 ${bw} ${bh}" width="${bw}" height="${bh}"${fit} aria-hidden="true">${under}${dimmed}<path d="${drawn.d}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>${over}</svg>`;
+ const [bx,by,bw,bh]=drawn.box??[0,0,40,24],fit=drawn.box?' preserveAspectRatio="none"':'';
+ return `<svg class="glyph readout" data-fn="${drawn.fn}" viewBox="${bx} ${by} ${bw} ${bh}" width="${drawn.box?44:bw}" height="${drawn.box?24:bh}"${fit} aria-hidden="true">${under}${dimmed}<path d="${drawn.d}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>${over}</svg>`;
 }
 // Proven WAVE and WIDTH re-render the nine MIDI steps. Other families still
 // interpolate until their proofs arrive. Idle and zero depth stay on one frame.
