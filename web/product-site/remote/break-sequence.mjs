@@ -122,7 +122,7 @@ export function mountBreakSequence(root, state, onEdit, {device, generator, moun
       summary.append(el('span', 'break-row-label', 'Loop ' + name), loopName);
       const choices = el('div', 'break-loop-row');
       choices.setAttribute('role', 'group'); choices.setAttribute('aria-label', 'Draft Loop ' + name);
-      choices.append(chip('None', {breakLoop: index, breakValue: ''}));
+      choices.append(chip('NO LOOP', {breakLoop: index, breakValue: ''}));
       for (const [id, label] of Object.entries(STARTING_BREAK_NAMES)) choices.append(chip(label, {breakLoop: index, breakValue: id}));
       row.append(summary, choices); loops.append(row);
     }

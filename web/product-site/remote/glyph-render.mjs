@@ -506,9 +506,11 @@ function loopIdGlyph(count,sel){const n=Math.min(8,Math.max(0,count|0)),fill=[],
   for(let k=0;k<nr;k++)(row*4+k===sel?fill:fillDim).push(bpip(left+k*10,y,7,7));}
  return {d:'',fill,fillDim};}
 // Knob-strip switch (ui.c draw_knobs: a named switch with < 12 positions): one pip per position, chosen filled.
-function stripPips(count,value){const n=Math.max(2,count|0),sel=Math.round(unit(value)*(n-1)),pw=n>6?3:6,gap=2,w0=n*(pw+gap)-gap,k=Math.min(1.1,36/w0),x0=20-w0*k/2,fill=[];let dim='';
- for(let i=0;i<n;i++){const a=x0+i*(pw+gap)*k,b=a+pw*k,y0=7,y1=17;if(i===sel)fill.push([a,y0,b,y1]);else dim+=path([[a,y0],[b,y0],[b,y1],[a,y1],[a,y0]]);}
- return {d:'',dim,fill};}
+function stripPips(count,value,snap=false){const n=Math.max(2,count|0),sel=Math.round(unit(value)*(n-1));let pw=n>6?3:6,gap=2,w0=n*(pw+gap)-gap,k=Math.min(1.1,36/w0),x0=20-w0*k/2,fill=[],fillDim=[];let dim='';
+ // KNOBPIPS: whole-pixel boxes, keep the 6-wide pip (shrink gap before width) so a 1px stroke still leaves a hollow at 844.
+ if(snap){if(w0>40&&gap>1){gap=1;w0=n*(pw+gap)-gap;}k=1;x0=Math.max(0,Math.round((40-w0)/2));}
+ for(let i=0;i<n;i++){let a=x0+i*(pw+gap)*k,b=a+pw*k,y0=7,y1=17;if(snap){a=x0+i*(pw+gap);b=a+pw;}if(i===sel)fill.push([a,y0,b,y1]);else if(snap)fillDim.push([a,y0,b,y1]);else dim+=path([[a,y0],[b,y0],[b,y1],[a,y1],[a,y0]]);}
+ return {d:'',dim,fill,fillDim:snap?fillDim:undefined,pipBox:snap,boxW:snap?Math.max(40,x0+n*(pw+gap)-gap):40};}
 // A mode set to Off (Mix DIST Off): the same picture as FILTER OFF beside it, floor and a dim signal line.
 function offGlyph(){return {d:'',dim:'M1 20L39 20M1 12L39 12'};}
 // Miami wobble SHAPE (wave_shape slot 11: TRI, DOWN falls, UP rises, SQR).
@@ -570,7 +572,7 @@ export function render(fnId, value, engineId='chicago', state={}){
  if(/^PIPS[234]$/.test(fn)){const p=pipsGlyph(Number(fn[4]),value);return {fn,engine:engineId,d:p.d,dim:p.dim,live,cell:null};}
  if(fn==='LOOPID'){const[n,sel]=String(arg??'0,-1').split(',').map(Number);const p=loopIdGlyph(n,Number.isInteger(sel)?sel:-1);return {fn,engine:engineId,d:p.d,dim:p.dim||null,fill:p.fill||null,fillDim:p.fillDim||null,live,cell:null};}
  // KNOBPIPS: the same knob-strip pips with no Off picture (BREAK PHRASE: draw_knobs lights its Off pip like any other).
- if(fn==='STRIPPIPS'||fn==='KNOBPIPS'){if(fn==='STRIPPIPS'&&/^off$/i.test(state.mode??''))return {fn,engine:engineId,...offGlyph(),live,cell:null};const p=stripPips(state.count,state.idx!=null?state.idx/Math.max(1,state.count-1):value);return {fn,engine:engineId,d:p.d,dim:p.dim,fill:p.fill,live,cell:null};}
+ if(fn==='STRIPPIPS'||fn==='KNOBPIPS'){if(fn==='STRIPPIPS'&&/^off$/i.test(state.mode??''))return {fn,engine:engineId,...offGlyph(),live,cell:null};const p=stripPips(state.count,state.idx!=null?state.idx/Math.max(1,state.count-1):value,fn==='KNOBPIPS');return {fn,engine:engineId,d:p.d,dim:p.dim,fill:p.fill,fillDim:p.fillDim||null,pipBox:!!p.pipBox,boxW:p.boxW||40,live,cell:null};}
  const out=draw(engineId, value, state);
  const proof=(fn==='WIDTH'||(fn==='WAVE'&&engineId!=='miami'));
  if(out&&typeof out==='object')return {fn,engine:engineId,d:out.d??'',dim:out.dim||null,fill:out.fill||null,fillDim:out.fillDim||null,live,cell:null};
@@ -581,12 +583,15 @@ export function renderSvg(fnId, value, engineId, state={}){
  if(drawn.cell) return `<svg class="glyph readout readout-wave" data-fn="${drawn.fn}" viewBox="0 0 102 26" width="102" height="26" aria-hidden="true"><rect width="102" height="26" fill="#101a1f"/><path d="${drawn.d}" fill="none" stroke="#dde7de" stroke-width="1"/></svg>`;
  const tc=drawn.fn==='TUNE'?tuneChrome(value):null;
  const under=tc?`<path d="${tc.base}" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1"/>${tc.hatch?`<path d="${tc.hatch}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width=".6"/>`:''}<path d="${tc.tick}" fill="none" stroke="currentColor" stroke-opacity=".7" stroke-width="1"/>`:'';
+ const pip=drawn.fn==='KNOBPIPS'||/^BRK(COMPLEX|ANCHOR|FILL)$/.test(drawn.fn);
  const dimmed=drawn.dim?`<path d="${drawn.dim}" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1"/>`:'';
  const rects=(list,op)=>(list??[]).map(([x0,y0,x1,y1,own])=>`<rect x="${num(x0)}" y="${num(y0)}" width="${num(x1-x0)}" height="${num(y1-y0)}" fill="currentColor"${(own??op)?` fill-opacity="${own!=null?num(own,3):op}"`:''}/>`).join('');
+ const pipBoxes=drawn.pipBox?(drawn.fillDim??[]).map(([x0,y0,x1,y1])=>`<rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1"/>`).join(''):'';
  // Firmware ui_curve_cursor: a 3x3 white mark against 1 px strokes, drawn only while the voice is live.
  const over=tc&&drawn.live?`<rect x="${num(tc.cursor[0]-1.5)}" y="${num(tc.cursor[1]-1.5)}" width="3" height="3" fill="#fff"/>`:'';
  const ink=drawn.live&&(drawn.fn==='BEATER'||drawn.fn==='ATTACK')&&(state.age??99)<30?'#fff':'currentColor';
- return `<svg class="glyph readout" data-fn="${drawn.fn}" viewBox="0 0 40 24" width="40" height="24" aria-hidden="true">${under}${dimmed}${rects(drawn.fillDim,'.3')}${rects(drawn.fill)}${drawn.d?`<path d="${drawn.d}" fill="none" stroke="${ink}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`:''}${over}</svg>`;
+ const boxW=drawn.pipBox?Math.max(40,...(drawn.fill??[]).concat(drawn.fillDim??[]).map(r=>r[2])):40;
+ return `<svg class="glyph readout" data-fn="${drawn.fn}" viewBox="0 0 ${boxW} 24" width="${boxW}" height="24"${pip?' shape-rendering="crispEdges"':''} aria-hidden="true">${under}${dimmed}${drawn.pipBox?pipBoxes:rects(drawn.fillDim,'.3')}${rects(drawn.fill)}${drawn.d?`<path d="${drawn.d}" fill="none" stroke="${ink}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`:''}${over}</svg>`;
 }
 // Proven WAVE and WIDTH re-render the nine MIDI steps. Other families still
 // interpolate until their proofs arrive. Idle and zero depth stay on one frame.

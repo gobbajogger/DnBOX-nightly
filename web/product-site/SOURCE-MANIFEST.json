@@ -769,8 +769,8 @@
     },
     {
       "path": "remote/app.mjs",
-      "bytes": 130494,
-      "sha256": "9d155362de6cc1756fc24cb7b213c58fcd429a96134311c07d76ab5c0e60613e"
+      "bytes": 130677,
+      "sha256": "eeb1dd64fe11a9f8111a5c33f3678547d138ba511d6890cd605c09c921a7ac77"
     },
     {
       "path": "remote/assets/Barlow-OFL.txt",
@@ -799,8 +799,8 @@
     },
     {
       "path": "remote/break-sequence.mjs",
-      "bytes": 13867,
-      "sha256": "d460d0f268afba2cfccdb77b96d91b4a14a1b94f580f2e40a1d4731a37b5bec2"
+      "bytes": 13870,
+      "sha256": "3350a9514fa1536e1c90d0559bd99cd3c5dfb05e323b2712db57beed5b12c13f"
     },
     {
       "path": "remote/catalog.json",
@@ -829,8 +829,8 @@
     },
     {
       "path": "remote/daw.css",
-      "bytes": 43716,
-      "sha256": "e7c61b1e3b9538dc099badc33fefa6fd9384b9ebbc78d29bf2a8366866abe26b"
+      "bytes": 43993,
+      "sha256": "ec2a20e55cd9f87c87711ff25ee326108db0b95e681a98c96ed147cc5a06bbe4"
     },
     {
       "path": "remote/device/app.mjs",
@@ -1024,8 +1024,8 @@
     },
     {
       "path": "remote/glyph-live.mjs",
-      "bytes": 6746,
-      "sha256": "50e59ee90b22ef4433e3b8117abc0185d89855724b97aff97f16bf6ad47fda04"
+      "bytes": 8065,
+      "sha256": "9c89d63de637f29a575c31467417c07d380d1f876ce4b9d827a08298b84298b4"
     },
     {
       "path": "remote/glyph-registry.mjs",
@@ -1034,8 +1034,8 @@
     },
     {
       "path": "remote/glyph-render.mjs",
-      "bytes": 40497,
-      "sha256": "142ca7c207ccd89038752f7f44015aeb599b0cfc90e1bf84eff0b3e0aaf018db"
+      "bytes": 41447,
+      "sha256": "390630811c082c3550eb35edca32aaeadc51830f9a9a848a1954ea9ea70b9088"
     },
     {
       "path": "remote/glyphs.mjs",
