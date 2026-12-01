@@ -37,7 +37,7 @@ export function paintPixels(data,w,h,fn,value01,engine,state={}){
  const pad=Math.max(1,Math.round(h*0.08)),gx=pad,gy=pad,gw=w-2*pad,gh=h-2*pad;
  const kind=referenceKind(fn,engine);
  if(kind){paintGlyph({data,width:w,height:h},kind,unit(value01)*127,gx,gy,gw,gh,INK);return kind;}
- const r=render(fn,value01,engine,{...state,valueDomain:'normalized'}),vw=r.cell?102:40,vh=r.cell?26:24,scale=Math.min(gw/vw,gh/vh);
+ const r=render(fn,value01,engine,{...state,valueDomain:'normalized'}),vw=r.cell?102:r.box?r.box[0]:40,vh=r.cell?26:r.box?r.box[1]:24,scale=Math.min(gw/vw,gh/vh);
  // The reel diameter is physical geometry. Preserve it in wide or tall cards.
  const sx=r.fn==='TAPE'?scale:gw/vw,sy=r.fn==='TAPE'?scale:gh/vh;
  const left=gx+(gw-sx*vw)/2,top=gy+(gh-sy*vh)/2;
@@ -45,6 +45,7 @@ export function paintPixels(data,w,h,fn,value01,engine,state={}){
  // TUNE: dim baseline + tick first, then the contour, then the white hit cursor.
  const dim=k=>INK.map((c,i)=>Math.round(FACE[i]+(c-FACE[i])*k));
  if(tc){for(const line of polylines(tc.base))strokePoly(data,w,h,line.map(at),dim(0.3));for(const line of polylines(tc.hatch))strokePoly(data,w,h,line.map(at),dim(0.18));for(const line of polylines(tc.tick))strokePoly(data,w,h,line.map(at),dim(0.7));}
+ if(r.dim)for(const line of polylines(r.dim))strokePoly(data,w,h,line.map(at),dim(0.4));
  for(const line of polylines(r.d))strokePoly(data,w,h,line.map(at),INK);
  // White hit cursor: a small square riding the contour, as on the firmware framebuffer.
  if(tc){const[cx,cy]=at(tc.cursor),rr=Math.max(1,Math.round(h*0.06));for(let y=Math.round(cy)-rr;y<=Math.round(cy)+rr;y++)for(let x=Math.round(cx)-rr;x<=Math.round(cx)+rr;x++){if(x<0||y<0||x>=w||y>=h)continue;const k=(y*w+x)*4;data[k]=data[k+1]=data[k+2]=255;}}

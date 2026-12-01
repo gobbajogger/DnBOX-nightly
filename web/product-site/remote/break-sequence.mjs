@@ -78,7 +78,6 @@ export function mountBreakSequence(root, state, onEdit, {device}={}) {
       b.dataset.value = b.value;
       b.setAttribute('aria-label', 'Select step ' + (i + 1) + ', ' + (v === undefined ? 'slice unconfirmed' : v ? 'slice ' + v : 'Auto'));
       b.setAttribute('aria-pressed', String(i === selectedStep));
-      b.classList.toggle('selected', i === selectedStep);
       b.classList.toggle('lit', !!v && !!record?.on);
     }
     const selectedSlice = deviceMode ? records?.[selectedStep]?.slice : state.slices[selectedStep];

@@ -44,7 +44,7 @@ export const ID_FAMILY=Object.freeze(Object.fromEntries([
 const NAMES={
  WAVE:'WAVE',WIDTH:'WIDTH',PWM:'WIDTH',PULSE:'WIDTH',ENV:'ENV',ADSR:'ADSR',LFO:'LFO',
  FILTER:'FILTER',CUTOFF:'FILTER',RES:'FILTER',TUNE:'TUNE',PITCH:'PITCH',
- DECAY:'DECAY',ATTACK:'ATTACK',BEATER:'BEATER',TAPE:'TAPE',WEAR:'TAPE',TONE:'TONE',LEVEL:'LEVEL',
+ DECAY:'DECAY',ATTACK:'ATTACK',BEATER:'BEATER',DJF:'DJF',MSTPUMP:'MSTPUMP',PIPS2:'PIPS2',PIPS3:'PIPS3',PIPS4:'PIPS4',TAPE:'TAPE',WEAR:'TAPE',TONE:'TONE',LEVEL:'LEVEL',
  GLIDE:'GLIDE',PAN:'PAN',HPF:'HPF',LOWCUT:'HPF',PEAK:'FILTER',BALANCE:'PAN',
  BITE:'DRIVE',GNAW:'DRIVE',CRUSH:'DRIVE',DRIVE:'DRIVE',DIST:'DRIVE',SNAPPY:'DECAY',PDEPTH:'PDEPTH',PDPTH:'PDEPTH',DDEPTH:'PDEPTH',
  CHORUS:'LFO',CARRIER:'LFO',XMOD:'LFO',WOBBLE:'LFO',FM:'LFO',MORPH:'LFO',AUTOPAN:'LFO',PHASER:'LFO',MOTION:'LFO',
@@ -290,12 +290,47 @@ function decayPath(value){
  }
  return path(pts);
 }
-// KICK ATTACK beater (firmware ui_drum_voice.inc DG_ATTACK at sx 1.375, sy 1.5):
-// baseline x+7..x+42 at y+19, click bar x+2..x+4 rising int(18*q+.5) px. Scaled into the 40x24 box.
+// KICK ATTACK beater (firmware ui_drum_voice.inc DG_ATTACK at sx 1.375, sy 1.5): baseline x+7..x+42 at y+19,
+// click bar at x+2 rising int(18*q+.5) px. Drawn in its own firmware-coordinate viewBox (44 x 20: x 0..44, y 0..20,
+// baseline y 19, full click 18 px) so a tall card box shows the click at firmware proportion, not squeezed into 40x24.
+export const BEATER_BOX=[44,20];
 export function beaterPath(value){
- const k=36/42,x=fx=>num(2+fx*k),base=21,h=Math.floor(18*unit(value)+.5)*(17/18),top=num(base-h);
- const line=`M${x(7)} ${base}L${x(42)} ${base}`;
- return h?line+`M${x(2.5)} ${base}L${x(2.5)} ${top}M${x(3.5)} ${base}L${x(3.5)} ${top}`:line;
+ const base=19,h=Math.floor(18*unit(value)+.5),top=base-h;
+ const line=`M7 ${base}L42 ${base}`;
+ return h?line+[2.4,3,3.6].map(fx=>`M${fx} ${base}L${fx} ${top}`).join(''):line;
+}
+// Master FILTER (firmware ui.c filter_glyph on the Master perform slot, floor_depth 18), from the DJF pot
+// through dsp/master.c master_djf_pots: <60 LP (mode 1), >68 HP (mode 3), else OFF (mode 0, cutoff 127).
+// Firmware x = cx-20+X, y = 26+Y. OFF: C_LINE floor plus a dim signal line at y+10, no curve.
+const glyphContext={masterReso:0};
+export function setGlyphContext(next={}){Object.assign(glyphContext,next);}
+export function masterFilterGlyph(value,res=glyphContext.masterReso){
+ const v=Math.round(unit(value)*127),mode=v<60?1:v>68?3:0,cutoff=v<60?8+Math.trunc(v*119/59):v>68?Math.trunc((v-69)*120/58):127;
+ const left=1,right=39,pivot=left+7+Math.trunc(cutoff*24/127),pass=10,floor=20,peak=pass-Math.trunc((res|0)*7/127);
+ const base=`M${left} ${floor}L${right} ${floor}`;
+ if(!mode)return {d:'',dim:base+`M${left} 12L${right} 12`};
+ const seg=pts=>'M'+pts.map(([x,y])=>x+' '+y).join('L');
+ if(mode===1)return {d:seg([[left,pass],[pivot-4,pass],[pivot,peak],[pivot+6,floor],[right,floor]]),dim:base};
+ if(mode===3)return {d:seg([[left,floor],[pivot-6,floor],[pivot,peak],[pivot+4,pass],[right,pass]]),dim:base};
+ return {d:seg([[left,floor],[pivot-6,floor],[pivot,peak],[pivot+6,floor],[right,floor]]),dim:base};
+}
+// Master PUMP (firmware ui.c perform_glyph MST_PUMP): depth = val*14/127; hold, dip, return, tick; C_LINE baseline.
+export function masterPumpGlyph(value){
+ const depth=Math.trunc(Math.round(unit(value)*127)*14/127);
+ return {d:`M2 5L11 5L14 ${5+depth}L35 5M35 5L38 5`,dim:'M2 22L38 22'};
+}
+// Drum 2..4-way switch (ui_drum_voice.inc): one pip per position, w = 30*sx/m, y = oy+4*sy, h = 6*sy;
+// the chosen pip is filled, the others are the dim outline (rbox C_DIM).
+export function pipsGlyph(count,value){
+ const m=Math.max(2,Math.min(4,count|0)),sel=Math.round(unit(value)*(m-1)),k=36/32,w=30*k/m,y0=8,y1=16;
+ const box=(x0,x1)=>`M${num(x0)} ${y0}L${num(x1)} ${y0}L${num(x1)} ${y1}L${num(x0)} ${y1}L${num(x0)} ${y0}`;
+ let d='',dim='';
+ for(let i=0;i<m;i++){
+  const x0=2+k+i*w,x1=x0+w-3*k;
+  if(i===sel){d+=box(x0,x1);for(let y=y0+.8;y<y1;y+=.8)d+=`M${num(x0)} ${num(y)}L${num(x1)} ${num(y)}`;}
+  else dim+=box(x0,x1);
+ }
+ return {d,dim};
 }
 function attackPath(value){
  const h=4+unit(value)*14;
@@ -376,17 +411,21 @@ export function render(fnId, value, engineId='chicago', state={}){
  const depth=state.depth;
  if(fn==='LFO' && depth===0) return {fn,d:lfoPath(value,{depth:0}),live:false};
  if(!live && state.age!=null) state={...state, age:0};
+ if(fn==='DJF'||fn==='MSTPUMP'){const p=fn==='DJF'?masterFilterGlyph(value,state.res??glyphContext.masterReso):masterPumpGlyph(value);return {fn,engine:engineId,d:p.d,dim:p.dim,live,cell:null};}
+ if(/^PIPS[234]$/.test(fn)){const p=pipsGlyph(Number(fn[4]),value);return {fn,engine:engineId,d:p.d,dim:p.dim,live,cell:null};}
  const d=draw(engineId, value, state);
  const proof=(fn==='WIDTH'||(fn==='WAVE'&&engineId!=='miami'));
- return {fn, engine:engineId, d, live, cell:proof?'102x26':null};
+ return {fn, engine:engineId, d, live, cell:proof?'102x26':null, box:fn==='BEATER'?BEATER_BOX:null};
 }
 export function renderSvg(fnId, value, engineId, state={}){
  const drawn=render(fnId,value,engineId,state);
  if(drawn.cell) return `<svg class="glyph readout readout-wave" data-fn="${drawn.fn}" viewBox="0 0 102 26" width="102" height="26" aria-hidden="true"><rect width="102" height="26" fill="#101a1f"/><path d="${drawn.d}" fill="none" stroke="#dde7de" stroke-width="1"/></svg>`;
  const tc=drawn.fn==='TUNE'?tuneChrome(value):null;
  const under=tc?`<path d="${tc.base}" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1"/>${tc.hatch?`<path d="${tc.hatch}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width=".6"/>`:''}<path d="${tc.tick}" fill="none" stroke="currentColor" stroke-opacity=".7" stroke-width="1"/>`:'';
+ const dimmed=drawn.dim?`<path d="${drawn.dim}" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1"/>`:'';
  const over=tc?`<rect x="${num(tc.cursor[0]-1.4)}" y="${num(tc.cursor[1]-1.4)}" width="2.8" height="2.8" fill="#fff"/>`:'';
- return `<svg class="glyph readout" data-fn="${drawn.fn}" viewBox="0 0 40 24" width="40" height="24" aria-hidden="true">${under}<path d="${drawn.d}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>${over}</svg>`;
+ const [bw,bh]=drawn.box??[40,24],fit=drawn.box?' preserveAspectRatio="none"':'';
+ return `<svg class="glyph readout" data-fn="${drawn.fn}" viewBox="0 0 ${bw} ${bh}" width="${bw}" height="${bh}"${fit} aria-hidden="true">${under}${dimmed}<path d="${drawn.d}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>${over}</svg>`;
 }
 // Proven WAVE and WIDTH re-render the nine MIDI steps. Other families still
 // interpolate until their proofs arrive. Idle and zero depth stay on one frame.

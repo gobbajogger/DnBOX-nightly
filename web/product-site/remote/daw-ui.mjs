@@ -17,12 +17,11 @@ export const trackOf = part => TRACKS.find(t => t.part === part) ?? null;
 // Drum voices by their firmware names (KICK, SNARE, …), never BD/SD.
 export const VOICE_NAMES = Object.freeze({'909': DRUM_VOICE_GEOMETRY['909'].map(v => v[0]), '808': DRUM_VOICE_GEOMETRY['808'].map(v => v[0])});
 // Value text as the firmware paints it, minus its known glitches: no space before a unit
-// ("10%", "+0.1st", "1.0s"). A dotted note value is written 1/8D (like 1/8T), never "1/8." with a
-// stray period; 1/8 and dotted 1/8 are different firmware values and stay distinct.
+// ("10%", "+0.1st", "1.0s"). A dotted note value keeps the firmware's own spelling "1/8." (ui.c Mix delay:
+// the period is the dot), so 1/8 and dotted 1/8 stay distinct.
 export function unitText(value) {
   let s = String(value ?? '').trim();
   s = s.replace(/^([-+]?\d+(?:\.\d+)?)\s+(%|st|ms|s|Hz|kHz|dB|ct|bpm|x)$/i, '$1$2');
-  s = s.replace(/^(\d+\/\d+)\.$/, '$1D');
   return s;
 }
 const TITLE_FIX = {'AMP ENVELOP': 'AMP ENVELOPE', 'FILTER ADSR': 'FILTER ENVELOPE', 'AMP ADSR': 'AMP ENVELOPE', 'FILTER ENV': 'FILTER ENVELOPE', 'AMP ENV': 'AMP ENVELOPE'};
@@ -46,10 +45,11 @@ export function soundRows(view, partIndex, {sel = 0, mix = 0, engine} = {}) {
   }
   return out.map((r, i) => ({...r, n: i + 1}));
 }
-// The firmware's own label for a ref, with the 909 KICK pitch-depth shown the way its screen paints it.
+// The firmware's own label for a ref, with the 909 KICK pitch-depth shown the way its screen paints it
+// (ui.c: native P.Dpth is presented as "Depth"; it keeps the pitch-sweep glyph).
 export function refLabel(ref, engine, {part, sel} = {}) {
   const p = firmwareParam(ref, engine); if (!p) return null;
-  if (part === 0 && sel === 0 && String(ref).startsWith('1:0:0:4')) return 'P.DEPTH';
+  if (part === 0 && sel === 0 && String(ref).startsWith('1:0:0:4')) return 'DEPTH';
   return p.name;
 }
 export function refText(ref, raw, engine) { return unitText(firmwareValue(ref, raw, engine) ?? String(raw)); }

@@ -64,7 +64,7 @@ async def open_view(page, view):
     await page.locator(f'[data-view="{view}"]').first.click()
     if view == 'roll' and await page.locator('[data-drum-view="roll"]').is_visible():
         await page.locator('[data-drum-view="roll"]').click()
-    if await page.locator('.overflow').evaluate('e=>e.open'):
+    if await page.locator('.overflow').count() and await page.locator('.overflow').evaluate('e=>e.open'):
         await page.locator('.overflow summary').click()
 
 
@@ -185,8 +185,9 @@ async def walk(browser, size):
             await page.wait_for_timeout(150)
 
     await fresh(ENGINES[0], VIEWS[0])
-    await page.get_by_label('More actions').click()
-    await open_draft_picker(page, page.locator('#draft-open'))
+    # DAW map: Open lives on Projects (no overflow menu).
+    await page.locator('.tab[data-view="files"]').click()
+    await open_draft_picker(page, page.locator('[data-project-action="open"]'))
 
     unbound, checked, seen, current, tested, allowed = [], 1, set(), set(), set(), []
     for engine in ENGINES:

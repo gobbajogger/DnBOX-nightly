@@ -97,7 +97,7 @@ async def main():
         await retry.goto(base + '/remote/', wait_until='networkidle')
         await retry.locator('#connect').click()
         check(await retry.locator('#conn-state').inner_text() == 'Access denied', 'permission rejection has a compact denied status')
-        check('Allow MIDI access' in await retry.locator('#connection-message').inner_text(), 'permission rejection explains what to try')
+        check('MIDI access blocked' in await retry.locator('#connection-message').inner_text(), 'permission rejection is reported')
         check(await retry.locator('#apply').is_disabled(), 'permission denial keeps Apply disabled')
         await retry.locator('#close-connection').click()
         check(await retry.locator('#connection-result').is_hidden(), 'Return to draft dismisses connection details')

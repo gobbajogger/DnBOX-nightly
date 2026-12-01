@@ -232,7 +232,7 @@ async def midi_unavailable_and_denied(page, w, h):
           }});
     }""")
     await page.locator('#connect').tap()
-    await expect(page.locator('#connection-message')).to_contain_text('Allow MIDI access')
+    await expect(page.locator('#connection-message')).to_contain_text('MIDI access blocked')  # DAW map: a status, not a how-to
     await expect(page.locator('#conn-state')).to_have_text(DRAFT_LABEL)
     assert await page.evaluate('window.__requestedMidi') == [{'sysex': True}]
     await page.locator('#close-connection').tap()
@@ -420,9 +420,9 @@ async def adjacent_arp_steps(page, w, h):
     await expect(roll).to_be_hidden()
     await expect(page.locator('#break-sequence')).to_be_visible()
     await expect(nav).to_be_hidden()
-    await tap('[data-break-view="notes"]')
-    await expect(roll).to_be_visible()
-    await expect(nav).to_be_hidden()
+    # DAW map: BREAK Sequence has no Notes roll.
+    await expect(page.locator('[data-break-view]')).to_have_count(0)
+    await expect(roll).to_be_hidden()
     await tap('[data-engine="miami"]')
     await expect(roll).to_be_visible()
     await expect(panel).to_be_hidden()

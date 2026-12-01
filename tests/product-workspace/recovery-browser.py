@@ -25,21 +25,20 @@ async def draft_dialogs(page, origin):
  projects=page.get_by_role('button',name='Projects',exact=True)
  sound=page.locator('[data-tab][data-view="sound"]')
  patterns=page.locator('[data-tab][data-view="patterns"]')
- more=page.get_by_label('More actions')
  await projects.click()
- project_review=page.get_by_role('button',name='Review',exact=True)
+ project_review=page.locator('[data-project-action="review"]')
  project_open=page.locator('[data-project-action="open"]')
  review=page.get_by_role('dialog',name='Review',exact=True)
  opened=page.get_by_role('dialog',name='Open draft',exact=True)
 
- # DAW map: one Review, in the overflow; Projects keeps Save / Open.
- await expect(page.locator('[data-project-action="review"]')).to_have_count(0)
- await more.press('Enter')
+ # DAW map: one Save / Open / Review, on Projects; there is no overflow menu repeating them.
+ await expect(page.locator('.overflow')).to_have_count(0)
+ await expect(page.get_by_role('button',name='Review',exact=True)).to_have_count(1)
  await project_review.press('Enter')
  await expect(review).to_be_visible()
  await expect(review.locator('#changes')).to_have_text('No changes.')
  await page.keyboard.press('Escape')
- await expect(more).to_be_focused()
+ await expect(project_review).to_be_focused()
 
  await patterns.click()
  await page.locator('[data-launch-part="0"][data-pattern="0"]').click()
@@ -49,25 +48,18 @@ async def draft_dialogs(page, origin):
  await page.locator('#sound-bank').select_option('MIAMI')
  await page.locator('[data-engine="miami"]').click()
  await page.locator('#sound-bank').select_option('CHICAGO')
- await more.press('Enter')
- more_review=page.get_by_role('button',name='Review',exact=True)
- await more_review.press('Enter')
+ await projects.click()
+ await project_review.press('Enter')
  await expect(review).to_be_visible()
  for line in ('Launch · 909: P1','Launch · BREAK: P32','Sound bank · Bass A: CHICAGO → MIAMI','Sound bank · Bass B: MIAMI → CHICAGO'):
   await expect(review.locator('#changes')).to_contain_text(line)
  await review.get_by_role('button',name='Return').click()
- # DAW map: the overflow closed when its dialog opened, so focus returns to its toggle.
- await expect(more).to_be_focused()
- await more.press('Enter')
- async with page.expect_download() as requested:
-  await page.locator('.overflow').get_by_role('button',name='Save',exact=True).click()  # DAW map: Save / Open
- saved_sound=Path(await (await requested.value).path()).read_bytes()
- if await page.locator('.overflow').evaluate('menu => menu.open'):await more.press('Enter')
-
- await projects.click()
+ await expect(project_review).to_be_focused()
  async with page.expect_download() as requested:
   await page.locator('[data-project-action="save"]').click()
  saved_projects=Path(await (await requested.value).path()).read_bytes()
+ # The same Draft saved while editing Sound: its context reopens Sound (DAW map: Save lives on Projects).
+ sound_file=json.loads(saved_projects);sound_file['context'].update(view='sound');saved_sound=json.dumps(sound_file).encode()
  await page.locator('[data-engine="drum808"]').click()
 
  async def choose(button, data):
@@ -94,21 +86,11 @@ async def draft_dialogs(page, origin):
  await expect(page.locator('#sound-bank')).to_have_value('CHICAGO')
  await expect(page.get_by_role('button',name='Undo',exact=True)).to_be_disabled()
 
- await more.press('Enter')
- more_open=page.locator('.overflow').get_by_role('button',name='Open',exact=True)  # DAW map: Save / Open
- await choose(more_open,saved_sound)
- await opened.get_by_role('button',name='Cancel').click()
- await expect(more).to_be_focused()
- await more.press('Enter')
- await choose(more_open,saved_sound)
- await page.keyboard.press('Escape')
- await expect(more).to_be_focused()
- await more.press('Enter')
- await choose(more_open,saved_projects)
+ await projects.click()
+ await choose(project_open,saved_projects)
  await opened.get_by_role('button',name='Replace local draft').click()
- await expect(page.locator('[data-project-action="open"]')).to_be_visible()
- await expect(more).to_be_focused()
- assert not await page.locator('.overflow').evaluate('menu => menu.open')
+ await expect(project_open).to_be_visible()
+ await expect(project_open).to_be_focused()
 
  sequence_file=json.loads(saved_projects)
  sequence_file['context'].update(part='chicago',view='roll',zoom=1.25,selected='n1',selection=['n1'])

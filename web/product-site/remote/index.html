@@ -19,14 +19,12 @@
 <div class="history"><button id="undo" class="btn icon" type="button" aria-label="Undo" title="Undo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4 2.5 7.5 6 11M3 7.5h6.5a3.5 3.5 0 0 1 0 7H8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="redo" class="btn icon" type="button" aria-label="Redo" title="Redo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 4l3.5 3.5L10 11M13 7.5H6.5a3.5 3.5 0 0 0 0 7H8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 <span id="conn-state" class="conn-state" data-session="disconnected" role="status">Draft</span>
 <button id="connect" class="btn connect" type="button">Connect</button>
-<details class="overflow" id="more-actions">
-<summary class="btn" id="more-actions-toggle" aria-label="More actions">…</summary>
-<div class="overflow-list">
-<button id="draft-save" class="btn" type="button">Save</button>
-<button id="draft-open" class="btn" type="button">Open</button><input id="draft-file" type="file" accept=".json,application/json" hidden>
-<button id="review" class="btn" type="button">Review</button>
+<!-- DAW map: Save / Open / Review live once, on Projects. These are their shared actions, not a second menu. -->
+<div id="draft-actions" hidden>
+<button id="draft-save" class="btn" type="button" tabindex="-1">Save</button>
+<button id="draft-open" class="btn" type="button" tabindex="-1">Open</button><input id="draft-file" type="file" accept=".json,application/json" hidden>
+<button id="review" class="btn" type="button" tabindex="-1">Review</button>
 </div>
-</details>
 <span class="project-name sr-only" id="draft-project-label">Example project</span>
 </div>
 <div class="strip-row">
@@ -70,7 +68,7 @@
 <aside id="connection-result" aria-labelledby="connection-heading" hidden><h2 id="connection-heading">Connection</h2><p id="connection-message" role="status"></p><button type="button" id="close-connection">Close</button></aside>
 <main aria-describedby="edit-scope">
 <p id="edit-scope" class="sr-only"></p>
-<nav id="break-views" aria-label="BREAK editor" hidden><button type="button" data-break-view="slices" aria-pressed="true">Slices</button><button type="button" data-break-view="notes" aria-pressed="false">Notes</button></nav>
+
 <nav id="drum-views" class="view-switch" aria-label="Drum editor" hidden></nav>
 <nav id="pattern-views" class="view-switch" aria-label="Patterns and song" hidden></nav>
 <nav id="synth-sequence-nav" aria-label="Bass sequence views" hidden>

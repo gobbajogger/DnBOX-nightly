@@ -244,9 +244,8 @@ async def gesture_navigation(page):
     assert await page.locator('#roll-grid .note').evaluate_all('(ns)=>ns.map(n=>n.getAttribute("aria-label"))') == snapshot
     await client.detach()
     zoomed_width = await page.locator('#roll-grid').evaluate('(e)=>e.offsetWidth')
-    await page.locator('.overflow summary').click()
     async with page.expect_download() as requested:
-        await page.locator('#draft-save').click()
+        await page.evaluate("document.getElementById('draft-save').click()")
     download = await requested.value
     draft = Path(await download.path()).read_bytes()
     await page.locator('#zoom').evaluate('(el)=>{el.value="1";el.dispatchEvent(new Event("input"))}')
@@ -311,13 +310,12 @@ async def no_tool_row(page):
     await page.screenshot(path=str(screenshots / '1440x900.png'))
 
 async def draft_state(page):
-    menu = page.locator('.overflow')
-    if not await menu.evaluate('e=>e.open'):
-        await page.locator('.overflow summary').click()
+    # DAW map: Save lives once, on Projects; the helper triggers that same shared Save action without leaving the page.
+    # Chromium drops an 11th download inside about a second, so the helper paces itself the way the old menu clicks did.
     async with page.expect_download() as requested:
-        await page.locator('#draft-save').click()
+        await page.evaluate("document.getElementById('draft-save').click()")
     result = json.loads(Path(await (await requested.value).path()).read_text())
-    await page.locator('.overflow summary').click()
+    await page.wait_for_timeout(250)
     return result
 
 async def load_draft(page, state):
@@ -333,46 +331,36 @@ async def tap_at_center(page, control):
     await page.touchscreen.tap(x, y)
 
 
+async def tap_tab(page, control):
+    # The view tab strip scrolls sideways on the narrowest phones (320 px); bring the tab in, then tap its centre.
+    await control.scroll_into_view_if_needed()
+    await tap_at_center(page, control)
+
+
 async def reachable_navigation(page):
-    menu = page.locator('.overflow')
-    more = menu.get_by_label('More actions')
-    action_list = menu.locator('.overflow-list')
+    # DAW map: no overflow menu; Save / Open / Review are reachable once, on Projects, at every phone size.
+    await expect(page.locator('.overflow')).to_have_count(0)
+    projects = page.locator('.tab[data-view="files"]')
     for width, height in [(844,390), (667,375), (320,568)]:
         await page.set_viewport_size({'width':width, 'height':height})
-        await tap_at_center(page, more)
-        rect = await action_list.bounding_box()
-        assert rect and rect['x'] >= 0 and rect['x'] + rect['width'] <= width, (width, height, rect)
-        assert rect['y'] >= 0 and rect['y'] + rect['height'] <= height, rect
-        if await action_list.evaluate('el => el.scrollHeight > el.clientHeight'):
-            client = await page.context.new_cdp_session(page)
-            x, y = rect['x'] + rect['width'] / 2, rect['y'] + rect['height'] - 25
-            await client.send('Input.dispatchTouchEvent', {'type':'touchStart', 'touchPoints':[{'x':x,'y':y}]})
-            for delta in range(20, 181, 20):
-                await client.send('Input.dispatchTouchEvent', {'type':'touchMove', 'touchPoints':[{'x':x,'y':y-delta}]})
-            await client.send('Input.dispatchTouchEvent', {'type':'touchEnd', 'touchPoints':[]})
-            await client.detach()
-            await page.wait_for_function('document.querySelector(".overflow-list").scrollTop > 0')
-        # DAW map: the overflow holds only Save / Open / Review; Song is a first-class tab.
-        await expect(menu.get_by_role('button', name='Review', exact=True)).to_be_in_viewport(ratio=1)
+        await tap_tab(page, projects)
+        for name in ('Save', 'Open', 'Review'):
+            await expect(page.locator('#other-view').get_by_role('button', name=name, exact=True)).to_be_in_viewport(ratio=1)
+        review = page.locator('#other-view').get_by_role('button', name='Review', exact=True)
+        await tap_at_center(page, review)
+        await expect(page.locator('#review-dialog')).to_be_visible()
         await page.keyboard.press('Escape')
-        await expect(action_list).to_be_hidden()
-        await tap_at_center(page, page.locator('.tab[data-view="song"]'))
-        await expect(page.locator('#song-add')).to_be_visible()
+        await expect(page.locator('#review-dialog')).to_be_hidden()
+        await expect(review).to_be_focused()
 
-        await tap_at_center(page, more)
-        await menu.get_by_role('button', name='Review', exact=True).focus()
-        await page.keyboard.press('Escape')
-        await expect(action_list).to_be_hidden()
-        await expect(more).to_be_focused()
-
-        await tap_at_center(page, page.locator('.tab[data-view="song"]'))
+        await tap_tab(page, page.locator('.tab[data-view="song"]'))
         await expect(page.locator('#song-add')).to_be_visible()
-        await tap_at_center(page, page.locator('.tab[data-view="patterns"]'))
+        await tap_tab(page, page.locator('.tab[data-view="patterns"]'))
         await expect(page.locator('[data-launch-part]')).to_have_count(160)
 
         for kit in ['909','808']:
             await tap_at_center(page, page.get_by_role('button', name=kit, exact=True))
-            await tap_at_center(page, page.get_by_role('button', name='Sequence', exact=True))
+            await tap_tab(page, page.get_by_role('button', name='Sequence', exact=True))
             await expect(page.locator('[data-drum-note]')).to_have_count(176)
             # DAW map: no 909/808 Notes piano roll; the 11x16 step grid is the drum editor.
             await expect(page.get_by_role('button', name='Notes', exact=True)).to_have_count(0)
@@ -446,17 +434,19 @@ async def redraw_keyboard_focus(page):
 
 
 async def motion_keyboard_selection(page):
-    await page.locator('.tab[data-view="locks"]').click()  # DAW map: Motion is a tab
-    step = page.get_by_role('spinbutton', name='Step')
-    value = page.get_by_role('spinbutton', name='WAVE')  # DAW map: the value field is named for its parameter
-    undo = page.locator('#undo')  # DAW map: one Undo in the transport, no second Motion Undo
+    # DAW map: Motion is the labeled MIAMI WAVE lane under the Bass B roll (one transport Undo).
+    await page.locator('.tab[data-view="locks"]').click()
+    await expect(page.locator('#roll-view')).to_be_visible()
+    await expect(page.locator('[data-engine="miami"]')).to_have_attribute('aria-pressed', 'true')
+    lane = page.locator('#roll-motion')
+    await expect(lane).to_contain_text('WAVE')
+    undo = page.locator('#undo')
     for number, key in [(6,'Enter'), (9,'Space')]:
         cell = page.get_by_role('button', name=f'Step {number}, unset', exact=True)
         await cell.press(key)
         await expect(cell).to_be_focused()
         await expect(cell).to_have_attribute('aria-pressed', 'true')
-        await expect(step).to_have_value(str(number))
-        await expect(value).to_have_value('')
+        await expect(page.locator('#motion-readout')).to_have_text(f'Step {number} · unset')
         await expect(undo).to_be_disabled()
 
 
@@ -673,16 +663,12 @@ async def break_and_tape(page):
     await expect(page.locator('[data-break-step="15"]')).to_have_attribute('data-value','0')
     await expect(page.locator('[data-break-loop="0"][data-break-value=""]')).to_have_attribute('aria-pressed','true')
     assert not await page.locator('#roll-view').is_visible()
-    await page.get_by_label('More actions').click()
-    await page.locator('[data-break-view="notes"]').click()
-    await expect(page.locator('.overflow-list')).to_be_hidden()
-    legacy = page.locator('[data-note="draft998"]')
-    await expect(legacy).to_be_visible()
-    await legacy.press('ArrowUp')
+    # DAW map: BREAK Sequence is the 16 slice + HIT view only; there is no BREAK Notes roll.
+    await expect(page.locator('[data-break-view]')).to_have_count(0)
+    await expect(page.locator('[data-note="draft998"]')).to_be_hidden()
     legacy_file = await draft_state(page)
-    assert next(n for n in legacy_file['notes'] if n['id']=='draft998')['note'] == 61
+    assert next(n for n in legacy_file['notes'] if n['id']=='draft998')['note'] == 60  # kept untouched in the Draft
     assert 'breakSequence' not in legacy_file
-    await page.locator('[data-break-view="slices"]').click()
     await page.locator('[data-engine="chicago"]').click()
     await expect(page.locator('#roll-view')).to_be_visible()
     await page.locator('#connect').click()

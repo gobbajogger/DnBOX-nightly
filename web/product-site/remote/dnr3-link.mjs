@@ -79,7 +79,7 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
     if (/just one/.test(note)) return 'one DnBOX only';
     if (/No DnBOX MIDI/.test(note)) return 'no DnBOX found';
     if (/didn.t answer/.test(note)) return 'no answer';
-    if (/Allow MIDI/.test(note)) return 'MIDI blocked';
+    if (/MIDI access blocked|Allow MIDI/.test(note)) return 'MIDI blocked';
     return 'not connected';
   }
   function show(state, note = '', noReply = false) {
@@ -137,7 +137,7 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
         ? 'DnBOX MIDI was detected, but DnBOX didn’t answer Remote. Edits stay in Draft. Check USB and use firmware that supports Remote, then try again.'
         : error?.code === 'unavailable' || /timeout/i.test(String(error?.message))
           ? 'DnBOX didn’t answer. Check the USB connection, then try again.'
-          : 'Could not connect. Allow MIDI access in your browser and try again.', noReply);
+          : 'MIDI access blocked', noReply);
     } finally { busy = false; }
   }
   button?.addEventListener('click', () => { if (client) void disconnect(); else void connect(); });

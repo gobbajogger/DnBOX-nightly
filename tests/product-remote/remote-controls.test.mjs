@@ -155,7 +155,7 @@ test('drum pages: four pages of 16 cover the firmware 64 steps; steps past LENGT
   const nav = renderDrumNav({page: 1, params: false, length: 20});
   assert.deepEqual([...nav.matchAll(/data-drum-page="(\d)"/g)].map(m => m[1]), ['0', '1', '2', '3']);
   assert.match(nav, /data-drum-page="1" aria-pressed="true"/);
-  assert.match(nav, /data-drum-page="2" aria-pressed="false" class="beyond"/);
+  assert.match(nav, /data-drum-page="2" aria-pressed="false" style="--beyond:1"/);
   const hits = Array.from({length: 11}, (_, v) => Array.from({length: 16}, (_, s) => v === 0 && s === 0));
   const grid = renderFunkyBeatsDrums({kit: '909', notes: [], endSample: 88200, accents: Array(16).fill(false), offset: 16, hits, length: 20});
   assert.equal((grid.match(/data-drum-step=/g) ?? []).length, 176);

@@ -33,7 +33,7 @@ for (const denied of [false, true]) {
     assert.equal(get('connect')['aria-pressed'], 'false');
     assert.equal(get('draft-project-label').hidden, false);
     assert.equal(get('connection-result').hidden, false);
-    assert.match(get('connection-message').textContent, denied ? /Allow MIDI access/ : /Web MIDI isn’t available.*Draft/);
+    assert.match(get('connection-message').textContent, denied ? /MIDI access blocked/ : /Web MIDI isn’t available.*Draft/);
     assert.equal(get('close-connection').focused, true);
     assert.deepEqual(await link.send(tempoEdit(126)), {sent: false});
     get('close-connection').click();

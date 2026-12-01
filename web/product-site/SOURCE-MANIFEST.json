@@ -769,8 +769,8 @@
     },
     {
       "path": "remote/app.mjs",
-      "bytes": 126663,
-      "sha256": "2d5463e3e610bdcc4ee80d2fb5e231f936018cc25ae6388f41f0532fb30cf127"
+      "bytes": 126974,
+      "sha256": "92620b99d3f5ec3a7e076bd16fc525241e48262c4d55913ee1b5e52fa2f8b9af"
     },
     {
       "path": "remote/assets/Barlow-OFL.txt",
@@ -799,8 +799,8 @@
     },
     {
       "path": "remote/break-sequence.mjs",
-      "bytes": 11418,
-      "sha256": "e2dce5429562c7fd75f8c880a6c00539b6e74098ed4284da7fcd8cd37b1b032d"
+      "bytes": 11360,
+      "sha256": "333c10d90862833fef9d2d8d076e91d71ae2073c3390549343aad684f471a77a"
     },
     {
       "path": "remote/catalog.json",
@@ -824,13 +824,13 @@
     },
     {
       "path": "remote/daw-ui.mjs",
-      "bytes": 8827,
-      "sha256": "7a7ee006eddb2679f136bfe211f8d4571facdb863ebe2c59d8dc0377c40236db"
+      "bytes": 8852,
+      "sha256": "6aae19bb2620d7278de77fbe5b8e91a501336a552c59a55127dcfdeff4129525"
     },
     {
       "path": "remote/daw.css",
-      "bytes": 25466,
-      "sha256": "2984f58e6821bbdb5013ed2418068eb208ab714022d428a1522b4339539d944a"
+      "bytes": 26864,
+      "sha256": "8a0db600aef08d42c0e1e4bbdbb8c89d495f39252f0af21fd8095d8a03e3d68d"
     },
     {
       "path": "remote/device/app.mjs",
@@ -909,8 +909,8 @@
     },
     {
       "path": "remote/dnr3-link.mjs",
-      "bytes": 13649,
-      "sha256": "94d6118e11fceb99a48071a790f980f97b85799bc810a8dd74b8aa9b55db7194"
+      "bytes": 13621,
+      "sha256": "00b282954e0a8c83a30f345289d02e6f0685c87c25f4832b8baf46a05da7e0bf"
     },
     {
       "path": "remote/dnr3-mix.mjs",
@@ -964,8 +964,8 @@
     },
     {
       "path": "remote/drum-options.mjs",
-      "bytes": 4770,
-      "sha256": "d54952507892a6e4c367ce1cc626b344b28c2fddf21c049059c1c2683e1fbc13"
+      "bytes": 4808,
+      "sha256": "445e397b9eaea7ab9409b09cc09437cac19402db63df889dc160386d437b5106"
     },
     {
       "path": "remote/drum-voice-icons.generated.mjs",
@@ -1024,8 +1024,8 @@
     },
     {
       "path": "remote/glyph-live.mjs",
-      "bytes": 5933,
-      "sha256": "08568bf16d81a7992067dda158c0e91d7900882cde9be1467453241343993c5c"
+      "bytes": 6052,
+      "sha256": "8717b0e7600848a7bd7c57858bd611fbb4b80bae701769681a2ef6148e47d596"
     },
     {
       "path": "remote/glyph-registry.mjs",
@@ -1034,8 +1034,8 @@
     },
     {
       "path": "remote/glyph-render.mjs",
-      "bytes": 21613,
-      "sha256": "42f747a3852803394e20335944e623e08c0efdf4577007bdfa73bb21b4184d78"
+      "bytes": 24582,
+      "sha256": "c6c37754b7b5ae0293d17b317a09fc19559e1470f3b45a684014bb73ada55b22"
     },
     {
       "path": "remote/glyphs.mjs",
@@ -1064,8 +1064,8 @@
     },
     {
       "path": "remote/index.html",
-      "bytes": 9491,
-      "sha256": "90943b10d3ea6d0ce9c2707f0f86cc00fe3003b8819c5222944bfdbd25771273"
+      "bytes": 9285,
+      "sha256": "1bda64059b5ec9b73e73d67b8af3e162241e8b19258d8deaebdf695e9923fb1f"
     },
     {
       "path": "remote/keybed-scroll.mjs",
@@ -1214,8 +1214,8 @@
     },
     {
       "path": "remote/style.css",
-      "bytes": 52637,
-      "sha256": "3b20ac71320004810f3e6d9b250f08ab4211723f65d8ddc9ba613ce14eca7aa2"
+      "bytes": 52836,
+      "sha256": "dfcbae83695a41f9ce0907ddb1760a4586ef65f084257b622a7fa724843d04e2"
     },
     {
       "path": "remote/tempo-control.mjs",
