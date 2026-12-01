@@ -78,6 +78,11 @@ export function placedPitch(snapshot, step) {
   for (let i=step-1;i>=0;i--) if (snapshot.steps[i]?.gate===1) return snapshot.steps[i].note;
   return 48;
 }
+// One tap on a Rest places a note. The step does not need to be selected first.
+// A tap on a Note or Tie only selects it (velocity/accent/slide/end stay on a Note).
+export function bassStepTap(snapshot, step) {
+  return snapshot?.steps[step]?.gate===0 ? 'place' : 'select';
+}
 export async function writeBassLength(rpc, snapshot, length, current=()=>true) {
   if (!bounded(length,64)||length===0) throw Error('Pattern length must be 1–64 steps');
   const addr=getAddress(await rpc.state(),snapshot.part);
@@ -140,7 +145,7 @@ export function mountBassRoll(root, link, getPart, onScope=()=>{}) {
       }).join('');
       const rec=snapshot.steps[selected??-1];
       const canWrite=!locked&&snapshot.crc!==KEEP;
-      const edit=rec?.gate===1?`<div class="bass-live-fields"><strong>Step ${selected+1}: ${pitch(rec.note)}</strong><label>Velocity (0 = default)<input data-roll-field="velocity" data-roll-focus="velocity" type="number" min="0" max="127" value="${rec.velocity}" ${canWrite?'':'disabled'}></label><label>Release fraction (0 = full)<input data-roll-field="end" data-roll-focus="end" type="number" min="0" max="15" value="${rec.end}" ${canWrite?'':'disabled'}></label><button data-roll-field="accent" data-roll-focus="accent" aria-pressed="${!!rec.accent}" ${canWrite?'':'disabled'}>Accent</button><button data-roll-field="slide" data-roll-focus="slide" aria-pressed="${!!rec.slide}" ${canWrite?'':'disabled'}>Slide</button></div>`:(rec?.gate===0?`<p>Step ${selected+1}: Rest · tap it again to place a note.</p>`:'<p>Select a note step to edit its supported fields.</p>');
+      const edit=rec?.gate===1?`<div class="bass-live-fields"><strong>Step ${selected+1}: ${pitch(rec.note)}</strong><label>Velocity (0 = default)<input data-roll-field="velocity" data-roll-focus="velocity" type="number" min="0" max="127" value="${rec.velocity}" ${canWrite?'':'disabled'}></label><label>Release fraction (0 = full)<input data-roll-field="end" data-roll-focus="end" type="number" min="0" max="15" value="${rec.end}" ${canWrite?'':'disabled'}></label><button data-roll-field="accent" data-roll-focus="accent" aria-pressed="${!!rec.accent}" ${canWrite?'':'disabled'}>Accent</button><button data-roll-field="slide" data-roll-focus="slide" aria-pressed="${!!rec.slide}" ${canWrite?'':'disabled'}>Slide</button></div>`:(rec?.gate===0?`<p>Step ${selected+1}: Rest</p>`:'<p>Select a note step to edit its supported fields.</p>');
       node.innerHTML=controls+`<p role="status">Firmware · Active ${pattern} · ${message||'Confirmed'}${!canWrite&&snapshot.crc===KEEP?' · Steps are read-only (CRC guard unavailable)':''}</p>
       <div class="bass-live-pages"><label>Pattern length<input data-roll-length data-roll-focus="length" type="number" min="1" max="64" value="${count}" ${locked?'disabled':''}></label>${Array.from({length:Math.ceil(count/16)},(_,i)=>`<button data-roll-page="${i}" data-roll-focus="page-${i}" aria-pressed="${i===page}">${i*16+1}–${Math.min(count,(i+1)*16)}</button>`).join('')}</div>
       <div class="bass-live-steps">${grid}</div>${edit}<p>Pitch changes, ties, chance and group edits are Draft only. The firmware protocol cannot safely preserve chords during pitch edits.</p>`;
@@ -197,9 +202,10 @@ export function mountBassRoll(root, link, getPart, onScope=()=>{}) {
     else if(b.dataset.rollPage!==undefined){page=Number(b.dataset.rollPage);paint();}
     else if(b.dataset.rollStep!==undefined){
       const step=Number(b.dataset.rollStep);
-      // a second tap on a selected rest places a note there (STEP_SET, then STEP_GET readback)
-      if(selected===step&&snapshot?.steps[step]?.gate===0)void change('place',step);
-      else {selected=step;paint();}
+      // one tap on a Rest places a note there (STEP_GET, guarded STEP_SET, STEP_GET readback)
+      selected=step;
+      if(bassStepTap(snapshot,step)==='place')void change('place',step);
+      else paint();
     }
     else if(b.dataset.rollField){const f=b.dataset.rollField;void change(f,1-snapshot.steps[selected][f]);}
   });
