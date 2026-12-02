@@ -728,13 +728,84 @@ async def break_and_tape(page):
     await expect(page.locator('[data-break-step="2"]')).to_have_attribute('data-value','6')
     assert await page.locator('#apply').count() == 0
 
+async def draft_arp_navigation(page):
+    # Pass22 s18 was Miami Sequence + WAVE, not ARP. Use all source-backed ARP engines,
+    # and explicitly prove that Miami does not advertise an ARP shortcut.
+    for width, height in [(844,390), (390,844), (1024,640)]:
+        await page.set_viewport_size({'width':width, 'height':height})
+        await page.locator('[data-engine="chicago"]').click()
+        await page.locator('.tab[data-view="sound"]').click()
+        for engine in ['CHICAGO', 'SUPERJ6', 'SYNTH ONE']:
+            await page.locator('#sound-bank').select_option(label=engine)
+            await page.locator('.tab[data-view="roll"]').click()
+            arp = page.locator('#open-synth-sequence')
+            await expect(arp).to_be_visible()
+            await expect(arp).to_have_attribute('aria-controls', 'other-view')
+            await arp.press('Enter')
+            await expect(page.locator('.tab[data-view="sound"]')).to_have_attribute('aria-current', 'page')
+            section = page.locator('#other-view .daw-sound .fw-section.current')
+            await expect(section).to_have_attribute('aria-label', re.compile(r'^\d+ ARP'))
+            card = section.locator('.fwc[data-param]').first
+            await expect(card).to_be_focused()
+            await expect(card).to_be_in_viewport()
+            await expect(page.locator('#live-synth-sequence')).to_be_hidden()
+            await page.locator('.tab[data-view="roll"]').click()
+            await page.locator('.tab[data-view="sound"]').click()
+        await page.locator('#sound-bank').select_option(label='MIAMI')
+        await page.locator('.tab[data-view="roll"]').click()
+        await expect(page.locator('#open-synth-sequence')).to_be_hidden()
+        await page.locator('#open-synth-sequence').evaluate('el => el.click()')
+        await expect(page.locator('#roll-view')).to_be_visible()
+
+
+async def connection_notice_layout(page):
+    # Pass22 s63 at 844x390: no three-line permission-error message and no
+    # new row that takes space from the last pitch or lane. Mock MIDI only.
+    await page.set_viewport_size({'width':844, 'height':390})
+    await page.evaluate('document.fonts.ready.then(() => true)')
+    before = await page.locator('.strip-row').bounding_box()
+    button = page.locator('#connect')
+    original_width = (await button.bounding_box())['width']
+    await button.click()
+    panel = page.locator('#connection-result')
+    await expect(page.locator('#conn-state')).to_have_text('Draft · MIDI blocked')
+    await expect(panel).to_be_visible()
+    await expect(panel).to_have_attribute('data-at', 'beside')
+    await expect(page.locator('#connection-message')).to_have_text('MIDI access blocked')
+    sizes = await page.evaluate("""() => {
+        const panel = document.querySelector('#connection-result');
+        const message = document.querySelector('#connection-message');
+        const heading = document.querySelector('#connection-heading');
+        const range = document.createRange();
+        range.selectNodeContents(message);
+        const box = panel.getBoundingClientRect(), text = range.getBoundingClientRect();
+        const redo = document.querySelector('#redo').getBoundingClientRect();
+        const status = document.querySelector('#conn-state').getBoundingClientRect();
+        const connect = document.querySelector('#connect').getBoundingClientRect();
+        return {lines:range.getClientRects().length, font:parseFloat(getComputedStyle(message).fontSize),
+            fits:text.top >= box.top + 2 && text.bottom <= box.bottom - 2,
+            headingFits:heading.getBoundingClientRect().top >= box.top,
+            statusClear:status.left >= redo.right + 8 && status.right <= box.left,
+            pointerClear:box.right < connect.left, buttonWidth:connect.width};
+    }""")
+    assert sizes['lines'] == 1 and sizes['font'] >= 11 and sizes['fits'], sizes
+    assert sizes['headingFits'] and sizes['statusClear'] and sizes['pointerClear'], sizes
+    assert sizes['buttonWidth'] >= 44, sizes
+    assert abs((await page.locator('.strip-row').bounding_box())['y'] - before['y']) < 1
+    await expect(page.locator('#close-connection')).to_be_focused()
+    await page.locator('#close-connection').press('Enter')
+    await expect(panel).to_be_hidden()
+    await expect(button).to_be_focused()
+    assert abs((await button.bounding_box())['width'] - original_width) < 1
+
+
 async def browser_cases():
     notice = (ROOT / 'LICENSES/FunkyBeats-MIT.md').read_text()
     assert 'Permission is hereby granted' in notice
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(chromium_sandbox=True)
         try:
-            for case in (reachable_navigation, keyboard_note_navigation, redraw_keyboard_focus, motion_keyboard_selection, roll, sequencer, mixer, launcher, synth, gesture_edits, gesture_delete, gesture_navigation, shift_wheel_pan, no_tool_row, step_roll, step_drums, step_window_boundary, thin_step_lanes, break_and_tape, full_envelopes):
+            for case in (reachable_navigation, keyboard_note_navigation, redraw_keyboard_focus, motion_keyboard_selection, roll, sequencer, mixer, launcher, synth, gesture_edits, gesture_delete, gesture_navigation, shift_wheel_pan, no_tool_row, step_roll, step_drums, step_window_boundary, thin_step_lanes, break_and_tape, full_envelopes, draft_arp_navigation, connection_notice_layout):
                 context = await browser.new_context(viewport={'width': 844, 'height': 390}, has_touch=True)
                 await context.route('**/*', serve)
                 page = await context.new_page()
@@ -749,7 +820,7 @@ async def browser_cases():
                 await context.close()
         finally:
             await browser.close()
-    print('FUNKYBEATS-BROWSER pages=20 failures=0')
+    print('FUNKYBEATS-BROWSER pages=22 failures=0')
 
 async def main():
     global SOURCE

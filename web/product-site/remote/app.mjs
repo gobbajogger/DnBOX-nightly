@@ -751,6 +751,8 @@ function renderSequenceSynth(){
  const draftArp=view==='roll'&&!available&&soundSlot()>=0&&!remoteLink?.connected()&&engineHasArp();
  $('synth-sequence-nav').hidden=!(available||draftArp);
  $('open-synth-sequence').hidden=open;
+ // Draft opens Sound; Live opens the negotiated sequence editor.
+ $('open-synth-sequence').setAttribute('aria-controls',draftArp?'other-view':'live-synth-sequence');
  {/* pass14 #4: ARP carries the same on/off lamp as Draw: lit when the part's ARPEGGIATOR ON is on. */const on=arpIsOn(),b=$('open-synth-sequence');if(on===null)b.removeAttribute('data-on');else b.dataset.on=String(on);b.title=on===null?'ARP':'ARP '+(on?'on':'off')+' · open ARP';}
  $('return-bass-roll').hidden=!open;
  root.hidden=!open;
@@ -778,7 +780,17 @@ function selectSynthSequence(open){
  if(!open)paintNotes();
  $(open?'return-bass-roll':'open-synth-sequence').focus({preventScroll:true});
 }
-$('open-synth-sequence')?.addEventListener('click',()=>{if(view==='roll'&&soundSlot()>=0&&!remoteLink?.connected()){soundJump='ARP';setView('sound');return;}selectSynthSequence(true);});var soundJump=null;
+$('open-synth-sequence')?.addEventListener('click',()=>{
+ if(view==='roll'&&soundSlot()>=0&&!remoteLink?.connected()){
+  if(!engineHasArp())return;
+  soundJump='ARP';setView('sound');
+  // The initiating button disappears. Move focus to the selected firmware ARP section,
+  // letting the browser reveal it in the portrait Sound scroller.
+  $('other-view')?.querySelector?.('.daw-sound .fw-section.current .fwc[data-param]')?.focus?.();
+  return;
+ }
+ selectSynthSequence(true);
+});var soundJump=null;
 $('return-bass-roll')?.addEventListener('click',()=>selectSynthSequence(false));
 const typedSynthView=createSynthView({link:()=>remoteLink,onChange:state=>{
  confirmedTyped=state;
