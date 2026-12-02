@@ -1527,21 +1527,27 @@ if(typeof document.addEventListener==='function'){
  },{passive:false});
  // DAW map: the overflow closes whenever a dialog opens (Review, Open, Connect...); focus then returns to its toggle.
  if(typeof MutationObserver==='function'&&moreActions)new MutationObserver(()=>{if(moreActions.open&&document.querySelector('dialog[open]'))closeMoreActions(false);}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
- // The Connect result is a popover over the header: a press anywhere else dismisses it.
- // It opens below the header so the tabs and part chips stay visible.
- {const head=document.querySelector('header.top'),setHead=()=>document.documentElement?.style?.setProperty('--head-h',(head?.getBoundingClientRect?.().height||64)+'px');setHead();if(typeof ResizeObserver==='function'&&head)new ResizeObserver(setHead).observe(head);}
- // pass13 #36: the Connection result is attached to the Connect button it reports on (dropped from its bottom edge,
- // right-aligned to it), not a free panel over the roll.
- {const panel=$('connection-result');if(panel&&globalThis.MutationObserver){const place=()=>{const d=$('conn-state'),body=globalThis.document?.body;if(panel.hidden){if(d)d.style.marginRight='';body?.style?.removeProperty?.('--conn-push');return;}const b=$('connect')?.getBoundingClientRect?.();if(!b)return;const W=globalThis.innerWidth??b.right,H=globalThis.innerHeight??0;const below=()=>{if(d)d.style.marginRight='';panel.dataset.at='below';panel.style.top=Math.round(b.bottom+6)+'px';panel.style.height='';panel.style.right=Math.round(W-b.right)+'px';const box=panel.getBoundingClientRect?.();if(box)panel.style.setProperty('--conn-ptr',Math.max(4,Math.min(box.width-14,Math.round(box.right-b.left-b.width/2-5)))+'px');const h=box?.height;if(h)body?.style?.setProperty?.('--conn-push',Math.round(h+8)+'px');};if(W<=600&&H>W){below();return;}body?.style?.removeProperty?.('--conn-push');panel.dataset.at='beside';panel.style.top=Math.round(b.top-2)+'px';panel.style.height=Math.round(b.height+4)+'px';panel.style.right=Math.round(W-b.left+9)+'px';if(d){d.style.marginRight='';const w=panel.getBoundingClientRect?.().width||0;d.style.marginRight=Math.round(w+9)+'px';const t=d.getBoundingClientRect?.(),u=$('redo')?.getBoundingClientRect?.();if(t&&u&&t.left<u.right+8)below();}};/* pass17 #3/#4, pass18 #2/#3/#4: landscape: the note sits between the header status and Connect, its pointer just short of Connect; the status text moves left into the transport row's free gap (still whole, uncovered), so nothing below the header moves. Portrait, or a note too long for that gap: directly under Connect, pointer up at it, the part strip moving down by the note's own height. */new MutationObserver(place).observe(panel,{attributes:true,attributeFilter:['hidden']});globalThis.addEventListener?.('resize',place);}}
- document.addEventListener('pointerdown',e=>{const panel=$('connection-result');if(!panel||panel.hidden||panel.contains(e.target)||e.target.closest?.('#connect'))return;panel.hidden=true;},true);
+ const connectionResult=$('connection-result');
+ document.addEventListener('pointerdown',e=>{
+  if(!connectionResult||connectionResult.hidden||connectionResult.contains(e.target)||e.target.closest?.('#connect'))return;
+  // Let the clicked control take focus after returning it from Close.
+  if(connectionResult.contains(document.activeElement))$('close-connection').click();
+  else connectionResult.hidden=true;
+ },true);
  const help=$('help-sheet');if(help&&$('help-body'))$('help-body').innerHTML=helpHtml();
  let helpHold=null,helpByHold=false;
  const openHelp=modal=>{if(!help||help.open)return;closeMoreActions(false);if(modal&&help.showModal)help.showModal();else help.setAttribute('open','');};
  const closeHelp=()=>{if(help?.open){help.close?.();help.removeAttribute('open');}};
+ $('open-help')?.addEventListener('click',()=>openHelp(true));
  document.addEventListener('keyup',e=>{if(e.key==='h'||e.key==='H'){clearTimeout(helpHold);helpHold=null;if(helpByHold){helpByHold=false;closeHelp();}}});
  document.addEventListener('keydown',e=>{
   if(e.defaultPrevented)return;
   const mod=e.metaKey||e.ctrlKey,inDialog=e.target.closest?.('dialog[open]');
+  if(e.key==='Escape'&&!inDialog&&connectionResult&&!connectionResult.hidden){
+   e.preventDefault();
+   $('close-connection').click();
+   return;
+  }
   if(mod&&!e.altKey&&(e.key==='z'||e.key==='Z'||e.key==='y')){if(typing(e.target)&&e.target.type!=='range')return;e.preventDefault();performHistory(e.key==='y'||e.shiftKey);return;}
   if(mod&&(e.key==='c'||e.key==='v')&&e.target.closest?.('#roll-scroll')){e.preventDefault();$(e.key==='c'?'copy':'paste')?.click();return;}
   if(mod||e.altKey||typing(e.target)||inDialog)return;

@@ -15,10 +15,15 @@
 <div class="transport-bar" role="toolbar" aria-label="Transport">
 <div class="transport" data-live="false"><button id="play" class="btn" type="button" aria-label="Play" disabled>Play</button><button id="stop" class="btn" type="button" aria-label="Stop" disabled>Stop</button><button id="rec" class="btn" type="button" aria-label="Record" aria-pressed="false" disabled>REC</button></div>
 <span class="tempo-ctl" role="group" aria-label="BPM controls"><button type="button" class="tempo-btn" data-tempo="down" aria-label="Decrease BPM" title="Decrease BPM">−</button><span class="tempo-center"><span id="tempo" class="tempo-value" title="Adjust tempo" aria-haspopup="dialog">125 BPM</span><span class="tempo-state sr-only" id="tempo-state" role="status">Local</span></span><button type="button" class="tempo-btn" data-tempo="up" aria-label="Increase BPM" title="Increase BPM">+</button><button type="button" class="tempo-btn tap" data-tempo="tap" aria-label="Tap tempo" aria-pressed="false" title="Tap to set BPM">TAP</button><button type="button" id="tempo-reset" class="tempo-btn" data-tempo="reset" aria-label="Reset BPM" hidden>↺</button></span>
+<div class="transport-readouts">
 <span class="position" aria-label="Position"><output id="bar-beat" aria-label="Bar and beat">1.1</output><strong id="pattern-no">P1</strong></span>
 <div class="history"><button id="undo" class="btn icon" type="button" aria-label="Undo" title="Undo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4 2.5 7.5 6 11M3 7.5h6.5a3.5 3.5 0 0 1 0 7H8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="redo" class="btn icon" type="button" aria-label="Redo" title="Redo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 4l3.5 3.5L10 11M13 7.5H6.5a3.5 3.5 0 0 0 0 7H8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+<div class="session-controls">
 <span id="conn-state" class="conn-state" data-session="disconnected" role="status">Draft</span>
-<button id="connect" class="btn connect" type="button">Connect</button>
+<button id="connect" class="btn connect" type="button" aria-controls="connection-result">Connect</button>
+<button id="open-help" class="btn" type="button" aria-haspopup="dialog" aria-controls="help-sheet">Help</button>
+</div>
+</div>
 <!-- DAW map: Save / Open / Review live once, on Projects. These are their shared actions, not a second menu. -->
 <div id="draft-actions" hidden>
 <button id="draft-save" class="btn" type="button" tabindex="-1">Save</button>
@@ -64,8 +69,8 @@
 <button type="button" id="zoom-step" hidden>Zoom</button>
 <input id="zoom" type="range" min="1" max="4" step=".25" value="1" hidden aria-label="Zoom">
 </div>
-</header>
 <aside id="connection-result" aria-labelledby="connection-heading" hidden><h2 id="connection-heading">Connection</h2><p id="connection-message" role="status"></p><button type="button" id="close-connection">Close</button></aside>
+</header>
 <main aria-describedby="edit-scope">
 <p id="edit-scope" class="sr-only"></p>
 
@@ -144,7 +149,7 @@
 <button type="submit">Close</button>
 </form>
 </dialog>
-<dialog id="help-sheet" aria-labelledby="help-title"><h2 id="help-title">HELP</h2><div id="help-body"></div><form method="dialog"><button type="submit">Close</button></form></dialog>
+<dialog id="help-sheet" aria-labelledby="help-title"><h2 id="help-title">Help</h2><div id="help-body"></div><form method="dialog"><button type="submit">Close</button></form></dialog>
 <dialog id="review-dialog" aria-labelledby="review-title"><form method="dialog"><h2 id="review-title">Review</h2><div id="changes"></div><button type="submit">Close</button></form></dialog>
 <dialog id="draft-dialog" aria-labelledby="draft-title" aria-describedby="draft-preview"><h2 id="draft-title">Open draft</h2><p id="draft-preview"></p><button id="draft-cancel" type="button" autofocus>Cancel</button><button id="draft-replace" type="button" disabled>Replace local draft</button></dialog>
 <script type="module" src="startup.mjs"></script>

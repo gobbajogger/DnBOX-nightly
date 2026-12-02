@@ -755,57 +755,100 @@ async def draft_arp_navigation(page):
 
 
 async def connection_notice_layout(page):
-    # Pass22 s63 at 844x390: no three-line permission-error message and no
-    # new row that takes space from the last pitch or lane. Mock MIDI only.
-    await page.set_viewport_size({'width':844, 'height':390})
-    await page.evaluate('document.fonts.ready.then(() => true)')
-    before = await page.locator('.strip-row').bounding_box()
+    shell = page.locator('.daw-top')
     button = page.locator('#connect')
-    original_width = (await button.bounding_box())['width']
-    await button.click()
+    status = page.locator('#conn-state')
     panel = page.locator('#connection-result')
-    await expect(page.locator('#conn-state')).to_have_text('Draft · MIDI blocked')
-    await expect(panel).to_be_visible()
-    await expect(panel).to_have_attribute('data-at', 'beside')
-    await expect(page.locator('#connection-message')).to_have_text('Browser rejected')
-    sizes = await page.evaluate("""() => {
-        const panel = document.querySelector('#connection-result');
-        const message = document.querySelector('#connection-message');
-        const heading = document.querySelector('#connection-heading');
-        const range = document.createRange();
-        range.selectNodeContents(message);
-        const box = panel.getBoundingClientRect(), text = range.getBoundingClientRect();
-        const redo = document.querySelector('#redo').getBoundingClientRect();
-        const status = document.querySelector('#conn-state').getBoundingClientRect();
-        const connect = document.querySelector('#connect').getBoundingClientRect();
-        return {lines:range.getClientRects().length, font:parseFloat(getComputedStyle(message).fontSize),
-            fits:text.top >= box.top + 2 && text.bottom <= box.bottom - 2,
-            headingFits:heading.getBoundingClientRect().top >= box.top,
-            statusClear:status.left >= redo.right + 8 && status.right <= box.left,
-            pointerClear:box.right < connect.left, buttonWidth:connect.width};
-    }""")
-    assert sizes['lines'] == 1 and sizes['font'] >= 11 and sizes['fits'], sizes
-    assert sizes['headingFits'] and sizes['statusClear'] and sizes['pointerClear'], sizes
-    assert sizes['buttonWidth'] >= 44, sizes
-    assert abs((await page.locator('.strip-row').bounding_box())['y'] - before['y']) < 1
-    await expect(page.locator('#close-connection')).to_be_focused()
-    await page.locator('#close-connection').press('Enter')
-    await expect(panel).to_be_hidden()
-    await expect(button).to_be_focused()
-    assert abs((await button.bounding_box())['width'] - original_width) < 1
-    for width,height in [(390,844),(320,568)]:
-        await page.set_viewport_size({'width':width,'height':height})
-        await button.click()
+    message = page.locator('#connection-message')
+    close = page.locator('#close-connection')
+
+    async def geometry():
+        return [await page.locator(selector).bounding_box() for selector in (
+            '.daw-top', '.transport-bar', '.strip-row', '#connect', '#roll-scroll', '#velocity',
+        )]
+
+    for width, height in [(844, 390), (390, 844), (320, 568), (667, 375), (1440, 900)]:
+        await page.set_viewport_size({'width': width, 'height': height})
+        await page.evaluate('document.fonts.ready.then(() => true)')
+        before = await geometry()
+        if (width, height) == (844, 390):
+            assert before[0]['height'] <= 82, before[0]
+            assert before[1]['y'] + before[1]['height'] <= before[2]['y'], before
+        await button.press('Enter')
         await expect(panel).to_be_visible()
-        await expect(panel).to_have_attribute('data-at','below')
-        await expect(page.locator('#connection-message')).to_have_text('Browser rejected')
-        bounds=await panel.bounding_box()
-        strip=await page.locator('.strip-row').bounding_box()
-        assert bounds['x']>=0 and bounds['x']+bounds['width']<=width+1, bounds
-        assert bounds['width']>=width-16 and bounds['y']+bounds['height']<=strip['y']+1, (bounds,strip)
-        assert await page.locator('#connection-message').evaluate("e => e.scrollWidth <= e.clientWidth+1")
-        await page.locator('#close-connection').click()
+        await expect(status).to_have_text('Draft · MIDI blocked')
+        await expect(message).to_have_text('Browser rejected')
+        bounds = await panel.bounding_box()
+        header = await shell.bounding_box()
+        assert bounds['x'] >= 0 and bounds['x'] + bounds['width'] <= width, bounds
+        assert bounds['y'] >= header['y'] + header['height'], (bounds, header)
+        assert bounds['y'] + bounds['height'] <= height, bounds
+        assert await geometry() == before, (width, height, before, await geometry())
+        assert await status.evaluate("""e => {
+            const r = document.createRange();
+            r.selectNodeContents(e);
+            const text = r.getBoundingClientRect(), box = e.getBoundingClientRect();
+            return text.left >= box.left && text.right <= box.right + 1 && text.right <= innerWidth;
+        }""")
+        await expect(close).to_be_focused()
+        await close.press('Escape')
         await expect(panel).to_be_hidden()
+        await expect(button).to_be_focused()
+        await button.click()
+        await close.click()
+        await expect(panel).to_be_hidden()
+        await expect(button).to_be_focused()
+
+    # Simulate the side padding that viewport-fit applies on a notched phone.
+    await page.set_viewport_size({'width': 844, 'height': 390})
+    await page.locator('body').evaluate("e => { e.style.paddingInline = '48px'; }")
+    before = await geometry()
+    help_box = await page.locator('#open-help').bounding_box()
+    assert before[0]['height'] <= 82 and help_box['x'] + help_box['width'] <= 844 - 48, (before[0], help_box)
+    await button.click()
+    bounds = await panel.bounding_box()
+    assert 48 <= bounds['x'] and bounds['x'] + bounds['width'] <= 844 - 48, bounds
+    assert await geometry() == before, (before, await geometry())
+    await close.click()
+    await page.locator('body').evaluate("e => { e.style.paddingInline = ''; }")
+
+    # Use the real unsupported-Web-MIDI diagnostic, which has enough text to
+    # expose horizontal clipping in a narrow portrait overlay.
+    await page.set_viewport_size({'width': 320, 'height': 568})
+    await page.evaluate("Object.defineProperty(navigator, 'requestMIDIAccess', {value: undefined})")
+    before = await geometry()
+    await button.click()
+    await expect(status).to_have_text('Draft · no Web MIDI')
+    await expect(message).to_contain_text('Web MIDI isn’t available')
+    assert await message.evaluate("""e => {
+        const r = document.createRange();
+        r.selectNodeContents(e);
+        const panel = e.closest('aside').getBoundingClientRect();
+        return [...r.getClientRects()].every(text =>
+            text.top >= panel.top && text.bottom <= panel.bottom &&
+            text.left >= panel.left && text.right <= panel.right
+        );
+    }""")
+    assert await geometry() == before, (before, await geometry())
+    await page.locator('[data-engine="miami"]').click()
+    await expect(panel).to_be_hidden()
+    await expect(page.locator('[data-engine="miami"]')).to_have_attribute('aria-pressed', 'true')
+
+
+async def visible_help(page):
+    for width, height in [(844, 390), (390, 844), (320, 568), (667, 375), (1440, 900)]:
+        await page.set_viewport_size({'width': width, 'height': height})
+        button = page.get_by_role('button', name='Help', exact=True)
+        await expect(button).to_be_visible(timeout=1000)
+        bounds = await button.bounding_box()
+        assert bounds['x'] >= 0 and bounds['x'] + bounds['width'] <= width, bounds
+        await button.press('Enter')
+        sheet = page.get_by_role('dialog', name='Help')
+        await expect(sheet).to_be_visible()
+        await expect(sheet).to_contain_text('Ctrl + wheel zooms the roll')
+        await page.keyboard.press('Escape')
+        await expect(sheet).to_be_hidden()
+        await expect(button).to_be_focused()
 
 
 async def sound_surface_layout(page):
@@ -944,7 +987,7 @@ async def browser_cases():
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(chromium_sandbox=True)
         try:
-            for case in (reachable_navigation, keyboard_note_navigation, redraw_keyboard_focus, motion_keyboard_selection, roll, sequencer, mixer, launcher, synth, gesture_edits, gesture_delete, gesture_navigation, shift_wheel_pan, no_tool_row, step_roll, step_drums, step_window_boundary, thin_step_lanes, break_and_tape, full_envelopes, draft_arp_navigation, connection_notice_layout, sound_surface_layout, sequence_surface_routing, touch_workspaces):
+            for case in (reachable_navigation, keyboard_note_navigation, redraw_keyboard_focus, motion_keyboard_selection, roll, sequencer, mixer, launcher, synth, gesture_edits, gesture_delete, gesture_navigation, shift_wheel_pan, no_tool_row, step_roll, step_drums, step_window_boundary, thin_step_lanes, break_and_tape, full_envelopes, draft_arp_navigation, connection_notice_layout, visible_help, sound_surface_layout, sequence_surface_routing, touch_workspaces):
                 context = await browser.new_context(viewport={'width': 844, 'height': 390}, has_touch=True)
                 await context.route('**/*', serve)
                 page = await context.new_page()
@@ -959,7 +1002,7 @@ async def browser_cases():
                 await context.close()
         finally:
             await browser.close()
-    print('FUNKYBEATS-BROWSER pages=25 failures=0')
+    print('FUNKYBEATS-BROWSER pages=26 failures=0')
 
 async def main():
     global SOURCE

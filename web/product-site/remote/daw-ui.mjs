@@ -81,10 +81,10 @@ export function sectionsHtml(sections, current = 0) {
   return '<div class="fw-sections">' + sections.map((s, i) => '<section class="fw-section' + (i === current ? ' current' : '') + '" data-fw-section="' + i + '" aria-label="' + esc(s.n + ' ' + s.title) + '"><h3><b>' + s.n + '</b>' + esc(s.title) + '</h3><div class="fw-cards">' + s.cards.join('') + '</div></section>').join('') + '</div>';
 }
 export const HELP_ROWS = Object.freeze([
-  ['TAP:', 'a step or clip toggles it; a card selects it'],
-  ['DRAG:', 'a card up or down changes its value'],
-  ['HOLD + DRAG:', 'moves in fine steps (or Shift + drag)'],
-  ['DOUBLE TAP:', 'a card resets its value\non the roll, empty adds a note and a note deletes it'],
+  ['STEPS & CLIPS', 'Tap to toggle a step or clip.'],
+  ['SOUND & MIX', 'Drag the graphic or value to adjust it. Drag the fader rail for Level. Swipe elsewhere on a card to scroll. Tap an editable card or fader for precise adjustment.'],
+  ['FINE ADJUST', 'Hold, then drag, or use Shift + drag.'],
+  ['ROLL', 'Double-tap empty space to add a note or a note to delete it. Drag a note to move it or drag its edge to resize it. Open Roll actions for more controls.'],
   ['WHEEL:', 'nudges the card under the pointer · Ctrl + wheel zooms the roll'],
   ['SPACE:', 'play / stop when Live · R or Shift + Space record'],
   ['1–5:', '909 · 808 · BREAK · Bass A · Bass B'],
@@ -92,7 +92,7 @@ export const HELP_ROWS = Object.freeze([
   ['+ / −:', 'nudge · ENTER types a value · ESC cancels'],
   ['[ ]  PGUP / PGDN:', 'previous / next section'],
   ['CMD/CTRL + Z:', 'undo · Shift + Cmd/Ctrl + Z redo · Cmd/Ctrl + C / V copy and paste notes'],
-  ['HOLD H  or  /:', 'this sheet']
+  ['HELP', 'Open Help with / or temporarily show it by holding H.']
 ]);
 export function helpHtml() { return '<dl class="help-rows">' + HELP_ROWS.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl>'; }
 // Spatial focus move across every visible control in a root.
