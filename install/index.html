@@ -1862,6 +1862,24 @@ function splitBackupFits(saved, board, sampleMap = SPLIT_SAMPLE_MAP) {
       (!saved.rawSlots[k] || (map[k].size === cap && saved.rawSlots[k].length === cap)));
 }
 
+// Automatic split/DNR3 migration plan (owner 2026-12-02: the backup is automatic, the TEST must install).
+// Every occupied slot was already saved and verified in browser storage. A slot whose sample still fits
+// its user region at the same flash offset stays in place untouched. A sample that no longer fits is kept
+// only in the verified backup and cleared after the install on the same unit; unrecognized raw bytes keep
+// their in-region prefix (never erased). Never plans a write outside the user regions (906 / DNR3 extents).
+function splitBackupPlan(saved, board, sampleMap = SPLIT_SAMPLE_MAP) {
+  const map = flashMap(saved.layout, board);
+  if (!saved.layout.ext || map.length !== 3 || saved.images.length !== 3 || saved.rawSlots.length !== 3 ||
+      !sampleMap.every(([off],k) => map[k].off === off && Number.isSafeInteger(map[k].size) && map[k].size >= SLOT_HDR_AREA))
+    return null;
+  const dropped = [], trimmed = [];
+  sampleMap.forEach(([,cap],k) => {
+    if ((saved.images[k]?.length || 0) > cap) dropped.push(k);
+    else if (saved.rawSlots[k] && !(map[k].size === cap && saved.rawSlots[k].length === cap)) trimmed.push(k);
+  });
+  return { dropped, trimmed };
+}
+
 // erase slot k and write the image (null: erase only); throws on a device error (x0x_slots.write_slot)
 async function writeSlotImage(link, k, img, onPart, strict = false) {
   const check = (r, args) => {
@@ -2095,9 +2113,23 @@ async function installDefaultBreaks(link, images, admitted, progress = () => {},
   }
 }
 
-async function installBundledBreaksSafely(link, defaults, saved, admitted, progress, say, sampleMap = SPLIT_SAMPLE_MAP) {
+async function installBundledBreaksSafely(link, defaults, saved, admitted, progress, say, sampleMap = SPLIT_SAMPLE_MAP, plan = null) {
   if (!saved || saved.images.length !== 3 || saved.rawSlots.length !== 3)
     throw fail("slotbackup", "Verified sample backup missing", "Bundled samples were not written.");
+  const dropped = plan?.dropped || [], trimmed = plan?.trimmed || [];
+  if (dropped.length) {
+    // Same unit: the in-region header must still be the saved one before the stale remainder is cleared.
+    const layout = await readSlotLayout(link, 3000, 3, true);
+    if (!layout.ext || layout.count !== 3 ||
+        layout.slots.some((sl,k) => sl.off !== sampleMap[k][0] || sl.size !== sampleMap[k][1]))
+      throw fail("slots", "The installed sample layout does not match the package", "Your sample backup is kept in this browser.");
+    for (const k of dropped) {
+      const head = await readSlotBytes(link, k, 0, SLOT_HDR_AREA, undefined, true);
+      if (!head.every((b,i) => b === saved.images[k][i]))
+        throw fail("slots", "Existing sample readback differs", `Slot ${k+1} changed during the install. Your sample backup is kept in this browser.`);
+      await writeSlotImage(link, k, null);
+    }
+  }
   // Never insert defaults into a non-pristine layout: this would change LOOP
   // indices or erase opaque data that the scanner does not recognize.
   if (!defaults || saved.images.some(Boolean) || saved.rawSlots.some(Boolean)) {
@@ -2108,7 +2140,9 @@ async function installBundledBreaksSafely(link, defaults, saved, admitted, progr
       throw fail("slots", "The installed sample layout does not match the package", "Keep your backup.");
     const equal = (a,b) => a === null ? b === null : b !== null && a.length === b.length && b.every((v,j) => v === a[j]);
     for (let k = 0; k < saved.images.length; k++) {
-      if (!equal(saved.images[k], current.images[k]) || !equal(saved.rawSlots[k], current.rawSlots[k]))
+      const keepImg = dropped.includes(k) ? null : saved.images[k];
+      const keepRaw = trimmed.includes(k) ? saved.rawSlots[k].subarray(0, sampleMap[k][1]) : saved.rawSlots[k];
+      if (!equal(keepImg, current.images[k]) || !equal(keepRaw, current.rawSlots[k]))
         throw fail("slots", "Existing sample readback differs", `Slot ${k+1} changed during the install. Keep your backup.`);
     }
     return;
@@ -2144,7 +2178,7 @@ async function installKeepingSlots(up, image, product, board, hooks) {
   // Resolved only for a split package, so non-split callers need neither map.
   const sampleMap = !split ? null : dnr3Map ? DNR3_USER_SAMPLE_MAP : SPLIT_SAMPLE_MAP;
   const newMap = dnr3Map ? sampleMap.map(([off,size])=>({off,size})) : strictMap || packageSlotMap(image, board);
-  let snapshot = null, splitBackup = null, unprotected = false, occupied = false;
+  let snapshot = null, splitBackup = null, unprotected = false, occupied = false, splitPlan = null;
   const dev = await up.find((id) => !/^ota-/i.test(id.model));
   if (!dev) throw fail("notfound", "No running keyboard was found for sample preflight; no update was started.");
   if (!h.sameKeyboard(dev.id.model, product.split("_")[0])) {
@@ -2183,13 +2217,17 @@ async function installKeepingSlots(up, image, product, board, hooks) {
         throw fail("slotbackupconfirm", "The browser could not confirm saving the recovery backup.", st.name);
       backupName = st.name;
     }
-    if (split && !splitBackupFits(saved, board, sampleMap))
-      throw fail("slotbackup", "Existing sample or unrecognized slot data would overlap a changed flash extent. Nothing was written.");
+    if (split && !splitBackupFits(saved, board, sampleMap)) {
+      splitPlan = splitBackupPlan(saved, board, sampleMap);
+      if (!splitPlan)
+        throw fail("slotbackup", "The keyboard reported an unknown sample layout. Nothing was written.");
+    }
+    const planned = k => splitPlan !== null && (splitPlan.dropped.includes(k) || splitPlan.trimmed.includes(k));
     // A model/version match after reboot is not a physical-unit identity. Keep
     // every occupied slot at its original index and extent; never migrate the
     // saved samples onto whichever matching keyboard returns after restart.
-    if (saved.images.some((img,k) => img && (newMap[k]?.off !== oldMap[k].off || img.length > newMap[k].size)) ||
-        saved.rawSlots.some((raw,k) => raw && (newMap[k]?.off !== oldMap[k].off || newMap[k]?.size !== oldMap[k].size)))
+    if (saved.images.some((img,k) => img && !planned(k) && (newMap[k]?.off !== oldMap[k].off || img.length > newMap[k].size)) ||
+        saved.rawSlots.some((raw,k) => raw && !planned(k) && (newMap[k]?.off !== oldMap[k].off || newMap[k]?.size !== oldMap[k].size)))
       throw fail("sameunit", `No update was started. Keep ${backupName}. This update would require sample recovery, but the browser cannot verify which physical keyboard returns after restart. Export or relocate the affected samples before trying again.`);
     if (split) splitBackup = saved;
     if (!h.admitted()) throw fail("unapproved", "The selected package is no longer approved. No update was started.");
@@ -2214,10 +2252,11 @@ async function installKeepingSlots(up, image, product, board, hooks) {
       await installBundledBreaksSafely(link, defaults, splitBackup, () => {
         up.singlePort();
         return !link.lost && h.admitted();
-      }, h.progress, h.say, sampleMap);
+      }, h.progress, h.say, sampleMap, splitPlan);
     }
   } : null);
-  return { product: ran, move: null, unprotected };
+  const notKept = splitPlan ? [...splitPlan.dropped, ...splitPlan.trimmed].sort().map(k => k + 1) : [];
+  return { product: ran, move: null, unprotected, notKept };
 }
 
 // Release-owned exact pins. Empty means SAFE MODE recovery is unavailable.
@@ -2445,8 +2484,8 @@ const TEXT = {
     xdata: "フォントの確認に失敗しました。インストール完了は確認できません。 ",
     badpkg: "インストールするファイルが壊れています。ページを再読み込みしてください。",
     leave: "書き込み中です。ページを閉じないでください。",
-    slotsave: "新しいファームウェアではスロットのサンプルが消えます（スロット ",
-    slotsave2: "）。先に全スロットをファイルに保存します。",
+    slotsave: "インストール前にスロット ",
+    slotsave2: " のサンプルを自動でバックアップしています。",
     slotdownload: "バックアップのダウンロードを要求しました。保存できたかは確認できないため、ダウンロード先を確認してください: ",
     slotsaved: "バックアップを保管したことをユーザーが確認しました: ",
     slotconfirm: "インストールする前にバックアップの保存を確認してください。",
@@ -2460,7 +2499,8 @@ const TEXT = {
     slotskip: " 書き戻せなかったスロット（入りきらない）: ",
     slotstock: "完了。純正ファームウェアには X0X のスロットがありません。サンプルは次のファイルにあります（X0X を入れ直した後にブレークループのページの「Restore」で戻せます）: ",
     slots: "インストールは終わりましたが、スロットを書き戻せませんでした。ブレークループのページの「Restore」か tools/x0x_slots.py restore で、このファイルから戻してください: ",
-    slotbackup: "スロットを保存できなかったため、何も書き込んでいません。先にブレークループのページでバックアップしてください。 ",
+    slotbackup: "サンプルの自動バックアップが完了しなかったため、何も書き込んでいません: ",
+    slotsnotkept: "完了しました。新しい配置に収まるサンプルはそのまま残しました。収まらなかったスロットはこのページの自動サンプルバックアップに保存されています（Sample backups → Download latest sample backup）。保存パターンの LOOP A/B を確認してください: スロット ",
     slotbackupcancel: "バックアップがないためインストールをキャンセルしました。何も書き込んでいません。 ",
     slotunprotectedwarning: "警告：サンプルのバックアップに失敗しました。インストールは自動的に続行します。以前のサンプルや保存したブレークループが永久に失われる可能性があります。保存できなかったスロットは復元できません。エラー：",
     slotunprotectedquestion: "\n\nバックアップなしでインストールを続行しますか？",
@@ -2570,8 +2610,8 @@ const TEXT = {
     xdata: "Font verification failed. Installation was not confirmed. ",
     badpkg: "The file to install is damaged. Reload the page.",
     leave: "Writing. Do not close the page.",
-    slotsave: "The new firmware does not keep the samples in slot ",
-    slotsave2: ". Saving every slot to a file first.",
+    slotsave: "Backing up the samples in slot ",
+    slotsave2: " automatically before installing.",
     slotdownload: "Backup download requested; check Downloads because the browser cannot verify it was saved: ",
     slotsaved: "User confirmed retained recovery backup: ",
     slotconfirm: "Confirm your recovery backup before installing.",
@@ -2586,7 +2626,8 @@ const TEXT = {
     slotskip: " Not written back (no room): ",
     slotstock: "Done. The stock firmware has no X0X slots. Your samples are in this file (after you install X0X again, restore it with Restore on the break loops page): ",
     slots: "Installed, but the slots were not written back. Restore them from this file with Restore on the break loops page, or with tools/x0x_slots.py restore: ",
-    slotbackup: "The slots could not be saved, so nothing was installed. Back them up on the break loops page first. ",
+    slotbackup: "The automatic sample backup did not complete, so nothing was installed: ",
+    slotsnotkept: "Done. Samples that fit the new layout were kept in place. These slots did not fit and are kept in this page's automatic sample backup (Sample backups → Download latest sample backup); check LOOP A/B in saved patterns: slot ",
     slotbackupcancel: "Install cancelled: sample recovery backup unavailable or not retained. Nothing was installed. ",
     slotunprotectedwarning: "WARNING: Sample backup failed. Installation continues automatically, but existing samples and saved break loops may be permanently lost. The installer cannot restore unbacked-up slots. Backup error: ",
     slotunprotectedquestion: "\n\nContinue installing WITHOUT a sample backup?",
@@ -3971,6 +4012,7 @@ async function run(img, product, opts = {}) {
       unprotected = r.unprotected === true;
       if (opts.factoryData) { $("bar").value = 100; sayK("done"); }
       if (opts.factoryData && !r.move) { $("bar").value = 100; sayK("done"); }
+      if (opts.factoryData && r.notKept?.length) { sayK("slotsnotkept", r.notKept.join(", ")); log("Not kept on the keyboard (in the automatic backup): slot " + r.notKept.join(", ")); }
       if (r.move && !r.move.newMap.length) sayK("slotstock", r.move.name);
       else if (r.move) {
         $("bar").value = 100;
@@ -3993,7 +4035,7 @@ async function run(img, product, opts = {}) {
     }
   } catch (e) {
     if (e?.code === "xdata") { sayK("xdata", e.message); log(e.detail || ""); }
-    else if (e && e.code && TEXT[lang][e.code]) sayK(e.code, e.detail || "");
+    else if (e && e.code && TEXT[lang][e.code]) sayK(e.code, e.detail || (e.code === "slotbackup" ? e.message || "" : ""));
     else sayK("error", e && e.message);
     log(String(e && e.stack || e));
     led("err");
