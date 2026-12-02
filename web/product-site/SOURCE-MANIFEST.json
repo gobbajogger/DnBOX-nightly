@@ -1224,8 +1224,8 @@
     },
     {
       "path": "remote/style.css",
-      "bytes": 52658,
-      "sha256": "dbef014a3a3f70b9282c243e2ce5480ce1cbac26d3750db4c6498b0b739f9eb5"
+      "bytes": 52983,
+      "sha256": "a9475ed30ec461b4bcc5a732466c2be0c87acf0dc98106f5547334532594e53a"
     },
     {
       "path": "remote/tempo-control.mjs",
