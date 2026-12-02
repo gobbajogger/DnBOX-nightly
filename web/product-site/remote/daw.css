@@ -1363,5 +1363,6 @@ body:has(#conn-state[data-session="connected"]) .fwc[data-sound-control="draft"]
  body[data-screen="roll"] .roll-panel{--lane-h:22px;grid-template-rows:22px minmax(0,1fr) var(--lane-h) auto}
  body[data-screen="roll"] .roll-head{min-block-size:22px;block-size:22px}
  body[data-screen="roll"] .roll-head .beat-ruler span{top:3px}
+ body[data-screen="roll"] #lane-param{margin-block:0;border-block-width:0;grid-template-rows:10px 11px}
 }
 .conn-state:is([data-session="connecting"],[data-session="disconnecting"]){color:var(--accent)}

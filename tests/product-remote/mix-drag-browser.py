@@ -117,9 +117,17 @@ async def main():
             console = await page.locator('#other-view').bounding_box()
             for panel in await page.locator('.mix-strip,.mix-fx').all():
                 bounds = await panel.bounding_box()
-                assert bounds['y'] + bounds['height'] <= console['y'] + console['height'] + 1, bounds
+                assert bounds['x'] >= console['x'] - 1
+                assert bounds['x'] + bounds['width'] <= console['x'] + console['width'] + 1
+                # Full-size touch cards may extend vertically past the console.
+                # Verify the last card in every panel can receive a real pointer.
+                last = panel.locator('button.fwc').last
+                await last.scroll_into_view_if_needed()
+                await expect(last).to_be_in_viewport(ratio=1)
+                assert await last.evaluate('el => {const r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}')
             rail = level.locator('[data-scalar-drag]')
             await expect(rail).to_be_visible(timeout=1000)
+            await rail.scroll_into_view_if_needed()
             box = await rail.bounding_box()
             assert box['width'] >= 32 and box['height'] >= 48, box
             x, y = box['x'] + box['width']/2, box['y'] + box['height']/2
