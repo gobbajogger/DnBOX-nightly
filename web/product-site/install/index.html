@@ -40,11 +40,11 @@
         <section id="ble" hidden><p class="small" data-t="blewhy"></p><label class="field"><span data-t="ctlchoose">Controller image (.img)</span><input type="file" id="ctlfile" accept=".img"></label></section>
         </details>
       </section>
-      <details class="step step-breaks" id="starting-breaks">
-        <summary id="breaks-title">Optional: choose break loops</summary>
+      <section class="step step-breaks" id="starting-breaks" aria-labelledby="breaks-title">
+        <h2 class="step-kicker" id="breaks-title">Optional: choose break loops</h2>
         <div id="sample-picker"></div><p id="samples-status" role="status" aria-live="polite"></p>
         <div class="breaks-actions"><button type="button" id="download-breaks" disabled>Download chosen breaks</button><a href="#samples">Load in Samples</a></div><p id="download-status" role="status" aria-live="polite"></p>
-      </details>
+      </section>
       <section class="step step-go" aria-labelledby="install-title">
         <h2 class="step-kicker" id="install-title"><span class="no">03</span> Install</h2>
         <p class="action-safety" id="install-safety"></p>
