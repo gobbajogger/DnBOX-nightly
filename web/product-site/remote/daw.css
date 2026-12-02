@@ -107,7 +107,7 @@ main #parameter-inspector h2{margin:0 0 8px;font-size:16px}
 /* Mix: five strips in strip order plus Master; FX beside (landscape) or below (portrait). */
 .daw-mix{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px;height:100%;min-height:0}
 .daw-mix .mixer{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,2fr);gap:4px;min-height:0}
-.daw-mix .mix-strip{display:grid;grid-template-rows:26px minmax(60px,1fr) repeat(3,auto);gap:3px;min-width:0;padding:3px;border:1px solid var(--line);border-radius:var(--r-panel);background:rgba(16,26,31,.5)}
+.daw-mix .mix-strip{display:grid;grid-template-rows:26px minmax(76px,1fr) repeat(3,auto);gap:3px;min-width:0;padding:3px;border:1px solid var(--line);border-radius:var(--r-panel);background:rgba(16,26,31,.5)}
 .daw-mix .mix-strip.master{grid-template-rows:26px minmax(0,1fr);min-height:0}
 /* MASTER: every master control on screen, no inner scroller. Compact cells: label, then glyph + value side by side. */
 .daw-mix .master-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:2px;min-height:0;overflow:visible}
@@ -193,6 +193,7 @@ body[data-screen=drums] #other-view #drum-lane{min-width:0;height:100%}
 #other-view .daw-patterns{height:100%;display:flex;flex-direction:column;min-height:0}
 #other-view .daw-patterns .launch-scroll{flex:1;min-height:0;overflow:auto}
 #other-view .daw-patterns .perform-grid{display:grid;grid-template-columns:62px repeat(16,minmax(44px,1fr));grid-template-rows:repeat(5,minmax(44px,1fr));height:100%;gap:2px;min-width:798px;width:100%;max-height:300px}
+#other-view .daw-patterns:not(:has(.pattern-banks)) .perform-grid{grid-template-columns:62px repeat(32,minmax(0,1fr));min-width:0}
 #other-view .daw-patterns .perform-row-label{display:flex;align-items:center;gap:4px;font:700 11px/1 var(--font);min-width:0;padding:0 3px;grid-column:1;background:var(--panel)}
 #other-view .daw-patterns .perform-cell{position:relative;display:grid;place-content:center;gap:3px;min-width:0;width:auto;min-height:44px;padding:0 2px;border-radius:var(--r-control);font:700 12px/1 var(--font);outline:none}
 #other-view .daw-patterns .perform-cell .cue-state{font-size:8px}
@@ -379,11 +380,11 @@ body[data-part=drum909] .daw-patterns [data-launch-label="0"],body[data-part=dru
  body[data-screen=drums] #other-view .seq-channel-name{gap:3px}
  body[data-screen=drums] #other-view .seq-channel-name svg{width:16px}
  .daw-mix{display:flex;flex-direction:column;gap:6px;height:auto;overflow:visible}
- .daw-mix .mixer{height:auto;flex:none;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:236px auto}
+ .daw-mix .mixer{height:auto;flex:none;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:auto auto}
  #other-view .daw-mix .mix-side .fwc{min-height:0;padding-top:2px;padding-bottom:2px}
  #other-view .daw-mix .mix-side .fwc .glyph{height:18px}
  #other-view .daw-mix .mix-side .fw-cards{gap:3px}
- #other-view .daw-mix .mix-strip:not(.master) .fwc:not(.fader){grid-template-rows:auto 14px auto;padding:2px 1px}
+ #other-view .daw-mix .mix-strip:not(.master) .fwc:not(.fader){grid-template-rows:auto 14px auto;min-height:44px;padding:2px 1px}
  #other-view .daw-mix .mix-strip:not(.master) .fwc:not(.fader) .glyph{height:14px}
  .daw-mix .mix-strip.master{grid-column:1/-1;grid-template-rows:18px auto}
  .daw-mix .master-cards{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:38px}
@@ -1122,7 +1123,7 @@ body[data-screen=drums] #other-view .accent-row .seq-channel-name .voice-word{le
 }
 @media (min-width: 800px) and (max-height: 500px) and (orientation: landscape) {
  body[data-screen=roll] {
-  --lane-h: 40px;
+   --lane-h: 26px;
  }
  body[data-screen=roll]:is([data-part=chicago],[data-part=miami]) main {
   padding-block: 0 env(safe-area-inset-bottom);
@@ -1136,12 +1137,18 @@ body[data-screen=drums] #other-view .accent-row .seq-channel-name .voice-word{le
  }
  body[data-screen=roll] .roll-head .key-head { padding-block: 0; }
  body[data-screen=roll] #lane-param {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
   margin-block: 1px;
   padding-block: 0;
-  justify-content: center;
+  justify-items: center;
   gap: 0;
  }
- body[data-screen=roll] #lane-param .lane-dots { padding-block: 0; }
+ body[data-screen=roll] #lane-param .lane-word { grid-column: 1 / -1; }
+ body[data-screen=roll] #lane-param output { padding-left: 2px; font-size: 10px; }
+ body[data-screen=roll] #lane-param .lane-dots { padding: 0 1px; gap: 1px; font-size: 8px; }
+ body[data-screen=roll] #lane-param .lane-dots::before { width: 8px; height: 8px; mask-size: 8px; }
  body[data-screen=roll] #synth-sequence-nav { margin-top: 0; }
  body[data-screen=roll] .roll-head .beat-ruler span {
   top: 2px;
@@ -1199,46 +1206,6 @@ body[data-screen=drums] #other-view .accent-row .seq-channel-name .voice-word{le
   background: var(--panel) !important;
  }
 }
-
-#other-view .daw-mix .mix-strip .fwc.fader {
- position: relative;
- background: var(--control);
- isolation: isolate;
-}
-#other-view .daw-mix .mix-strip .fwc.fader::before,
-#other-view .daw-mix .mix-strip .fwc.fader::after {
- content: '';
- position: absolute;
- left: 50%;
- transform: translateX(-50%);
- pointer-events: none;
-}
-#other-view .daw-mix .mix-strip .fwc.fader::before {
- inset-block: 20px;
- width: 4px;
- background: linear-gradient(to top, var(--part) calc(var(--v)*100%), var(--line) 0);
- border-radius: 2px;
- z-index: -1;
-}
-#other-view .daw-mix .mix-strip .fwc.fader::after {
- bottom: calc(20px + (100% - 40px)*var(--v));
- width: 64%;
- height: 6px;
- background: var(--fg);
- border: 1px solid var(--panel);
- border-radius: 3px;
- z-index: -1;
-}
-@media (pointer: coarse) {
- #other-view :is(.daw-sound,.daw-mix) .fwc:not(.fader) {
-  touch-action: pan-y;
- }
- #other-view :is(.daw-sound,.daw-mix) .fwc [data-param-value] {
-  touch-action: none;
- }
-}
-
-#other-view .daw-mix .mix-strip .fader output { grid-row: 3; }
 
 body:has(#conn-state[data-session="connected"]) .fwc[data-sound-control="draft"] .fwc-label::after {
   content: "Draft";

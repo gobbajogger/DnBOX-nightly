@@ -224,7 +224,12 @@ async def reset_knob(page, w, h):
     if abs(await level(knob) - start) < 1e-6:
         await knob.press('Enter'); await field.fill(hi); await field.press('Enter')
     assert abs(await level(knob) - start) > 1e-6
+    changed = await level(knob)
     await knob.press('Enter')
+    dialog = page.locator('#parameter-inspector')
+    await dialog.get_by_role('button', name='Cancel').press('Control+z')
+    await expect(dialog).to_be_visible()
+    assert await level(knob) == changed
     await page.get_by_role('button', name='Reset', exact=True).click()
     await page.get_by_role('button', name='Apply', exact=True).click()
     await page.wait_for_function("s=>Math.abs(parseFloat(document.querySelector('#other-view .fwc[data-param]').style.getPropertyValue('--v'))-s)<1e-4", arg=start)

@@ -628,8 +628,11 @@ var songRow=-1;
 function dawProjectsHtml(){
  return '<div class="daw-projects"><section class="project-summary"><h2>'+esc($('draft-project-label')?.textContent||'Project')+'</h2><p>'+model.notes.length+' notes · '+(parameterDraft.size+fwDraft.size)+' sound edits · '+arrangement.rows.length+(arrangement.rows.length===1?' song row':' song rows')+'</p><div class="project-actions"><button type="button" data-project-action="save">Download draft</button><button type="button" data-project-action="open">Open draft</button><button type="button" data-project-action="review" aria-haspopup="dialog">Review changes</button></div></section><nav class="destinations" aria-label="Destinations">'+DESTINATIONS.map(([n,url])=>'<a href="'+esc(url)+'">'+esc(n==='Projects'?'Device Projects':n)+'</a>').join('')+'</nav></div>';
 }
+const touchPatterns=globalThis.matchMedia?.('(pointer: coarse), (max-width: 600px), (max-height: 500px)');
 let patternBank=null;
+touchPatterns?.addEventListener('change',()=>{if(view==='patterns')other();});
 function renderPatternBanks(){
+ if(!touchPatterns?.matches)return '';
  patternBank??=Math.floor((headerPatterns()[trackOf($('part').value)?.index]??0)/16);
  return '<div class="pattern-banks" role="group" aria-label="Pattern bank">'+
   ['P1–P16','P17–P32'].map((label,bank)=>
@@ -649,7 +652,7 @@ function other(){if(view!=='sound'||soundSlot()>=0)partSound.sync(remoteLink?.dr
   const {source,firmware,message,busy}=clipView;
   html='<section class="daw-patterns" data-clip-source="'+source+'"><h2 class="sr-only">Patterns</h2>'+renderPatternBanks()+(source==='loading'?'<p role="status">Reading…</p>':'')+
    (message?'<p role="status">'+esc(message)+'</p>':'')+
-   (source==='loading'?'':renderFunkyBeatsLauncher({parts:PARTS,targets:launch.targets,firmware,busy,partColors:launchColors(),current:headerPatterns(),bank:patternBank,displayOrder:TRACKS.map(t=>t.index)}))+'</section>';
+   (source==='loading'?'':renderFunkyBeatsLauncher({parts:PARTS,targets:launch.targets,firmware,busy,partColors:launchColors(),current:headerPatterns(),bank:touchPatterns?.matches?patternBank:null,displayOrder:TRACKS.map(t=>t.index)}))+'</section>';
  }
  if(view==='song')html=dawSongHtml();
  if(view==='locks-unavailable')html='<p role="status">MIAMI WAVE is available when Bass B uses MIAMI.</p><button type="button" data-mix-part="miami">Bass B Sound</button>';
@@ -1256,17 +1259,21 @@ function bindMotion(){
   focusMotionStep();
  };
  grid.onkeydown=event=>{
-  const key=event.key,value=motion.values[motionSelected];
+  const key=event.key;
+  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Delete','Backspace'].includes(key))return;
+  const step=event.target.closest('[data-motion-step]')?.dataset.motionStep;
+  if(step!==undefined)motionSelected=Number(step);
+  const value=motion.values[motionSelected];
   if(key==='ArrowLeft'||key==='ArrowRight'){
    motionSelected=Math.max(0,Math.min(15,motionSelected+(key==='ArrowRight'?1:-1)));
    motionPaint();
   }else if(key==='ArrowUp'||key==='ArrowDown'){
    const delta=(key==='ArrowUp'?1:-1)*(event.shiftKey?16:1);
    setMotionStep(Math.max(0,Math.min(127,(value??0)+delta)));
-  }else if(key==='Delete'||key==='Backspace'){
+  }else{
    motion.clear(motionSelected);
    motionPaint();
-  }else return;
+  }
   focusMotionStep();
   event.preventDefault();
   event.stopPropagation();
@@ -1833,9 +1840,10 @@ if(typeof document.addEventListener==='function'){
    $('close-connection').click();
    return;
   }
+  if(inDialog)return;
   if(mod&&!e.altKey&&(e.key==='z'||e.key==='Z'||e.key==='y')){if(typing(e.target)&&e.target.type!=='range')return;e.preventDefault();performHistory(e.key==='y'||e.shiftKey);return;}
   if(mod&&(e.key==='c'||e.key==='v')&&e.target.closest?.('#roll-scroll')){e.preventDefault();$(e.key==='c'?'copy':'paste')?.click();return;}
-  if(mod||e.altKey||typing(e.target)||inDialog)return;
+  if(mod||e.altKey||typing(e.target))return;
   if(e.key===' '||e.code==='Space'){if(e.target.closest?.('button,a,summary,[role=slider]'))return;/* Space is transport only when Live; in Draft a focused button keeps its own Space. */if(e.shiftKey){if(!$('rec').disabled){e.preventDefault();$('rec').click();}return;}if(!remoteLink?.connected()||$('play').disabled)return;e.preventDefault();($('play').getAttribute('aria-pressed')==='true'?$('stop'):$('play')).click();return;}
   if(e.key==='r'||e.key==='R'){if(!$('rec').disabled){e.preventDefault();$('rec').click();}return;}
   if(e.key==='/'||e.key==='?'){e.preventDefault();openHelp(true);return;}

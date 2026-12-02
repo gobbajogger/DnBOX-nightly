@@ -511,21 +511,16 @@ async def song_arrangement_table(page):
     await expect(page.locator('.song-len')).to_have_text('2 rows · 6 bars', ignore_case=True)
 
 
-async def desktop_pattern_banks(page):
+async def desktop_pattern_overview(page):
     await page.set_viewport_size({'width': 1440, 'height': 900})
     await page.locator('.tab[data-view="patterns"]').click()
-    first = page.get_by_role('button', name='P1–P16', exact=True)
-    second = page.get_by_role('button', name='P17–P32', exact=True)
-    await expect(first).to_have_attribute('aria-pressed', 'true')
-    await second.click()
+    await expect(page.locator('[data-launch-part]')).to_have_count(160)
+    await expect(page.get_by_role('group', name='Pattern bank')).to_have_count(0)
     pad = page.get_by_role('button', name='909 P17, not loaded', exact=True)
     await pad.click()
     await expect(pad).to_have_count(0)
     selected = page.get_by_role('button', name='909 P17, selected in Draft, not loaded', exact=True)
     await expect(selected).to_be_focused()
-    await first.click()
-    await expect(selected).to_have_count(0)
-    await second.click()
     await expect(selected).to_have_attribute('aria-pressed', 'true')
 
 
@@ -548,6 +543,11 @@ async def motion_precision_entry(page):
     await expect(step).to_have_accessible_name(re.compile(r'Step 6, 73 '))
     await expect(page.locator('#motion-selection span')).to_have_text('Step 6')
     await page.locator('#undo').click()
+    await expect(step).to_have_accessible_name('Step 6, unset')
+    next_step = page.locator('#motion-grid [data-motion-step="6"]')
+    await next_step.press('ArrowUp')
+    await expect(next_step).to_be_focused()
+    await expect(next_step).to_have_accessible_name(re.compile(r'Step 7, 1 '))
     await expect(step).to_have_accessible_name('Step 6, unset')
     box = await step.bounding_box()
     x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] - 3
@@ -1075,14 +1075,14 @@ async def browser_cases():
         try:
             cases = (
                 reachable_navigation, keyboard_note_navigation, redraw_keyboard_focus, motion_keyboard_selection,
-                song_arrangement_table, desktop_pattern_banks, motion_precision_entry, project_action_labels,
+                song_arrangement_table, desktop_pattern_overview, motion_precision_entry, project_action_labels,
                 roll, sequencer, mixer, launcher, synth, gesture_edits, gesture_delete, gesture_navigation,
                 shift_wheel_pan, no_tool_row, step_roll, step_drums, step_window_boundary, thin_step_lanes,
                 break_and_tape, full_envelopes, draft_arp_navigation, connection_notice_layout, visible_help,
                 sound_surface_layout, sequence_surface_routing, touch_workspaces,
             )
             for case in cases:
-                context = await browser.new_context(viewport={'width': 844, 'height': 390}, has_touch=case is not desktop_pattern_banks)
+                context = await browser.new_context(viewport={'width': 844, 'height': 390}, has_touch=case is not desktop_pattern_overview)
                 await context.route('**/*', serve)
                 page = await context.new_page()
                 errors = []
