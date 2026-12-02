@@ -44,6 +44,11 @@ async def sound_labels(page, problems, context):
     clipped = await page.locator(".daw-sound .fwc-label, .daw-sound output").evaluate_all(CLIPPED_LABELS)
     if clipped:
         problems.append(f"{context} clipped Sound controls: {clipped}")
+    if context.startswith("667x375") and await page.locator("#sound-bank").count():
+        collapsed = await page.locator("#other-view .daw-sound .fwc .glyph:not(:empty)").evaluate_all(
+            "glyphs => glyphs.filter(g => g.getBoundingClientRect().height < 16).length")
+        if collapsed:
+            problems.append(f"{context} has {collapsed} collapsed Sound glyphs")
 
 
 async def layout(page, size, problems):
@@ -55,6 +60,11 @@ async def layout(page, size, problems):
     shell = await page.evaluate(SHELL_PROBLEMS)
     if shell:
         problems.append(f"{prefix} clipped or undersized shell controls: {shell}")
+    if size == (667, 375):
+        transport = await page.locator(".transport").bounding_box()
+        readouts = await page.locator(".transport-readouts").bounding_box()
+        if readouts["y"] >= transport["y"] + transport["height"]:
+            problems.append(f"{prefix} the transport unnecessarily consumes two lines")
 
     for part in PARTS:
         await page.locator(f'[data-engine="{part}"]').click()
@@ -88,6 +98,12 @@ async def layout(page, size, problems):
 
     await workspace(page, "mix")
     await expect(page.locator(".daw-mix .mix-strip")).to_have_count(6)
+    if size == (667, 375):
+        overhang = await page.locator(".mix-side .fw-section").evaluate_all("""sections => sections.some(section =>
+            [...section.querySelectorAll('.fwc')].some(card =>
+                card.getBoundingClientRect().bottom > section.getBoundingClientRect().bottom + 1))""")
+        if overhang:
+            problems.append(f"{prefix} Mix FX controls overflow their section")
     if size == (844, 390):
         last_fx = page.locator(".mix-side .fwc").last
         await expect(last_fx).to_be_in_viewport(ratio=1)
@@ -116,6 +132,19 @@ async def layout(page, size, problems):
     }""")
     if not aligned:
         problems.append(f"{prefix} Motion steps drift from the beat ruler after zoom and pan")
+    if size == (667, 375):
+        first = page.locator('[data-motion-step="0"]')
+        last = page.locator('[data-motion-step="15"]')
+        await first.focus()
+        for _ in range(15):
+            await page.keyboard.press("ArrowRight")
+        # Zoomed cell edges can be fractional while scroll offsets round to pixels.
+        await expect(last).to_be_focused()
+        await expect(last).to_be_in_viewport(ratio=0.98)
+        await page.keyboard.press("Shift+Tab")
+        previous = page.locator('[data-motion-step="14"]')
+        await expect(previous).to_be_focused()
+        await expect(previous).to_be_in_viewport(ratio=0.98)
     await workspace(page, "files")
     await page.locator('.tabs [data-view="files"]').press("Tab")
     if not await page.get_by_role("link", name="Device Projects").evaluate(
@@ -155,6 +184,11 @@ async def rotate_with_safe_area(browser):
         last_fx = page.locator(".mix-side .fwc").last
         await last_fx.scroll_into_view_if_needed()
         await expect(last_fx).to_be_in_viewport(ratio=1)
+        await page.set_viewport_size({"width": 812, "height": 375})
+        await session.send("Emulation.setSafeAreaInsetsOverride", {
+            "insets": {"left": 59, "right": 59, "top": 0, "bottom": 18},
+        })
+        assert not await page.evaluate(SHELL_PROBLEMS), "Side insets clipped workspace tabs"
     finally:
         await context.close()
     print("CONSOLE_LAYOUT rotation: active workspace and inset-safe pane", flush=True)

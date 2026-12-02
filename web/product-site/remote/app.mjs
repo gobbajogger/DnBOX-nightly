@@ -1229,14 +1229,14 @@ if(motionEntry&&motionDialog){
 function bindMotion(){
  motionPaint();
  const grid=$('motion-grid');
- grid.onfocusin=event=>{
+ grid.addEventListener('focusin',event=>{
   const step=Number(event.target.dataset.motionStep);
   if(motionPointer||!Number.isInteger(step))return;
   const left=step*width/16,right=(step+1)*width/16;
   if(left<scroll.scrollLeft)scroll.scrollLeft=left;
   else if(right>scroll.scrollLeft+scroll.clientWidth)scroll.scrollLeft=right-scroll.clientWidth;
   syncMotionTime();
- };
+ });
  const point=({clientX,clientY})=>{
   const bounds=grid.getBoundingClientRect();
   return {
