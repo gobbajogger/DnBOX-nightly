@@ -71,7 +71,7 @@ export function renderFunkyBeatsDrums({kit='909',notes,endSample,steps=16,accent
 }
 
 // Actual upstream performance grid, using firmware cue state when attached.
-export function renderFunkyBeatsLauncher({parts,targets,firmware=null,busy=false,patternCount=32}){
+export function renderFunkyBeatsLauncher({parts,targets,firmware=null,busy=false,patternCount=32,partColors=[],current=null}){
  if(!Array.isArray(parts)||parts.length!==5||!Array.isArray(targets)||targets.length!==5||patternCount!==32||targets.some(v=>v!==null&&(!Number.isInteger(v)||v<0||v>=patternCount)))throw Error('Invalid local launch selection');
  const colors=['#ff9628','#ff4840','#82f05a','#46cdff','#d678ff'];
  const channels=parts.map((name,i)=>({name:String(name),type:i<2?'drum':'synth',color:colors[i]}));
@@ -83,7 +83,7 @@ export function renderFunkyBeatsLauncher({parts,targets,firmware=null,busy=false
  const grid=container.children.find(n=>n.className==='perform-grid');
  grid.children=grid.children.filter(n=>n.className!=='perform-header');
  for(let ch=0;ch<parts.length;ch++)for(let p=0;p<patternCount;p++){
-  const cell=ui.performCells[ch][p];cell.dataset.launchPart=ch;cell.textContent='P'+(p+1);cell.setAttribute('type','button');
+  const cell=ui.performCells[ch][p];cell.dataset.launchPart=ch;cell.textContent='P'+(p+1);cell.setAttribute('type','button');if(partColors[ch])cell.style['--cell-part']=partColors[ch];if(Number.isInteger(current?.[ch])&&current[ch]===p)cell.dataset.current='true';
   const playing=firmware?.ppat?.[ch]===p, pending=firmware?.pcue?.[ch]===p;
   if(busy)cell.setAttribute('aria-disabled','true');
   if(firmware){cell.dataset.firmwarePattern=pending?'queued':playing?'active':'inactive';cell.setAttribute('aria-pressed',String(playing||pending));}

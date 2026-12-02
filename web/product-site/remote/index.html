@@ -77,10 +77,10 @@
 </nav>
 <section id="roll-view">
 <div class="roll-panel">
-<div class="roll-head"><span class="key-head"></span><div class="beat-ruler" id="beat-ruler" aria-hidden="true"></div></div>
+<div class="roll-head"><span class="key-head"><button type="button" class="draw-toggle" id="roll-draw" aria-pressed="false" title="Draw: click or drag on empty adds notes, click a note deletes it">Draw</button></span><div class="beat-ruler" id="beat-ruler" aria-hidden="true"></div></div>
 <div class="roll-body">
 <div id="pitch-rail" aria-hidden="true"></div>
-<p id="roll-shortcuts" class="sr-only">Page Up and Page Down select notes in time order. Arrow keys change pitch and time. Delete or Backspace removes the focused note.</p>
+<p id="roll-shortcuts" class="sr-only">Click a note to select it, drag it to move it, drag its edge to change length. Double-click empty to add a note, double-click a note to delete it. Drag on empty selects the notes in that span. With Draw on, click or drag on empty adds notes and a click on a note deletes it. Page Up and Page Down select notes in time order. Arrow keys change pitch and time; Shift with Up or Down moves an octave, Shift with Left or Right changes length. Delete or Backspace removes the focused note.</p>
 <div id="roll-scroll" tabindex="0" aria-label="Piano roll" aria-describedby="roll-shortcuts" aria-keyshortcuts="PageUp PageDown ArrowUp ArrowDown ArrowLeft ArrowRight Delete Backspace"><div id="roll-grid"></div></div>
 </div>
 <div class="lane">
@@ -103,7 +103,7 @@
 </main>
 <footer id="status" class="sr-only" role="status" aria-live="polite"></footer>
 <dialog id="help-sheet" aria-labelledby="help-title"><h2 id="help-title">HELP</h2><div id="help-body"></div><form method="dialog"><button type="submit">Close</button></form></dialog>
-<dialog id="review-dialog" aria-labelledby="review-title"><form method="dialog"><h2 id="review-title">Review</h2><div id="changes"></div><button type="submit">Return</button></form></dialog>
+<dialog id="review-dialog" aria-labelledby="review-title"><form method="dialog"><h2 id="review-title">Review</h2><div id="changes"></div><button type="submit">Close</button></form></dialog>
 <dialog id="draft-dialog" aria-labelledby="draft-title" aria-describedby="draft-preview"><h2 id="draft-title">Open draft</h2><p id="draft-preview"></p><button id="draft-cancel" type="button" autofocus>Cancel</button><button id="draft-replace" type="button" disabled>Replace local draft</button></dialog>
 <script type="module" src="startup.mjs"></script>
 </body>

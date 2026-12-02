@@ -508,6 +508,8 @@ function seqSwingGlyph(_e,value){const v=Math.round(unit(value)*100),mid=18+Math
  return {d:'',dim:path([[BX(0),BY(43.5)],[BX(37),BY(43.5)]]),fill:[bpip(0,30,3,14),bpip(mid,34,3,10),bpip(34,30,3,14)]};}
 function loopIdGlyph(count,sel){const n=Math.min(8,Math.max(0,count|0)),fill=[],fillDim=[];
  if(!n)return {d:'',dim:path([[BX(12),BY(38.5)],[BX(25),BY(38.5)]])};
+ // LIST 5: five loops sit in one row (scaled to the 36-wide pip band), not 4+1. 1-4 and 6-8 unchanged.
+ if(n===5){for(let k=0;k<5;k++)(k===sel?fill:fillDim).push(bpip(2+k*7.5,35.5,6,6));return {d:'',fill,fillDim};}
  const rows=Math.ceil(n/4);
  for(let row=0;row<rows;row++){const nr=Math.min(4,n-row*4),left=18-(nr*10-3)/2,y=rows===1?35:30+10*row;
   for(let k=0;k<nr;k++)(row*4+k===sel?fill:fillDim).push(bpip(left+k*10,y,7,7));}

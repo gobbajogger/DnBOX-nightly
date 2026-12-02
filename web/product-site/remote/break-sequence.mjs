@@ -90,6 +90,12 @@ export function mountBreakSequence(root, state, onEdit, {device, generator, moun
     query('[data-break-target]').textContent = 'Step ' + (selectedStep + 1);
     query('[data-break-open-slices]').textContent = selectedSlice === undefined ? 'Pick slice' : selectedSlice ? 'Slice ' + selectedSlice : 'Pick slice';
     for (const b of buttons('[data-break-slice]')) b.setAttribute('aria-pressed', String(Number(b.dataset.breakSlice) === selectedSlice));
+    const padTitle = query('[data-break-pad-title]');
+    // pass14 #11: with no loop in Loop A the slice numbers are drawn unarmed (dashed, muted): a pick is kept for the step
+    // but nothing sounds until a loop is picked, and the heading says so.
+    const noLoop = !deviceMode && !state.loops[0];
+    query('.break-pad')?.classList.toggle('no-loop', noLoop);
+    if (padTitle) padTitle.textContent = 'STEP ' + (selectedStep + 1) + ' SLICE · LOOP A: ' + (deviceMode ? 'INSTALLED' : state.loops[0] ? startingBreakName(state.loops[0], 'MISSING') : 'NO LOOP · SILENT UNTIL A LOOP IS PICKED');
   }
   function hold(b, down) {
     const key = b.dataset.breakHold, was = held.has(key);
@@ -119,9 +125,12 @@ export function mountBreakSequence(root, state, onEdit, {device, generator, moun
       const row = el('details', 'break-loop'); row.dataset.breakSlot = index;
       const summary = el('summary', 'break-chip');
       const loopName = el('strong'); loopName.dataset.breakLoopName = '';
-      summary.append(el('span', 'break-row-label', 'Loop ' + name), loopName);
+      // pass13 #21: the same LOOP A / LOOP B words as BREAK Sound.
+      summary.append(el('span', 'break-row-label', 'LOOP ' + name), loopName);
       const choices = el('div', 'break-loop-row');
       choices.setAttribute('role', 'group'); choices.setAttribute('aria-label', 'Draft Loop ' + name);
+      // pass13 #18: the open choices say which slot they fill.
+      choices.append(el('span', 'break-row-label break-choice-slot', 'LOOP ' + name));
       choices.append(chip('NO LOOP', {breakLoop: index, breakValue: ''}));
       for (const [id, label] of Object.entries(STARTING_BREAK_NAMES)) choices.append(chip(label, {breakLoop: index, breakValue: id}));
       row.append(summary, choices); loops.append(row);
@@ -148,9 +157,12 @@ export function mountBreakSequence(root, state, onEdit, {device, generator, moun
     const details = el('details', 'break-picker');
     const summary = el('summary', 'break-chip'); summary.dataset.breakOpenSlices = '';
     const pad = el('div', 'break-pad'); pad.setAttribute('role', 'group'); pad.setAttribute('aria-label', 'Loop A slice numbers');
+    // pass13 #19: the pad says what it picks (the selected step's slice of Loop A) and which loop that is.
+    const padTitle = el('p', 'break-row-label break-pad-title'); padTitle.dataset.breakPadTitle = '';
+    pad.append(padTitle);
     for (let n = 1; n <= 32; n++) pad.append(chip(String(n), {breakSlice: n}));
     details.append(summary, pad);
-    const auto = chip('Auto', {breakSlice: 0}); auto.title = 'Let the generator choose a slice';
+    const auto = chip('AUTO', {breakSlice: 0}); auto.title = 'Let the generator choose a slice';
     bar.append(target, details, auto, rateRow);
     const holds = el('div', 'break-loop-row break-holds');
     holds.setAttribute('role', 'group'); holds.setAttribute('aria-label', 'BREAK holds');

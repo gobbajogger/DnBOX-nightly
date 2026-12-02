@@ -14,6 +14,16 @@ export const TRACKS = Object.freeze([
   {part: 'miami', label: 'Bass B', index: 3, color: '#46cdff'}
 ]);
 export const trackOf = part => TRACKS.find(t => t.part === part) ?? null;
+// Patterns grid marks (LIST 8 / 9). The launcher's data-launch-part index, launch.targets and the firmware ppat all use
+// firmware part order 909, 808, Bass A, Bass B, BREAK, keyed by the same part ids as the header and TRACKS.
+export const LAUNCH_PART_IDS = Object.freeze(['drum909', 'drum808', 'chicago', 'miami', 'breaks']);
+// Assigned-cell colour per launcher row: the Song part colour from TRACKS.
+export const launchColors = () => LAUNCH_PART_IDS.map(p => trackOf(p)?.color ?? null);
+const validPattern = p => Number.isInteger(p) && p >= 0 && p < 32;
+// The header P# rule per part: connected = the confirmed active pattern (none until confirmed); Draft = the held launch target, else P1.
+export function currentPatterns({connected = false, active = null, targets = null} = {}) {
+  return LAUNCH_PART_IDS.map((_, i) => connected ? (validPattern(active?.[i]) ? active[i] : null) : (validPattern(targets?.[i]) ? targets[i] : 0));
+}
 // Drum voices by their firmware names (KICK, SNARE, …), never BD/SD.
 export const VOICE_NAMES = Object.freeze({'909': DRUM_VOICE_GEOMETRY['909'].map(v => v[0]), '808': DRUM_VOICE_GEOMETRY['808'].map(v => v[0])});
 // Value text as the firmware paints it, minus its known glitches: no space before a unit
@@ -73,16 +83,16 @@ export function sectionsHtml(sections, current = 0) {
 export const HELP_ROWS = Object.freeze([
   ['TAP:', 'a step or clip toggles it; a card selects it'],
   ['DRAG:', 'a card up or down changes its value'],
-  ['HOLD +', 'drag (or Shift + drag) moves in fine steps'],
-  ['DOUBLE TAP:', 'resets a value'],
+  ['HOLD + DRAG:', 'moves in fine steps (or Shift + drag)'],
+  ['DOUBLE TAP:', 'a card resets its value\non the roll, empty adds a note and a note deletes it (Draw\u00a0on:\u00a0one\u00a0click)'],
   ['WHEEL:', 'nudges the card under the pointer · Ctrl + wheel zooms the roll'],
-  ['SPACE', 'play / stop when Live · R or Shift + Space record'],
-  ['1–5', '909 · 808 · BREAK · Bass A · Bass B'],
-  ['TAB / ARROWS', 'move across every control on screen'],
-  ['+ / −', 'nudge · ENTER types a value · ESC cancels'],
-  ['[ ]  PGUP / PGDN', 'previous / next firmware row'],
-  ['CMD/CTRL + Z', 'undo · Shift + Cmd/Ctrl + Z redo · Cmd/Ctrl + C / V copy and paste notes'],
-  ['HOLD H  or  /', 'this sheet']
+  ['SPACE:', 'play / stop when Live · R or Shift + Space record'],
+  ['1–5:', '909 · 808 · BREAK · Bass A · Bass B'],
+  ['TAB / ARROWS:', 'move across every control on screen'],
+  ['+ / −:', 'nudge · ENTER types a value · ESC cancels'],
+  ['[ ]  PGUP / PGDN:', 'previous / next section'],
+  ['CMD/CTRL + Z:', 'undo · Shift + Cmd/Ctrl + Z redo · Cmd/Ctrl + C / V copy and paste notes'],
+  ['HOLD H  or  /:', 'this sheet']
 ]);
 export function helpHtml() { return '<dl class="help-rows">' + HELP_ROWS.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl>'; }
 // Spatial focus move across every visible control in a root.

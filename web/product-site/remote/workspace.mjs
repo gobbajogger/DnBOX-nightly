@@ -5,6 +5,11 @@ export class LaunchSelection{
  choose(part,pattern){if(!Number.isInteger(part)||part<0||part>=5||!Number.isInteger(pattern)||pattern<0||pattern>=32)throw Error('Invalid launch target');this.targets[part]=pattern;return this.state(part);}
  state(part){return{part:PARTS[part],selected:this.targets[part],loaded:false,playing:false,pending:false};}
 }
+// LIST 17 Live: the roll's pointer admit. While the roll edits the firmware pattern, a press goes to the live roll as
+// (step column, pitch) and nothing else on the roll runs; otherwise the Draft admit decides.
+export function liveRollAdmit({active,tapRoll,point,endSample,steps=16,otherwise=()=>true}){
+ return e=>{if(active()){const p=point(e);tapRoll(Math.floor(p.sample/(endSample()/steps)),p.note);e.preventDefault?.();return false;}return otherwise(e);};
+}
 // Capture on the stable viewport before any callback can replace a note node.
 export function bindRollPointers(viewport,{gesture,mode,point,paint,getScale,setScale,remove,admit=()=>true}){
  const pointers=new Map();let navigation=null,blocked=false,tap=null,lastTap=null;
@@ -32,7 +37,9 @@ export function bindRollPointers(viewport,{gesture,mode,point,paint,getScale,set
     const t=tap;tap=null;
     if(t&&!t.moved&&e.timeStamp-t.time<300){
      gesture.cancel();
-     if(lastTap&&lastTap.id===t.id&&e.timeStamp-lastTap.time<350&&Math.hypot(t.x-lastTap.x,t.y-lastTap.y)<12){remove(t.id);lastTap=null;paint();}
+     // Draw on: one click on a note deletes it. Draw off: a double-click deletes it.
+     if(mode()==='draw-on'){remove(t.id);lastTap=null;paint();}
+     else if(lastTap&&lastTap.id===t.id&&e.timeStamp-lastTap.time<350&&Math.hypot(t.x-lastTap.x,t.y-lastTap.y)<12){remove(t.id);lastTap=null;paint();}
      else lastTap={...t,time:e.timeStamp};
     }else{lastTap=null;gesture.up(e);}
    }

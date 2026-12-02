@@ -105,6 +105,20 @@ async def launcher(page):
     await page.locator('[data-view="patterns"]').click()
     await expect(cell).to_have_attribute('aria-pressed', 'true')
     await expect(page.locator('[data-launch-part="0"][aria-pressed="true"]')).to_have_count(1)
+    # LIST 8 / 9, app.mjs wiring: assigned cells carry the Song part colour per launcher row; the current mark follows
+    # the header rule (Draft: the held target, else P1) per part, not P1 on every row.
+    song = ['#ff9628','#ff4840','#82f05a','#46cdff','#d678ff']
+    for ch,color in enumerate(song):
+        assert color in (await page.locator(f'[data-launch-part="{ch}"][data-pattern="0"]').get_attribute('style') or ''), ch
+    await expect(cell).to_have_attribute('data-current','true')
+    await expect(page.locator('[data-launch-part="0"][data-pattern="0"]')).not_to_have_attribute('data-current','true')
+    for ch in (1,2,3,4):
+        await expect(page.locator(f'[data-launch-part="{ch}"][data-pattern="0"]')).to_have_attribute('data-current','true')
+        await expect(page.locator(f'[data-launch-part="{ch}"][data-current="true"]')).to_have_count(1)
+    other = page.locator('[data-launch-part="3"][data-pattern="4"]')
+    await other.click()
+    await expect(other).to_have_attribute('data-current','true')
+    await expect(page.locator('[data-launch-part="3"][data-current="true"]')).to_have_count(1)
 
 async def synth(page):
     await page.locator('[data-engine="chicago"]').click()
@@ -170,10 +184,22 @@ async def gesture_edits_at_size(page):
     await expect(note).to_have_attribute('aria-label',before)
     empty = await page.locator('#roll-scroll').evaluate("e=>{const r=e.getBoundingClientRect();for(let y=r.y+10;y<r.bottom-12;y+=15)for(let x=r.x+20;x<r.right-30;x+=25){const t=document.elementFromPoint(x,y);if(t?.closest('#roll-grid')&&!t.closest('[data-note]'))return{x,y};}throw Error('No empty visible roll cell');}")
     count = await page.locator('#roll-grid .note').count()
+    # LIST 17 (Ableton Live 12 manual, Editing MIDI): Draw off, a drag on empty selects a span and adds nothing;
+    # a double-click on empty adds a note; Draw on, a drag on empty adds a note.
+    await page.mouse.move(empty['x'],empty['y']); await page.mouse.down(); await page.mouse.move(empty['x']+15,empty['y'],steps=3); await page.mouse.up()
+    await expect(page.locator('#roll-grid .note')).to_have_count(count)
+    await page.mouse.dblclick(empty['x'],empty['y'])
+    await expect(page.locator('#roll-grid .note')).to_have_count(count+1)
+    await page.locator('#undo').click()
+    await expect(page.locator('#roll-grid .note')).to_have_count(count)
+    await page.locator('#roll-draw').click()
+    await expect(page.locator('#roll-draw')).to_have_attribute('aria-pressed','true')
     await page.mouse.move(empty['x'],empty['y']); await page.mouse.down(); await page.mouse.move(empty['x']+15,empty['y'],steps=3); await page.mouse.up()
     await expect(page.locator('#roll-grid .note')).to_have_count(count+1)
     await page.locator('#undo').click()
     await expect(page.locator('#roll-grid .note')).to_have_count(count)
+    await page.locator('#roll-draw').click()
+    await expect(page.locator('#roll-draw')).to_have_attribute('aria-pressed','false')
 
 async def gesture_delete(page):
     await expect(page.locator('#roll-grid .note').first).to_be_visible()
@@ -418,7 +444,7 @@ async def redraw_keyboard_focus(page):
     await expect(cell).to_be_in_viewport()
     lane = page.locator('[data-lane-cycle]')
     await lane.press('Space')
-    await expect(lane).to_have_accessible_name('CHANCE')
+    await expect(lane).to_have_accessible_name(re.compile(r'^CHANCE\b'))
     await expect(lane).to_be_focused()
     # DAW map: the voice is picked from its row name in the grid, not a separate select.
     await page.locator('[data-select-voice="1"]').click()
@@ -458,14 +484,21 @@ async def step_roll(page):
     await load_draft(page, state)
     before = (await draft_state(page))['notes']
     cell = page.locator('#velocity [data-lane-step="0"]')
-    await expect(page.locator('#velocity [data-lane-step]')).to_have_count(16)
-    await expect(cell).to_have_attribute('aria-label', re.compile('2 notes.*Mixed'))
+    # LIST 17 (Ableton Live 12 manual, Editing MIDI): Velocity and Chance have one marker per note, so the chord step has two.
+    await expect(page.locator('#velocity [data-lane-step]')).to_have_count(17)
+    await expect(cell).to_have_count(2)
+    marker = page.locator(f'#velocity [data-lane-note="{chord["id"]}"]')
+    await expect(marker).to_have_attribute('aria-valuetext','80')
+    await expect(page.locator(f'#velocity [data-lane-note="{first["id"]}"]')).not_to_have_attribute('aria-valuetext','80')
     for kind, key in [('velocity','velocity'),('chance','chance'),('pan','pan'),('pitch','note')]:
         await page.locator('#lane-kind').evaluate('(e,k)=>{e.value=k;e.dispatchEvent(new Event("change"))}',kind)
         original = (await draft_state(page))['notes']
-        await cell.press('ArrowDown' if kind=='chance' else 'ArrowUp')
+        per_note = kind in ('velocity','chance')
+        if not per_note:
+            await expect(cell).to_have_attribute('aria-label', re.compile('2 notes'))
+        await (marker if per_note else cell).press('ArrowDown' if kind=='chance' else 'ArrowUp')
         edited = (await draft_state(page))['notes']
-        ids = {first['id'],chord['id']}
+        ids = {chord['id']} if per_note else {first['id'],chord['id']}
         for old,new in zip(original,edited):
             if old['id'] in ids:
                 assert old.get(key) != new.get(key), (kind,old,new)
@@ -479,15 +512,28 @@ async def step_roll(page):
         await page.locator('#undo').click()
     assert (await draft_state(page))['notes'] == before
     await page.locator('#lane-kind').evaluate('(e)=>{e.value="velocity";e.dispatchEvent(new Event("change"))}')
-    await cell.scroll_into_view_if_needed()
+    await marker.scroll_into_view_if_needed()
     track = await page.locator('#velocity .lane-track').bounding_box()
     lane_box = await page.locator('#velocity').bounding_box()
-    x0 = track['x']+track['width']/32
+    # Draw off: a marker drag changes only its own note, even when the pointer crosses into other steps.
+    mb = await marker.bounding_box()
+    await page.mouse.move(mb['x']+mb['width']/2,lane_box['y']+lane_box['height']-10)
+    await page.mouse.down()
+    await page.mouse.move(track['x']+track['width']*4.5/16,lane_box['y']+10,steps=3)
+    await page.mouse.up()
+    one = (await draft_state(page))['notes']
+    assert [b['id'] for a,b in zip(before,one) if a!=b]==[chord['id']], [(a,b) for a,b in zip(before,one) if a!=b]
+    await page.locator('#undo').click()
+    assert (await draft_state(page))['notes']==before
+    # Draw on: a drag across the lane paints values over several steps.
+    await page.locator('#roll-draw').click()
+    x0 = track['x']+track['width']/64
     x4 = track['x']+track['width']*4.5/16
     await page.mouse.move(x0,lane_box['y']+lane_box['height']-10)
     await page.mouse.down()
     await page.mouse.move(x4,lane_box['y']+10,steps=1)
     await page.mouse.up()
+    await page.locator('#roll-draw').click()
     ramp = (await draft_state(page))['notes']
     changed = [(a,b) for a,b in zip(before,ramp) if a!=b]
     assert len(changed)>=3, changed

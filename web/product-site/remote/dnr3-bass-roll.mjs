@@ -179,14 +179,14 @@ export function mountBassRoll(root, link, getPart, onScope=()=>{}) {
       if(v===version&&relevant()){snapshot=null;desync=true;message='Firmware pattern unavailable. Refresh to retry.';paint();}
     }finally{loading=false;}
   }
-  async function change(field,val){
+  async function change(field,val,pitch=null){
     if(!snapshot||desync||writing||!relevant())return;
     const old=snapshot,rpc=session,v=version,step=selected;
     const current=()=>v===version&&relevant();
     writing=true;message='Waiting for firmware…';paint();
     try{
       if(field==='length')await writeBassLength(rpc,old,val,current);
-      else if(field==='place')await placeBassNote(rpc,old,step,placedPitch(old,step),current);
+      else if(field==='place')await placeBassNote(rpc,old,step,Number.isInteger(pitch)&&pitch>=0&&pitch<=127?pitch:placedPitch(old,step),current);
       else await writeBassStep(rpc,old,step,field,val,current);
     }catch{
       if(current()){snapshot=null;message='Write not confirmed; showing firmware readback.';paint();}
@@ -202,10 +202,8 @@ export function mountBassRoll(root, link, getPart, onScope=()=>{}) {
     else if(b.dataset.rollPage!==undefined){page=Number(b.dataset.rollPage);paint();}
     else if(b.dataset.rollStep!==undefined){
       const step=Number(b.dataset.rollStep);
-      // one tap on a Rest places a note there (STEP_GET, guarded STEP_SET, STEP_GET readback)
-      selected=step;
-      if(bassStepTap(snapshot,step)==='place')void change('place',step);
-      else paint();
+      // LIST 17: the step strip selects a step. Notes are placed on the roll at the clicked pitch (tapRoll), one place path.
+      selected=step;paint();
     }
     else if(b.dataset.rollField){const f=b.dataset.rollField;void change(f,1-snapshot.steps[selected][f]);}
   });
@@ -231,5 +229,26 @@ export function mountBassRoll(root, link, getPart, onScope=()=>{}) {
   doc.defaultView?.addEventListener('pagehide',()=>{clearInterval(serial);serial=null;cancel();});
   doc.defaultView?.addEventListener('pageshow',()=>{start();sync();});
   start();sync();
-  return {sync};
+  // LIST 17: the Remote R22 roll is the Live editor. It shows this page's 16 steps as notes (a Note plus its Ties is one
+  // note) and sends a click here. Firmware holds one note per step: a click on an empty cell of a Rest places THAT pitch
+  // at THAT step (placeBassNote: STEP_GET, guarded STEP_SET, STEP_GET readback); a click on a Note or Tie selects its
+  // note step. No live move, length, draw, delete, pitch change, chord, tie or velocity-lane write.
+  const active=()=>live()&&!!snapshot&&visible();
+  function ownerStep(step){for(let k=step;k>=0;k--){const g=snapshot.steps[k]?.gate;if(g===1)return k;if(g!==2)return null;}return null;}
+  function rollNotes(endSample,track){
+    if(!active())return [];
+    const st=endSample/16,out=[],shown=snapshot.steps.slice(page*16,(page+1)*16);
+    shown.forEach((rec,i)=>{if(rec.gate!==1)return;let ties=0;while(shown[i+1+ties]?.gate===2)ties++;
+      out.push({id:'fw-'+(page*16+i),track,note:rec.note,velocity:rec.velocity,start:Math.round(i*st),end:Math.min(endSample,Math.round((i+1+ties)*st)),channel:0,pulse:false,chance:null,firmwareStep:page*16+i});});
+    return out;
+  }
+  function selectedId(){if(!active()||selected===null)return null;const k=ownerStep(selected);return k===null?null:'fw-'+k;}
+  function tapRoll(col,note){
+    if(!active()||desync||writing)return 'busy';
+    const step=page*16+col;if(col<0||col>15||step>=snapshot.length||!bounded(note,127))return 'none';
+    const rec=snapshot.steps[step];
+    if(rec.gate===0){selected=step;void change('place',step,note);return 'place';}
+    const k=ownerStep(step);selected=k??step;paint();return 'select';
+  }
+  return {sync,active,rollNotes,selectedId,tapRoll};
 }
