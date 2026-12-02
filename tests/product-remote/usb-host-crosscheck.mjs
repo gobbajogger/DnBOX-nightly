@@ -2,10 +2,15 @@
 // Run with the native-cable fixture compiled against the paired firmware source.
 import {spawn} from 'node:child_process';
 import {createInterface} from 'node:readline';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {CAP, STATUS} from '../../web/product-site/remote/dnr3.mjs';
 import {Dnr3Client} from '../../web/product-site/remote/dnr3-client.mjs';
 import {createLiveScalarGesture} from '../../web/product-site/remote/live-scalar-gesture.mjs';
+import {createDnr3MixProvider} from '../../web/product-site/remote/dnr3-mix.mjs';
+import {mixControlBindings} from '../../web/product-site/remote/runtime-mix-map.mjs';
+
+const readSource = file => JSON.parse(readFileSync(new URL('../../web/product-site/remote/'+file, import.meta.url)));
 
 const cable = spawn(process.argv[2], [], {stdio: ['pipe', 'pipe', 'inherit']});
 const lines = createInterface({input: cable.stdout});
@@ -23,11 +28,18 @@ const client = new Dnr3Client({
 try {
   const hello = await client.connect();
   assert.ok(hello.caps & CAP.PARAM);
+  const groups = mixControlBindings(readSource('catalog.json'), readSource('components.json'), {livePan: true}).groups;
+  const provider = createDnr3MixProvider({client, current: () => true}, groups);
+  assert.equal((await provider.read()).controls.length, 33);
   const address = {kind: 1, a: 5, b: 0, c: 0};
   const readLevel = async () => (await client.paramGet([address]))[0].value;
   const initial = await readLevel();
   let confirmFirst;
-  const first = new Promise(resolve => { confirmFirst = resolve; });
+  let timeout;
+  const first = new Promise((resolve, reject) => {
+    timeout = setTimeout(() => reject(Error('Firmware did not apply a value during the drag')), 1500);
+    confirmFirst = value => { clearTimeout(timeout); resolve(value); };
+  });
   const drag = createLiveScalarGesture({
     initial,
     current: () => true,
