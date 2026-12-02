@@ -769,8 +769,8 @@
     },
     {
       "path": "remote/app.mjs",
-      "bytes": 156035,
-      "sha256": "186bcb2aa6c8a7141982127c67a6125c3b7d407ce5cbc11d04b27f8bcf7d83ff"
+      "bytes": 160295,
+      "sha256": "97b656a2d1809ea76e72835fd751b81b157d734a8f0312fdd908c688b2b0a12e"
     },
     {
       "path": "remote/assets/Barlow-OFL.txt",
@@ -824,13 +824,13 @@
     },
     {
       "path": "remote/daw-ui.mjs",
-      "bytes": 13286,
-      "sha256": "fbf800157f5a5c988a826345bcf4c7c43847b77a8b6beb4a6d3a04c756437085"
+      "bytes": 13758,
+      "sha256": "6a4b2e665e65f656a5380491d095045245c6cd5ca7453d4ce57f93163924c1aa"
     },
     {
       "path": "remote/daw.css",
-      "bytes": 103904,
-      "sha256": "233699465780400c5f3b265b2094992070e72e68199c626111805d9518b05d0d"
+      "bytes": 103317,
+      "sha256": "44086262a817d41290309d3ce86ebc6a63809121ba1b465d47a20f18aa36fc25"
     },
     {
       "path": "remote/device/app.mjs",
@@ -939,8 +939,8 @@
     },
     {
       "path": "remote/dnr3-synth-editor.mjs",
-      "bytes": 3781,
-      "sha256": "adc33b34e5d0770cbe45f85ce88c2e42bf5bcc82bfcb540024996884c1620423"
+      "bytes": 4539,
+      "sha256": "68984fd191a18d19a818136c7e33dd7eee0f56b4ad761fe612d475959f2dbc76"
     },
     {
       "path": "remote/dnr3-typed-synth.mjs",
@@ -1019,8 +1019,8 @@
     },
     {
       "path": "remote/funkybeats-view.mjs",
-      "bytes": 14171,
-      "sha256": "7e733bf706f9fcb96fad40a6dcfa0be63872fa39b2bd270c1ba764aaa895a949"
+      "bytes": 14257,
+      "sha256": "9bfb8ab2ca4e18c6f392228665e894ea2d5f213f2d5b0c038a4aee100e9bc962"
     },
     {
       "path": "remote/fw-glyphs.mjs",
@@ -1069,8 +1069,8 @@
     },
     {
       "path": "remote/index.html",
-      "bytes": 11750,
-      "sha256": "3a181c26125b7280b7d988412b76fd891ec486b00337517ce2e230c18c9d11e4"
+      "bytes": 12673,
+      "sha256": "c353daa199f32ff8de7845fa9dd1fa7472774a28560b46b747d5c2b372dbd626"
     },
     {
       "path": "remote/keybed-scroll.mjs",
@@ -1224,8 +1224,8 @@
     },
     {
       "path": "remote/style.css",
-      "bytes": 52983,
-      "sha256": "a9475ed30ec461b4bcc5a732466c2be0c87acf0dc98106f5547334532594e53a"
+      "bytes": 52706,
+      "sha256": "5a8c16183f759435f380af98ae73697ddbd207687e9748cfe0d5a7ebd9e06b15"
     },
     {
       "path": "remote/tempo-control.mjs",
