@@ -63,7 +63,7 @@ function midiPair(name, {answer = true, outputName = name} = {}) {
   }};
 }
 
-for (const name of ['X0X FM-1', 'X0X', 'DnBOX 0.0.31 SMK-37 Elite']) {
+for (const name of ['X0X FM-1', 'X0X', 'DnBOX 0.0.31 SMK-37 Elite', 'DnBOX Pro-ABCD', 'USB MIDI']) {
   test(`${name} connects only after DNR3 HELLO and OPEN`, async () => {
     const nav = midiPair(name), {link} = fixture(nav);
     try {
@@ -83,13 +83,30 @@ test('unresponsive X0X remains in Draft and receives no OPEN or edits', async ()
   assert.deepEqual(nav.received, [OP.HELLO, OP.HELLO]);
 });
 
-test('unrelated, mismatched and ambiguous ports are not probed', async () => {
+test('multiple MIDI ports are not probed', async () => {
   const ambiguous = midiPair('X0X');
   ambiguous.inputs.set('in2', {name: 'DnBOX 0.0.31 SMK-37 Pro', state: 'connected'});
-  for (const nav of [midiPair('Other X0X FM-1 Controller'), midiPair('X0X', {outputName: 'DnBOX'}), ambiguous]) {
+  for (const nav of [ambiguous]) {
     const {link} = fixture(nav);
     await link.connect();
     assert.equal(link.connected(), false);
     assert.deepEqual(nav.received, []);
   }
+});
+
+test('a sole input and output can have different host labels', async () => {
+  const nav = midiPair('USB MIDI In', {outputName: 'USB MIDI Out'}), {link} = fixture(nav);
+  try {
+    await link.connect();
+    assert.equal(link.connected(), true);
+    assert.deepEqual(nav.received, [OP.HELLO, OP.OPEN]);
+  } finally { await link.disconnect(); }
+});
+
+test('a generic unresponsive pair receives only HELLO and never edits', async () => {
+  const nav = midiPair('USB MIDI', {answer: false}), {link} = fixture(nav);
+  await link.connect();
+  assert.equal(link.connected(), false);
+  assert.deepEqual(await link.send(tempoEdit(126)), {sent: false});
+  assert.deepEqual(nav.received, [OP.HELLO, OP.HELLO]);
 });
