@@ -177,7 +177,7 @@ function drumsWithLane(kit){const st=drumSeq(kit),len=drumValues(kit).R_DLEN+1,n
 // agrees, MIXED when they differ, -- with no hits) and the lane it switches to.
 function drumLaneValue(){const kind=laneKind(),ns=drumLaneNotes(),t=new Set(ns.map(n=>laneText(kind,n,laneBase(n))));return t.size===1?[...t][0]:t.size?'MIXED':'--';}
 function drumLaneHtml(){return `<div class="lane drum-step-lane"><button data-lane-cycle aria-label="${LANE_WORDS[laneKind()]} ${esc(drumLaneValue())}, switch to ${LANE_WORDS[nextLane(laneKind())]}"><span class="lane-word">${LANE_WORDS[laneKind()]}</span><output class="lane-value">${esc(drumLaneValue())}</output><i class="lane-dots" aria-hidden="true">${LANE_WORDS[nextLane(laneKind())]}</i></button><div id="drum-lane">${laneHtml(drumLaneNotes(),'100%')}</div></div>`;}
-function paintRuler(){const r=$('beat-ruler');if(!r)return;const steps=16;r.innerHTML=`<div class="ruler-track" style="width:${width}px;transform:translateX(${-(scroll?.scrollLeft||0)}px)">${Array.from({length:steps/4},(_,i)=>`<span class="${i?'ruler-beat':'ruler-bar'}" data-beat="${i+1}" style="left:${i*4*width/steps}px">${i?'<i class="ruler-word">Beat </i>'+(i+1):'Bar 1'}</span>`).join('')}</div>`;paintPlayhead(playheadState);}
+function paintRuler(){const r=$('beat-ruler');if(!r)return;const steps=16;r.innerHTML=`<div class="ruler-track" style="width:${width}px;transform:translateX(${-(scroll?.scrollLeft||0)}px)">${Array.from({length:steps/4},(_,i)=>`<span class="${i?'ruler-beat':'ruler-bar'}" data-beat="${i+1}" style="left:${i*4*width/steps}px">${i?'<i class="ruler-word">Beat </i>'+(i+1):'Bar 1'}</span>`).join('')}</div>`;syncMotionTime();paintPlayhead(playheadState);}
 function paintNotes(){if(disposed)return;if(!fitted){fitted=true;fitPattern();}applyRow();const focusId=document.activeElement?.closest?.("[data-note]")?.dataset.note,laneFocus=document.activeElement?.closest?.("[data-select]")?.dataset.select;const ns=notes();if(liveRoll())selected=liveBassRoll.selectedId();else if(!ns.some(n=>n.id===selected))selected=ns[0]?.id??null;grid.style.width=width+'px';grid.style.height=(128*row)+'px';grid.style.setProperty("--step",`${width/16}px`);grid.style.setProperty("--vertical-grid",verticalGrid(width));paintRuler();const noteH=row<20?row-4:Math.max(14,row-8);const pitchNames=Array.from({length:128},(_,n)=>`<span class="pitch" data-key-note="${n}" style="top:${(127-n)*row}px;height:${row}px;line-height:${row}px">${name(n)}</span>`).join('');const rail=$('pitch-rail');if(rail){rail.innerHTML=`<div class="pitch-names" style="height:${128*row}px">${pitchNames}</div>`;rail.scrollTop=scroll.scrollTop;}const black=Array.from({length:128},(_,k)=>[1,3,6,8,10].includes(k%12)?`<i class="black-key" style="top:${(127-k)*row}px;height:${row-1}px"></i>`:'').join('');grid.innerHTML='<i class="roll-playhead" aria-label="Playhead at start"></i>'+(rail?'':pitchNames)+black+rollMarks()+ns.map(n=>`<button class="note ${n.pulse?'pulse':''}${(n.pulse||(n.end-n.start)/trace.endSample*width-2<16)?' narrow':''}${n.pulse&&n.start===trace.endSample?' at-end':''}" data-note="${n.id}" aria-selected="${model.selection.has(n.id)||n.id===selected}" aria-label="${name(n.note)}, velocity ${n.velocity}, ${n.start} to ${n.end} samples" style="left:${n.pulse&&n.start===trace.endSample?width-6:onsetX(n)}px;top:${(127-n.note)*row+2}px;height:${noteH}px;width:${Math.max(6,(n.end-n.start)/trace.endSample*width-2)}px" tabindex="${n.id===selected?0:-1}"><span class="note-name" style="max-width:${Math.max(28,width-n.start/trace.endSample*width)}px">${name(n.note)}</span><span class="resize-edge resize-start" data-edge="start" aria-hidden="true"></span><span class="resize-edge" data-edge="end" aria-hidden="true"></span></button>`).join('');$('velocity').innerHTML=laneHtml(ns,width,true);syncLaneLabel();$('velocity').scrollLeft=scroll.scrollLeft;inspect();status();if(focusSelection||focusId)grid.querySelector(`[data-note="${focusSelection?selected:focusId}"]`)?.focus({preventScroll:true});if(laneFocus)$('velocity').querySelector(`[data-select="${laneFocus}"]`)?.focus({preventScroll:true});focusSelection=false;paintSoundPanel();}
 // LIST 17 Draft: the insert point (click on empty) and the selected time span (drag on empty) are shown on the roll.
 function rollMarks(){if(liveRoll())return '';const x=v=>Math.round(v/trace.endSample*width);const sp=gesture.span;if(sp)return `<i class="roll-span" aria-hidden="true" style="left:${x(sp.start)}px;width:${Math.max(2,x(sp.end)-x(sp.start))}px"></i>`;const at=gesture.insert;return at?`<i class="roll-insert" aria-hidden="true" style="left:${x(at.sample)}px"></i>`:'';}
@@ -626,7 +626,21 @@ function dawSongHtml(){
 }
 var songRow=-1;
 function dawProjectsHtml(){
- return '<div class="daw-projects"><section class="project-summary"><h2>'+esc($('draft-project-label')?.textContent||'Project')+'</h2><p>'+model.notes.length+' notes · '+(parameterDraft.size+fwDraft.size)+' sound edits · '+arrangement.rows.length+(arrangement.rows.length===1?' song row':' song rows')+'</p><div class="project-actions"><button type="button" data-project-action="save">Download draft</button><button type="button" data-project-action="open">Open draft</button><button type="button" data-project-action="review" aria-haspopup="dialog">Review changes</button></div></section><nav class="destinations" aria-label="Destinations">'+DESTINATIONS.map(([n,url])=>'<a href="'+esc(url)+'">'+esc(n==='Projects'?'Device Projects':n)+'</a>').join('')+'</nav></div>';
+ const links=DESTINATIONS.map(([name,url])=>`<a href="${esc(url)}">${esc(name==='Projects'?'Device Projects':name)}</a>`).join('');
+ const title=esc($('draft-project-label')?.textContent||'Project');
+ const rows=arrangement.rows.length;
+ return `<div class="daw-projects">
+  <nav class="destinations" aria-label="Destinations">${links}</nav>
+  <section class="project-summary">
+   <h2>${title}</h2>
+   <p>${model.notes.length} notes · ${parameterDraft.size+fwDraft.size} sound edits · ${rows} song ${rows===1?'row':'rows'}</p>
+   <div class="project-actions">
+    <button type="button" data-project-action="save">Download draft</button>
+    <button type="button" data-project-action="open">Open draft</button>
+    <button type="button" data-project-action="review" aria-haspopup="dialog">Review changes</button>
+   </div>
+  </section>
+ </div>`;
 }
 const touchPatterns=globalThis.matchMedia?.('(pointer: coarse), (max-width: 600px), (max-height: 500px)');
 let patternBank=null;
@@ -703,9 +717,15 @@ function partTitle(){const part=$('part')?.value,t=trackOf(part),slot=soundSlot(
 }
 function syncPartTitle(){syncPatternLabel.last=syncPatternLabel();const el=$('part-title');if(el)el.textContent=partTitle();}
 // Motion = the labeled automation lane under the Bass B roll: MIAMI WAVE only (the one Motion target Remote drives).
-const shortRoll=globalThis.matchMedia?.('(min-width: 800px) and (max-height: 500px) and (orientation: landscape)');
+const shortRoll=globalThis.matchMedia?.('(max-height: 500px) and (orientation: landscape)');
 let motionInLane=false,motionPointer=null,motionOpener=null;
 shortRoll?.addEventListener('change',()=>paintRollMotion());
+function syncMotionTime(){
+ const grid=$('motion-grid');
+ if(!grid)return;
+ grid.style.width=width+'px';
+ grid.style.transform=`translateX(${-scroll.scrollLeft}px)`;
+}
 function paintRollMotion(){const el=$('roll-motion');if(!el)return;const compact=!!shortRoll?.matches;
  const on=$('part')?.value==='miami'&&soundBanks[1]==='MIAMI'&&view==='roll'&&!remoteLink?.connected()&&(!compact||motionInLane);
  const lane=$('lane-param')?.closest?.('.lane');
@@ -718,7 +738,8 @@ function paintRollMotion(){const el=$('roll-motion');if(!el)return;const compact
   return;
  }
  const name=esc(firmwareParam('1:2:1:0@MIAMI')?.name??'WAVE');
- el.innerHTML=`<div class="roll-motion-title"><button type="button" id="motion-selection" aria-haspopup="dialog"><b>${name}</b><span></span></button><button type="button" id="motion-clear" aria-label="Clear the selected ${name} step">CLR</button></div><div id="motion-grid" tabindex="0" role="group" aria-label="Bass B MIAMI ${name} automation lane, 16 steps"></div><output id="motion-readout" class="sr-only"></output>`;
+ el.innerHTML=`<div class="roll-motion-title"><button type="button" id="motion-selection" aria-haspopup="dialog"><b>${name}</b><span></span></button><button type="button" id="motion-clear" aria-label="Clear the selected ${name} step">CLR</button></div><div class="motion-viewport"><div id="motion-grid" tabindex="0" role="group" aria-label="Bass B MIAMI ${name} automation lane, 16 steps"></div></div><output id="motion-readout" class="sr-only"></output>`;
+ syncMotionTime();
  bindMotion();
 }
 function openMotionLane(){
@@ -726,7 +747,7 @@ function openMotionLane(){
   setView('locks-unavailable');
   return;
  }
- if($('part').value!=='miami'){$('part').value='miami';$('part').onchange?.();}setView('roll');motionInLane=true;syncViewControls();paintRollMotion();paintNotes();$('motion-grid')?.querySelector?.(`[data-motion-step="${motionSelected}"]`)?.focus?.({preventScroll:true});}
+ if($('part').value!=='miami'){$('part').value='miami';$('part').onchange?.();}setView('roll');motionInLane=true;syncViewControls();paintRollMotion();paintNotes();focusMotionStep();}
 // The strip keeps the slot (Bass A/B) and shows the engine that slot currently plays.
 function syncEngineNames(){document.querySelectorAll('[data-engine-name]').forEach(e=>{e.textContent=publicName(soundBanks[Number(e.dataset.engineName)]);});}
 function syncEngines(){paintRollMotion();const part=$('part')?.value;document.querySelectorAll('[data-engine]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.engine===part)));syncEngineNames();document.body?.style?.setProperty?.('--part',trackOf(part)?.color??'#82f05a');if(document.body?.dataset)document.body.dataset.part=part??'';syncPartTitle();}
@@ -921,7 +942,7 @@ bindStepLane($('velocity'),()=>$('velocity'),notes);
 scroll.addEventListener('pointerover',e=>{const lane=$('velocity'),id=e.target.closest?.('[data-note]')?.dataset.note;for(const m of lane.querySelectorAll('.note-marker.hover'))m.classList.remove('hover');if(id)for(const m of lane.querySelectorAll('[data-lane-note]'))if(m.dataset.laneNote===id)m.classList.add('hover');});
 bindStepLane($('other-view'),()=>$('drum-lane'),drumLaneNotes);
 $('other-view').addEventListener('click',e=>{if(e.target.closest?.('[data-lane-cycle]')){$('lane-kind').value=nextLane(laneKind());cancelParameters();other();}});
-let velocityEcho=null;scroll.addEventListener('scroll',()=>{const lane=$('velocity');lane.scrollLeft=scroll.scrollLeft;velocityEcho=lane.scrollLeft;const rt=document.querySelector('.ruler-track');if(rt)rt.style.transform=`translateX(${-scroll.scrollLeft}px)`;const rail=$('pitch-rail');if(rail)rail.scrollTop=scroll.scrollTop;});$('velocity').addEventListener('scroll',()=>{const left=$('velocity').scrollLeft;// Ignore the echo of our own sync, or a late echo undoes a newer roll scroll.
+let velocityEcho=null;scroll.addEventListener('scroll',()=>{const lane=$('velocity');lane.scrollLeft=scroll.scrollLeft;velocityEcho=lane.scrollLeft;const rt=document.querySelector('.ruler-track');if(rt)rt.style.transform=`translateX(${-scroll.scrollLeft}px)`;syncMotionTime();const rail=$('pitch-rail');if(rail)rail.scrollTop=scroll.scrollTop;});$('velocity').addEventListener('scroll',()=>{const left=$('velocity').scrollLeft;// Ignore the echo of our own sync, or a late echo undoes a newer roll scroll.
 if(left===velocityEcho)return;if(Math.abs(scroll.scrollLeft-left)>1)scroll.scrollLeft=left;});
 const draftParameterSpec=(id,occurrence)=>{if(typeof id!=='string')return null;if(id.startsWith('fwd/')){const ref=id.slice(4),q=firmwareParam(ref);return q&&q.max>0?{id,label:q.name,context:'Draft',value:fwDraft.has(id)?fwDraft.get(id):Math.min(q.max,Math.max(0,q.default??0)),min:0,max:q.max,step:1}:null;}if(id.startsWith('native-mix-pan|')&&nativeMixMode){const g=runtimeMixBindings.byId.get(id),value=nativeMix.snapshot().values.get(g?.key);return g&&Number.isInteger(value)?{id,label:'PAN',context:'Firmware Mix',value,min:g.min,max:g.max,step:1}:null;}if(id===wearId&&wearControl)return {id,label:'Wear',context:'Tape',value:runtimeMixValue(id,parameterDraft.get(id)??64),min:wearControl.min,max:wearControl.max,step:1};if(id.startsWith('source-sound/')){const c=sourceSounds.spec(id);if(soundNativeId(id)){const value=nativeSound()?.snapshot().values.get(soundKey(id));return c&&Number.isFinite(value)?{...c,value}:null;}return c?{...c,value:parameterDraft.has(id)?parameterDraft.get(id):c.value}:null;}const[path,identity]=id.split('|'),screen=components.screens.find(s=>s.path===path),ordinal=Number(occurrence);if(occurrence!==undefined&&(!Number.isInteger(ordinal)||ordinal<0))return null;const c=occurrence===undefined?screen?.controls.find(c=>c.identity===identity):screen?.controls[ordinal];if(!c||c.identity!==identity)return null;const[k,target,voice,param]=identity.split(':').map(Number),d=catalog.controls.find(d=>d.target===target&&d.voice===voice&&d.parameter===param&&d.kind!=='HELD');const group=mixAliasIndex.byId.get(id),value=runtimeMixValue(id,group?mixRead(group,parameterDraft):parameterDraft.has(id)?parameterDraft.get(id):Number(c.context.raw));if(k!==1||!d||!Number.isFinite(value)||value<d.min||value>d.max)return null;return{id,label:c.context.name,context:[d.targetLabel,d.voiceLabel,d.bankLabel].filter(Boolean).join(' / '),value,min:d.min,max:d.max,step:d.kind==='U32'?1:.001};};
 const findSpec=(id,occurrence)=>{
@@ -1208,6 +1229,14 @@ if(motionEntry&&motionDialog){
 function bindMotion(){
  motionPaint();
  const grid=$('motion-grid');
+ grid.onfocusin=event=>{
+  const step=Number(event.target.dataset.motionStep);
+  if(motionPointer||!Number.isInteger(step))return;
+  const left=step*width/16,right=(step+1)*width/16;
+  if(left<scroll.scrollLeft)scroll.scrollLeft=left;
+  else if(right>scroll.scrollLeft+scroll.clientWidth)scroll.scrollLeft=right-scroll.clientWidth;
+  syncMotionTime();
+ };
  const point=({clientX,clientY})=>{
   const bounds=grid.getBoundingClientRect();
   return {

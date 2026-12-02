@@ -125,6 +125,14 @@ required standard headless-shell executable is absent, its CDN download returns
 HTTP403, and the cloud test devices are offline. No sandbox or gate was changed.
 The Remote live overlay is held; the installer/package publication is separate.
 
+## 2026-12-02 Remote console finish
+
+Continue the approved DAW map and guarded-edit draft in [#216](https://github.com/gobbajogger/DnBOX-nightly/pull/216), based on the [#215](https://github.com/gobbajogger/DnBOX-nightly/pull/215) page map. The new built-browser sweep covers seven viewports and every exposed Sound voice and engine. Compact layouts keep all seven workspace tabs visible, give BREAK controls and dense bass Sound cards room for full labels, and keep the pane clear of phone safe areas. Motion tracks the piano roll's zoom and pan. Projects follows the visual order for keyboard navigation.
+
+Remote uses the approved R22 controls and firmware glyphs. For interaction references, see Ableton's [MIDI editor](https://www.ableton.com/en/live-manual/12/editing-midi/), [Session View](https://www.ableton.com/en/live-manual/12/session-view/), [Mixer](https://www.ableton.com/en/live-manual/12/mixing/), and [keyboard navigation](https://www.ableton.com/en/live-manual/12/accessibility-and-keyboard-navigation/).
+
+The baseline umbrella suite reproduces two iOS installer failures due to an undefined `packageXdata`. The legacy BREAK publication browser fixture waits for `Play BR1 1`; the current Remote uses the slice editor. Exact-head evidence belongs on #216. Physical Elite and Pro USB latency and audio timing still need device verification. No files deleted.
+
 ### Pass24 Remote UX candidate, 2026-12-02
 
 Continuation of draft PR #215 and the [Pass22 evidence](https://github.com/gobbajogger/DnBOX-nightly/tree/docs/remote-ux-pass22-evidence). Candidate addresses all seven visual findings: compact stage-specific connection notice, reserved portrait band (including 320px wrap), matched lane-switch spacing, responsive drum Sound groups, sparse RIMSHOT and BREAK Sound. The revised grouping is a candidate design choice, not owner visual approval. No control, parameter identity, glyph implementation, MIDI/DNR3 framing, device write, installer, or Pages change. Production browser regression coverage added for all 22 voices and sequence routing on all five parts. The reduced sandboxed Chromium fixture (representative markup and copied layout declarations, substitute font and placeholder glyph geometry) ran 49 drum/BREAK cases with no geometry failures and four header cases with no text clipping, no 844/1024 transport displacement. Production browser qualification and independent visual review remain open; the connector supplies exact files and prior screenshots, but cannot mount the full production checkout into the local browser runner and direct clone is unavailable. Corrected the prior unsubstantiated Chromium claim in the PR comment. No merge or publication.
