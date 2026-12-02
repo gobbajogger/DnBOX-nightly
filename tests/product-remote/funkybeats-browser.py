@@ -369,9 +369,9 @@ async def reachable_navigation(page):
     for width, height in [(844,390), (667,375), (320,568)]:
         await page.set_viewport_size({'width':width, 'height':height})
         await tap_tab(page, projects)
-        for name in ('Save', 'Open', 'Review'):
+        for name in ('Download draft', 'Open draft', 'Review changes'):
             await expect(page.locator('#other-view').get_by_role('button', name=name, exact=True)).to_be_in_viewport(ratio=1)
-        review = page.locator('#other-view').get_by_role('button', name='Review', exact=True)
+        review = page.locator('#other-view').get_by_role('button', name='Review changes', exact=True)
         await tap_at_center(page, review)
         await expect(page.locator('#review-dialog')).to_be_visible()
         await page.keyboard.press('Escape')
@@ -484,6 +484,92 @@ async def motion_keyboard_selection(page):
         await expect(cell).to_have_attribute('aria-pressed', 'true')
         await expect(page.locator('#motion-readout')).to_have_text(f'Step {number} · unset')
         await expect(undo).to_be_disabled()
+
+
+async def song_arrangement_table(page):
+    await page.locator('.tab[data-view="patterns"]').click()
+    for part, pattern in enumerate([2, 4, 6, 8, 10]):
+        await page.locator(f'[data-launch-part="{part}"][data-pattern="{pattern}"]').click()
+    await page.locator('.tab[data-view="song"]').click()
+    table = page.get_by_role('table', name='Arrangement')
+    await expect(table.get_by_role('columnheader')).to_have_text(
+        ['Row', '909', '808', 'BREAK', 'Bass A', 'Bass B', 'Repeats'])
+    add = page.get_by_role('button', name='Add row')
+    await add.click()
+    await add.click()
+    row = table.get_by_role('row').nth(1)
+    await expect(row.get_by_role('cell')).to_have_text(['P3', 'P5', 'P11', 'P7', 'P9', ''])
+    repeat = table.get_by_role('spinbutton', name='Row 1 repeats')
+    await repeat.fill('4')
+    await repeat.press('Enter')
+    await expect(repeat).to_be_focused()
+    await expect(repeat).to_have_value('4')
+    await expect(page.locator('.song-len')).to_have_text('2 rows · 5 bars', ignore_case=True)
+    await repeat.press('ArrowUp')
+    await repeat.press('Enter')
+    await expect(repeat).to_be_focused()
+    await expect(page.locator('.song-len')).to_have_text('2 rows · 6 bars', ignore_case=True)
+
+
+async def desktop_pattern_banks(page):
+    await page.set_viewport_size({'width': 1440, 'height': 900})
+    await page.locator('.tab[data-view="patterns"]').click()
+    first = page.get_by_role('button', name='P1–P16', exact=True)
+    second = page.get_by_role('button', name='P17–P32', exact=True)
+    await expect(first).to_have_attribute('aria-pressed', 'true')
+    await second.click()
+    pad = page.get_by_role('button', name='909 P17, not loaded', exact=True)
+    await pad.click()
+    await expect(pad).to_have_count(0)
+    selected = page.get_by_role('button', name='909 P17, selected in Draft, not loaded', exact=True)
+    await expect(selected).to_be_focused()
+    await first.click()
+    await expect(selected).to_have_count(0)
+    await second.click()
+    await expect(selected).to_have_attribute('aria-pressed', 'true')
+
+
+async def motion_precision_entry(page):
+    await page.locator('.tab[data-view="locks"]').click()
+    step = page.locator('#motion-grid [data-motion-step="5"]')
+    await step.tap()
+    dialog = page.get_by_role('dialog', name='MIAMI WAVE · Step 6')
+    await expect(dialog).to_be_visible()
+    await expect(page.locator('#undo')).to_be_disabled()
+    value = dialog.get_by_role('spinbutton', name='Raw value')
+    await value.fill('73')
+    await dialog.get_by_role('button', name='Cancel').click()
+    await expect(step).to_be_focused()
+    await expect(step).to_have_accessible_name('Step 6, unset')
+    await step.tap()
+    await value.fill('73')
+    await dialog.get_by_role('button', name='Set point').click()
+    await expect(step).to_be_focused()
+    await expect(step).to_have_accessible_name(re.compile(r'Step 6, 73 '))
+    await expect(page.locator('#motion-selection span')).to_have_text('Step 6')
+    await page.locator('#undo').click()
+    await expect(step).to_have_accessible_name('Step 6, unset')
+    box = await step.bounding_box()
+    x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] - 3
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x, y - 13, steps=4)
+    await page.mouse.up()
+    await expect(dialog).to_be_hidden()
+    await expect(step).not_to_have_accessible_name('Step 6, unset')
+    await page.locator('#undo').click()
+    await expect(step).to_have_accessible_name('Step 6, unset')
+
+
+async def project_action_labels(page):
+    await page.locator('.tab[data-view="files"]').click()
+    await expect(page.get_by_role('button', name='Download draft')).to_be_enabled()
+    await expect(page.get_by_role('button', name='Open draft')).to_be_enabled()
+    review = page.get_by_role('button', name='Review changes')
+    await review.click()
+    await expect(page.get_by_role('dialog', name='Review changes')).to_be_visible()
+    await page.get_by_role('button', name='Close', exact=True).click()
+    await expect(review).to_be_focused()
 
 
 async def step_roll(page):
@@ -987,8 +1073,16 @@ async def browser_cases():
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(chromium_sandbox=True)
         try:
-            for case in (reachable_navigation, keyboard_note_navigation, redraw_keyboard_focus, motion_keyboard_selection, roll, sequencer, mixer, launcher, synth, gesture_edits, gesture_delete, gesture_navigation, shift_wheel_pan, no_tool_row, step_roll, step_drums, step_window_boundary, thin_step_lanes, break_and_tape, full_envelopes, draft_arp_navigation, connection_notice_layout, visible_help, sound_surface_layout, sequence_surface_routing, touch_workspaces):
-                context = await browser.new_context(viewport={'width': 844, 'height': 390}, has_touch=True)
+            cases = (
+                reachable_navigation, keyboard_note_navigation, redraw_keyboard_focus, motion_keyboard_selection,
+                song_arrangement_table, desktop_pattern_banks, motion_precision_entry, project_action_labels,
+                roll, sequencer, mixer, launcher, synth, gesture_edits, gesture_delete, gesture_navigation,
+                shift_wheel_pan, no_tool_row, step_roll, step_drums, step_window_boundary, thin_step_lanes,
+                break_and_tape, full_envelopes, draft_arp_navigation, connection_notice_layout, visible_help,
+                sound_surface_layout, sequence_surface_routing, touch_workspaces,
+            )
+            for case in cases:
+                context = await browser.new_context(viewport={'width': 844, 'height': 390}, has_touch=case is not desktop_pattern_banks)
                 await context.route('**/*', serve)
                 page = await context.new_page()
                 errors = []
@@ -1002,7 +1096,7 @@ async def browser_cases():
                 await context.close()
         finally:
             await browser.close()
-    print('FUNKYBEATS-BROWSER pages=26 failures=0')
+    print(f'FUNKYBEATS-BROWSER pages={len(cases)} failures=0')
 
 async def main():
     global SOURCE

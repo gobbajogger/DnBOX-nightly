@@ -96,7 +96,11 @@ export function renderFunkyBeatsLauncher({parts,targets,firmware=null,busy=false
   const playing=firmware?.ppat?.[ch]===p, pending=firmware?.pcue?.[ch]===p;
   if(busy)cell.setAttribute('aria-disabled','true');
   if(firmware){cell.dataset.firmwarePattern=pending?'queued':playing?'active':'inactive';cell.setAttribute('aria-pressed',String(playing||pending));}
-  else cell.setAttribute('aria-pressed',String(targets[ch]===p));
+  else{
+   const selected=targets[ch]===p;
+   cell.setAttribute('aria-pressed',String(selected));
+   if(selected)cell.dataset.clipState='selected';
+  }
   if(pending||playing){const state=new Element('span');state.className='cue-state';state.setAttribute('aria-hidden','true');state.textContent=pending?'QUEUED':'ACTIVE';cell.appendChild(state);}
   cell.setAttribute('aria-label',parts[ch]+' P'+(p+1)+', '+(pending?'queued':playing?'active':firmware?'not active':targets[ch]===p?'selected in Draft, not loaded':'not loaded'));
  }

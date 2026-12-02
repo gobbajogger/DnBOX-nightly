@@ -69,7 +69,7 @@ test('no extra connection mode; unsupported Drum controls are explicitly Draft',
   assert.match(html, /id="edit-scope" class="sr-only"><\/p>/, 'the Draft scope is announced, not printed as a sentence');
   assert.doesNotMatch(html, /<(?:button|option)[^>]*>\s*Draft\s*<\/(?:button|option)>/i, 'Draft is edit scope, not an extra connection mode; named local file actions remain available');
   assert.doesNotMatch(html, /Start emulator|Stop emulator|Apply to instrument|Not connected/);
-  assert.match(html, /id="draft-open"[^>]*>Open<\/button>/, 'one Save / Open / Review in the overflow');
+  assert.match(html, /id="draft-open"[^>]*>Open draft<\/button>/, 'the shared action keeps the Open draft label');
   assert.match(html, /id="conn-state"[^>]*>Draft</);
   assert.match(app, /data-drum-source="draft">Draft</);
   assert.doesNotMatch(app, /mountFirmwareLink|' · Draft|Simulator connected/);

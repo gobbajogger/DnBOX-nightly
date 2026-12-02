@@ -28,12 +28,12 @@ async def draft_dialogs(page, origin):
  await projects.click()
  project_review=page.locator('[data-project-action="review"]')
  project_open=page.locator('[data-project-action="open"]')
- review=page.get_by_role('dialog',name='Review',exact=True)
+ review=page.get_by_role('dialog',name='Review changes',exact=True)
  opened=page.get_by_role('dialog',name='Open draft',exact=True)
 
- # DAW map: one Save / Open / Review, on Projects; there is no overflow menu repeating them.
+ # The draft actions are reachable on Projects.
  await expect(page.locator('.overflow')).to_have_count(0)
- await expect(page.get_by_role('button',name='Review',exact=True)).to_have_count(1)
+ await expect(page.get_by_role('button',name='Review changes',exact=True)).to_have_count(1)
  await project_review.press('Enter')
  await expect(review).to_be_visible()
  await expect(review.locator('#changes')).to_have_text('No changes.')

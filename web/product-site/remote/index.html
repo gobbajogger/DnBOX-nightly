@@ -24,11 +24,11 @@
 <button id="open-help" class="btn" type="button" aria-haspopup="dialog" aria-controls="help-sheet">Help</button>
 </div>
 </div>
-<!-- DAW map: Save / Open / Review live once, on Projects. These are their shared actions, not a second menu. -->
+<!-- Shared draft actions for the Projects workspace. -->
 <div id="draft-actions" hidden>
-<button id="draft-save" class="btn" type="button" tabindex="-1">Save</button>
-<button id="draft-open" class="btn" type="button" tabindex="-1">Open</button><input id="draft-file" type="file" accept=".json,application/json" hidden>
-<button id="review" class="btn" type="button" tabindex="-1">Review</button>
+<button id="draft-save" class="btn" type="button" tabindex="-1">Download draft</button>
+<button id="draft-open" class="btn" type="button" tabindex="-1">Open draft</button><input id="draft-file" type="file" accept=".json,application/json" hidden>
+<button id="review" class="btn" type="button" tabindex="-1">Review changes</button>
 </div>
 <span class="project-name sr-only" id="draft-project-label">Example project</span>
 </div>
@@ -150,8 +150,16 @@
 </form>
 </dialog>
 <dialog id="help-sheet" aria-labelledby="help-title"><h2 id="help-title">Help</h2><div id="help-body"></div><form method="dialog"><button type="submit">Close</button></form></dialog>
-<dialog id="review-dialog" aria-labelledby="review-title"><form method="dialog"><h2 id="review-title">Review</h2><div id="changes"></div><button type="submit">Close</button></form></dialog>
-<dialog id="draft-dialog" aria-labelledby="draft-title" aria-describedby="draft-preview"><h2 id="draft-title">Open draft</h2><p id="draft-preview"></p><button id="draft-cancel" type="button" autofocus>Cancel</button><button id="draft-replace" type="button" disabled>Replace local draft</button></dialog>
+<dialog id="motion-dialog" class="workspace-dialog" aria-labelledby="motion-title">
+<form id="motion-form" method="dialog">
+<h2 id="motion-title"></h2>
+<label class="motion-entry-label">Raw value <input id="motion-entry" type="number" min="0" max="127" step="1" required autofocus></label>
+<output id="motion-entry-value" for="motion-entry"></output>
+<div class="workspace-dialog-actions"><button type="button" id="motion-cancel">Cancel</button><button type="submit" value="set" class="workspace-primary">Set point</button></div>
+</form>
+</dialog>
+<dialog id="review-dialog" class="workspace-dialog" aria-labelledby="review-title"><form method="dialog"><h2 id="review-title">Review changes</h2><div id="changes"></div><div class="workspace-dialog-actions"><button type="submit" autofocus>Close</button></div></form></dialog>
+<dialog id="draft-dialog" class="workspace-dialog" aria-labelledby="draft-title" aria-describedby="draft-preview"><h2 id="draft-title">Open draft</h2><p id="draft-preview"></p><div class="workspace-dialog-actions"><button id="draft-cancel" type="button" autofocus>Cancel</button><button id="draft-replace" class="workspace-primary" type="button" disabled>Replace local draft</button></div></dialog>
 <script type="module" src="startup.mjs"></script>
 </body>
 </html>

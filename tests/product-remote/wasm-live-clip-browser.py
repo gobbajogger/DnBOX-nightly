@@ -64,6 +64,12 @@ async def main():
             await expect(page.locator('[data-clip-source=firmware]')).to_be_visible()
             await expect(page.locator('[data-firmware-pattern=active]')).to_have_count(5)
 
+            async def pattern_cell(part, pattern):
+                bank=page.locator(f'[data-pattern-bank="{pattern//16}"]')
+                if await bank.get_attribute('aria-pressed')!='true':
+                    await bank.click()
+                return page.locator(f'[data-launch-part="{part}"][data-pattern="{pattern}"]')
+
             async def native():
                 response=await page.evaluate(WIRE,[0x30,{}])
                 assert response['status']==0,response
@@ -80,7 +86,7 @@ async def main():
                 target=(state['ppat'][part]+7)%32
                 mark=await page.evaluate('fixture.out.length')
                 await page.evaluate('([ch,pat])=>fixture.deviceReceive([0xC0|ch,pat])',[state['ch'][part],target])
-                cell=page.locator(f'[data-launch-part="{part}"][data-pattern="{target}"]')
+                cell=await pattern_cell(part,target)
                 await expect(cell).to_have_attribute('data-firmware-pattern','active')
                 assert (await native())['ppat'][part]==target
                 assert not await mutations(mark), 'Independent pattern reflection caused a page write'
@@ -91,8 +97,8 @@ async def main():
                     if fresh['ppat'][part]==pattern:
                         alternate=(pattern+1)%32
                         await page.evaluate('([ch,pat])=>fixture.deviceReceive([0xC0|ch,pat])',[fresh['ch'][part],alternate])
-                        await expect(page.locator(f'[data-launch-part="{part}"][data-pattern="{alternate}"]')).to_have_attribute('data-firmware-pattern','active')
-                    cell=page.locator(f'[data-launch-part="{part}"][data-pattern="{pattern}"]')
+                        await expect(await pattern_cell(part,alternate)).to_have_attribute('data-firmware-pattern','active')
+                    cell=await pattern_cell(part,pattern)
                     await expect(cell).to_have_attribute('data-firmware-pattern','inactive')
                     mark=await page.evaluate('fixture.out.length')
                     await cell.click()
@@ -112,7 +118,7 @@ async def main():
             now=await native()
             part=0
             pattern=(now['ppat'][part]+1)%32
-            queued=page.locator(f'[data-launch-part="{part}"][data-pattern="{pattern}"]')
+            queued=await pattern_cell(part,pattern)
             await queued.click()
             await expect(queued).to_have_attribute('data-firmware-pattern','queued')
             assert (await native())['pcue'][part]==pattern
@@ -121,7 +127,7 @@ async def main():
             await page.evaluate(WIRE,[0x26,dict(epoch=None,action=0)])
             await page.locator('#connect').click()
             await expect(page.locator('[data-clip-source=draft]')).to_be_visible()
-            await expect(page.locator('[data-launch-part="0"][data-pattern="6"]')).to_have_attribute('aria-pressed','true')
+            await expect(await pattern_cell(0,6)).to_have_attribute('aria-pressed','true')
             assert await page.locator('[data-firmware-pattern]').count()==0
             await page.evaluate('fixture.close()')
             assert not errors,errors
