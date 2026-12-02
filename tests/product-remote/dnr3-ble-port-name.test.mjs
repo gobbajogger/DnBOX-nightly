@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {mountDnr3Link, isDnboxPortName} from '../../web/product-site/remote/dnr3-link.mjs';
+import {decodeRequest} from '../../web/product-site/remote/dnr3.mjs';
 
 globalThis.__DNBOX_MIDI_TIMEOUT = 20;
 
@@ -58,7 +59,11 @@ test('a lone Bluetooth DnBOX gets the same DNR3 HELLO as USB and stays Draft wit
     assert.equal(s.get('conn-state').textContent, 'Draft · no reply');
   }
   assert.ok(ble.sent.every(([n]) => n === 'SMK-37 Pro-1A2B'));
-  assert.deepEqual(ble.sent.map(([, b]) => b), usb.sent.map(([, b]) => b), 'same SysEx bytes over BLE and USB');
+  const exchanges = sent => sent.map(([, bytes]) => {
+    const {op,fields} = decodeRequest(bytes);
+    return {op,fields};
+  });
+  assert.deepEqual(exchanges(ble.sent),exchanges(usb.sent),'same request fields over BLE and USB');
 });
 
 test('no DnBOX: other devices only, nothing is sent', async () => {

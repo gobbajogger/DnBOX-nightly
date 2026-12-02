@@ -16,7 +16,7 @@ export const OP = Object.freeze({HELLO:0x00, OPEN:0x01, KEEPALIVE:0x06, CLOSE:0x
 export const STATUS = Object.freeze({OK:0, QUEUED:1, BAD:2, BUSY:3, STALE:4, CONFLICT:5, UNSUPPORTED:6, FULL:7, DENIED:8});
 export const NOTIFY_KIND = Object.freeze({PARAM:0, STEP:1, CUE:2, TRANSPORT:3, MUTE:4, VOICE:5, POSITION:6, PATTERN:7});
 export const WATCH = Object.freeze({PARAM:1, STEP:2, CUE:4, TRANSPORT:8, MUTE:16, VOICE:32, POSITION:64});
-export const CAP = Object.freeze({PARAM:1, STEP:2, CUE:4, TRANSPORT:8, MUTE:16, WATCH:32, PATTERN_DUMP:64, PC_CLIP:128, VOICE:256, BASS_BANK_GUARD:512, RECORD:1024, MOTION_MIAMI_CARRIER:2048, TYPED_SYNTH:4096, SYNTH_OWNER:8192});
+export const CAP = Object.freeze({PARAM:1, STEP:2, CUE:4, TRANSPORT:8, MUTE:16, WATCH:32, PATTERN_DUMP:64, PC_CLIP:128, VOICE:256, BASS_BANK_GUARD:512, RECORD:1024, MOTION_MIAMI_CARRIER:2048, TYPED_SYNTH:4096, SYNTH_OWNER:8192, TEMPO_GUARD:16384});
 export const PARTS = 5, KEEP = 0x3FFF;
 const NAME = Object.fromEntries(Object.entries(OP).map(([k, v]) => [v, k]));
 
@@ -159,6 +159,19 @@ const expectOwner = {
     return r.int('u32');
   }
 };
+const expectTempo = {
+  write(w, f) {
+    if (f.expect === undefined) return;
+    if (!Number.isInteger(f.expect) || f.expect < 200 || f.expect > 3000) fail('range', 'expected tempo');
+    w.int('u14', f.expect);
+  },
+  read(r) {
+    if (r.at === r.b.length) return undefined;
+    const expect = r.int('u14');
+    if (expect < 200 || expect > 3000) fail('range', 'expected tempo');
+    return expect;
+  }
+};
 const paramList = {
   write(w, f) { const list = f.params ?? []; if (list.length < 1 || list.length > 16) fail('range', 'count'); w.int('u7', list.length); for (const p of list) for (const [k] of pref) w.int('u7', p[k]); },
   read(r) { const n = r.int('u7'); if (n < 1 || n > 16) fail('range', 'count'); return Array.from({length: n}, () => Object.fromEntries(pref.map(([k]) => [k, r.int('u7')]))); }
@@ -195,7 +208,7 @@ export const REQUEST = {
   [OP.MOTION_GET]: [['voice', 'u7'], ['pat', 'u7']],
   [OP.MOTION_SET]: [['epoch', 'u28'], ['voice', 'u7'], ['pat', 'u7'], ['step', 'u7'], ['expect', 'u14'], ['value', 'u14']],
   [OP.TRANSPORT]: [['epoch', 'u28'], ['action', 'u7']],
-  [OP.TEMPO]: [['epoch', 'u28'], ['bpm_x10', 'u14']],
+  [OP.TEMPO]: [['epoch', 'u28'], ['bpm_x10', 'u14'], ['expect', expectTempo]],
   [OP.MUTE]: [['epoch', 'u28'], ['bit', 'u7'], ['on', 'u7'], ['queued', 'u7']],
   [OP.STATE]: [],
 };

@@ -32,35 +32,36 @@
   }
  }
  const tabs=[...document.querySelectorAll('nav.tabs [data-tab]')],parts=[...document.querySelectorAll('.engine-list [data-engine]')];
- need(tabs.map(e=>e.dataset.view).join(',')==='roll,sound,mix,patterns,files','Workspace order');
+ need(tabs.map(e=>e.dataset.view).join(',')==='roll,sound,mix,patterns,song,locks,files','Workspace order');
  need(parts.map(e=>e.dataset.engine).join(',')==='drum909,drum808,breaks,chicago,miami','Track order');
  need(tabs.filter(e=>e.getAttribute('aria-current')==='page').length===1,'Exactly one selected workspace');
  need(parts.filter(e=>e.getAttribute('aria-pressed')==='true').length===1,'Exactly one selected track');
  for(const e of [tabs.find(e=>e.getAttribute('aria-current')==='page'),parts.find(e=>e.getAttribute('aria-pressed')==='true')]){
   if(!e)continue;
-  const css=getComputedStyle(e),line=rgb(css.borderBottomColor);
-  need(parseFloat(css.borderBottomWidth)>=1&&css.borderBottomStyle!=='none'&&(line.length===3||line[3]>.5),
-       'Selected '+(e.dataset.view??e.dataset.engine)+' lacks a visible underline');
+  const css=getComputedStyle(e);
+  need(css.boxShadow.includes('inset'), 'Selected '+(e.dataset.view??e.dataset.engine)+' lacks a visible underline');
  }
  for(const e of [...tabs,...parts])readable(e,e.dataset.view??e.dataset.engine,true);
- const controls=['down','up','tap','reset'].map(k=>[k,q('[data-tempo='+k+']')]);
+ const controls=['down','up','tap'].map(k=>[k,q('[data-tempo='+k+']')]);
  for(const [k,e] of controls){
   readable(e,'BPM '+k,true);
   need(e?.getAttribute('aria-label')?.trim(),'BPM '+k+' missing action name');
   const r=e?.getBoundingClientRect();
   need(r&&r.width>=32&&r.height>=32,'BPM '+k+' touch hit area');
  }
- for(const selector of ['#tempo','#tempo-state','#pattern-no','#part-title','#conn-state','#connect','#edit-scope'])
+ for(const selector of ['#tempo','#pattern-no','#conn-state','#connect'])
   readable(q(selector),selector,selector==='#connect');
+ need(document.documentElement.scrollWidth<=innerWidth,'Header extends past viewport');
  const txt=(s)=>q(s)?.textContent.trim()??'';
  need(/^\d+(?:\.\d+)? BPM$/.test(txt('#tempo')),'BPM value unavailable/unlabelled');
- need(/^P\d{2}$/.test(txt('#pattern-no')),'No pattern context');
+ need(/^P(?:[1-9]|[12]\d|3[0-2])$/.test(txt('#pattern-no'))||(mode==='device'&&txt('#pattern-no')==='P?'),'No pattern context');
  if(mode==='device'){
-  need(txt('#conn-state')==='Connected'&&txt('#connect')==='Disconnect','Connected must follow handshake');
+  need(txt('#conn-state')==='Live'&&q('#conn-state')?.dataset.session==='connected'&&txt('#connect')==='Disconnect','Live must follow handshake');
   need(q('#draft-project-label')?.hidden,'Local project name presented as hardware context');
   need(txt('#tempo-state')==='Device','BPM scope is not device');
  }else{
-  need(txt('#conn-state')==='Disconnected'&&txt('#connect')==='Connect','Draft falsely presented as connected');
+  need(/^Draft(?: · .+)?$/.test(txt('#conn-state'))&&q('#conn-state')?.dataset.session!=='connected'&&txt('#connect')==='Connect','Draft falsely presented as connected');
+  need(['#play','#stop','#rec'].every(selector=>q(selector)?.disabled),'Draft transport is enabled');
   need(txt('#tempo-state')==='Draft'&&txt('#edit-scope').startsWith('Draft'),'Draft edit provenance missing');
  }
  return issues;

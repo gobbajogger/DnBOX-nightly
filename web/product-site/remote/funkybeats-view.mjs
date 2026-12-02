@@ -34,9 +34,13 @@ function addDrumVoiceIcon(info,kit,voice,selected=false){
  for(const [key,value] of Object.entries({class:'fw-drum-voice-icon','data-voice-glyph':label,
    viewBox:accent?'2000 -2000 20000 13000':'0 0 23000 12500',focusable:'false','aria-hidden':'true'}))svg.setAttribute(key,value);
  path.setAttribute('d',d);svg.appendChild(path);name.appendChild(svg);
- // The voice in full, as the firmware names it (KICK, not BD); tapping it selects that voice.
+ // Keep the firmware voice name and a direct entry to its enlarged steps.
  const word=new Element('span');word.className='voice-word';word.children=[label];name.appendChild(word);
- if(!accent)info.dataset.selectVoice=String(voice);
+ info.tag='button';
+ info.setAttribute('type','button');
+ info.setAttribute('aria-haspopup','dialog');
+ if(selected)info.setAttribute('aria-current','true');
+ info.dataset.selectVoice=String(voice);
 }
 export function renderFunkyBeatsDrums({kit='909',notes,endSample,steps=16,accents=null,offset=0,hits=null,length=null,live=null,selected=null}){
  if(!DRUM_VOICES[kit]||!Array.isArray(notes)||!Number.isInteger(endSample)||endSample<=0||!Number.isInteger(steps)||steps<1||steps>64)throw Error('Invalid local drum viewport');

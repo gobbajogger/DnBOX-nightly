@@ -195,7 +195,7 @@ async def gesture_edits_at_size(page):
     await page.mouse.click(empty['x'],empty['y'])
     actions=page.get_by_role('button',name='Roll actions')
     await actions.click()
-    await page.get_by_role('button',name='Add at cursor').click()
+    await page.get_by_role('button',name='Add note').click()
     await expect(page.locator('#roll-grid .note')).to_have_count(count+1)
     await page.locator('#undo').click()
     await expect(page.locator('#roll-grid .note')).to_have_count(count)
@@ -412,6 +412,10 @@ async def keyboard_note_navigation(page):
     await page.keyboard.press('PageDown')
     await expect(terminal).to_be_focused()
     await expect(terminal).to_be_in_viewport()
+    await page.get_by_role('button',name='Roll actions').press('Enter')
+    await expect(page.get_by_role('combobox',name='Step')).to_have_value('16')
+    await page.keyboard.press('Escape')
+    await terminal.focus()
     await page.keyboard.press('PageDown')
     await expect(terminal).to_be_focused()
     await page.keyboard.press('PageUp')
@@ -446,8 +450,13 @@ async def redraw_keyboard_focus(page):
     await expect(lane).to_have_accessible_name(re.compile(r'^CHANCE\b'))
     await expect(lane).to_be_focused()
     # DAW map: the voice is picked from its row name in the grid, not a separate select.
-    await page.locator('[data-select-voice="1"]').click()
-    await expect(page.locator('[data-select-voice="1"]').locator('xpath=ancestor::*[contains(@class,"seq-row")][1]')).to_have_class(re.compile(r'\bsel\b'))
+    snare = page.get_by_role('button', name='SNARE', exact=True)
+    await snare.press('Enter')
+    voice_dialog = page.get_by_role('dialog', name='Voice steps')
+    await expect(voice_dialog.get_by_role('combobox', name='Voice')).to_have_value('1')
+    await voice_dialog.get_by_role('button', name='Close').press('Enter')
+    await expect(snare).to_be_focused()
+    await expect(snare.locator('xpath=ancestor::*[contains(@class,"seq-row")][1]')).to_have_class(re.compile(r'\bsel\b'))
 
     await page.locator('[data-engine="chicago"]').click()
     await page.locator('.tab[data-view="sound"]').click()
@@ -465,6 +474,8 @@ async def motion_keyboard_selection(page):
     await expect(page.locator('[data-engine="miami"]')).to_have_attribute('aria-pressed', 'true')
     lane = page.locator('#roll-motion')
     await expect(lane).to_contain_text('WAVE')
+    clear = lane.get_by_role('button', name='Clear the selected WAVE step')
+    assert (await clear.bounding_box())['height']>=24
     undo = page.locator('#undo')
     for number, key in [(6,'Enter'), (9,'Space')]:
         cell = page.get_by_role('button', name=f'Step {number}, unset', exact=True)
@@ -558,7 +569,8 @@ async def step_drums(page):
         await expect(cells).to_have_count(16)
         if kit=='808':
             await expect(page.locator('#drum-lane [data-lane-step]:disabled')).to_have_count(16)
-            await page.locator('[data-select-voice="1"]').click()  # DAW map: pick the voice from its row
+            await page.locator('[data-select-voice="1"]').click()
+            await page.get_by_role('dialog', name='Voice steps').get_by_role('button', name='Close').click()
         cell = page.locator('#drum-lane [data-lane-step]:not(:disabled)').first
         before = (await draft_state(page))['notes']
         for _ in range(4):
@@ -854,6 +866,25 @@ async def sequence_surface_routing(page):
 async def touch_workspaces(page):
     assert await page.locator('#roll-scroll').evaluate('e=>e.clientHeight')>=16*16
     await expect(page.get_by_role('button', name='Draw', exact=True)).to_have_count(0)
+    roll_actions=page.get_by_role('button',name='Roll actions')
+    assert (await roll_actions.bounding_box())['height']>=24
+    await roll_actions.tap()
+    roll_dialog=page.get_by_role('dialog',name='Roll actions')
+    before=(await draft_state(page))['notes']
+    await roll_dialog.get_by_role('button',name='Raise pitch').tap()
+    assert (await draft_state(page))['notes']!=before
+    await page.locator('#undo').tap()
+    assert (await draft_state(page))['notes']==before
+    await roll_actions.press('Enter')
+    await roll_dialog.get_by_role('combobox',name='Step').select_option('6')
+    await roll_dialog.get_by_role('combobox',name='Pitch').select_option('84')
+    await roll_dialog.get_by_role('button',name='Add note').press('Enter')
+    added=page.get_by_role('button',name=re.compile(r'^C6, velocity'))
+    await expect(added).to_be_focused()
+    await expect(added).to_be_in_viewport()
+    assert len((await draft_state(page))['notes'])==len(before)+1
+    await page.locator('#undo').tap()
+    assert (await draft_state(page))['notes']==before
     await page.keyboard.press('1')
     await expect(page.locator('#part')).to_have_value('drum909')
     await expect(page.locator('#roll-view')).to_be_hidden()
@@ -870,6 +901,16 @@ async def touch_workspaces(page):
     await expect(step).to_have_attribute('aria-pressed', 'false' if before=='true' else 'true')
     await voice_dialog.get_by_role('button',name='Close').tap()
     await expect(page.get_by_role('button',name='Voice steps')).to_be_focused()
+    await page.set_viewport_size({'width':320,'height':667})
+    for cell in (page.locator('.sequencer-grid [data-drum-note="36"]').first,
+                 page.locator('.sequencer-grid [data-drum-accent]').first):
+        assert (await cell.bounding_box())['height']>=16
+    accent=page.get_by_role('button',name='ACCENT',exact=True)
+    await accent.tap()
+    await expect(voice_dialog.get_by_role('combobox',name='Voice')).to_have_value('11')
+    await voice_dialog.get_by_role('button',name='Close').tap()
+    await expect(accent).to_be_focused()
+    await page.set_viewport_size({'width':844,'height':390})
     await page.keyboard.press('4')
     await expect(page.locator('#roll-view')).to_be_visible()
     patterns = page.locator('[data-tab][data-view=patterns]')

@@ -769,8 +769,8 @@
     },
     {
       "path": "remote/app.mjs",
-      "bytes": 150005,
-      "sha256": "bc0471db2dad3e7e8663f0189fe1f3f8c14721314b0e4b8a174a4ec18bbaf777"
+      "bytes": 156035,
+      "sha256": "186bcb2aa6c8a7141982127c67a6125c3b7d407ce5cbc11d04b27f8bcf7d83ff"
     },
     {
       "path": "remote/assets/Barlow-OFL.txt",
@@ -824,13 +824,13 @@
     },
     {
       "path": "remote/daw-ui.mjs",
-      "bytes": 13242,
-      "sha256": "921536ce9b5c01b33473c63369361c16a6bb753982d107a682b1fd6fb1ac16c2"
+      "bytes": 13286,
+      "sha256": "fbf800157f5a5c988a826345bcf4c7c43847b77a8b6beb4a6d3a04c756437085"
     },
     {
       "path": "remote/daw.css",
-      "bytes": 102772,
-      "sha256": "b4461309e7047a0c0f91464c08a27164507a5e710279ba23064e9a20a07cd2bc"
+      "bytes": 103904,
+      "sha256": "233699465780400c5f3b265b2094992070e72e68199c626111805d9518b05d0d"
     },
     {
       "path": "remote/device/app.mjs",
@@ -899,8 +899,8 @@
     },
     {
       "path": "remote/dnr3-client.mjs",
-      "bytes": 11092,
-      "sha256": "7e0567be0422555f73ec2f5b3dd8bbb83ae248670b2e901af4ae59db22b68488"
+      "bytes": 13574,
+      "sha256": "2b78b471f5ceaddc260526bbc5855e29cb24ba2778a5e72b04add224a6635c07"
     },
     {
       "path": "remote/dnr3-clips.mjs",
@@ -909,23 +909,28 @@
     },
     {
       "path": "remote/dnr3-link.mjs",
-      "bytes": 14991,
-      "sha256": "f611a0624acacb4221affe6f7ad60b8b066ac858da83a63f453997fe66e17925"
+      "bytes": 16965,
+      "sha256": "4e47b51d4e147bebc7847a6e4987d173faccc404eae6d303f5a1d3674b39b9d2"
     },
     {
       "path": "remote/dnr3-mix.mjs",
-      "bytes": 7149,
-      "sha256": "f17e3decfbe56e1ae0f970ba1eb9bd3a7871eb0d2985328ecb6f9a70039457f6"
+      "bytes": 5268,
+      "sha256": "4dc94745522ee612ed60d5710e891c297b1ce33d02b2ab6f0b495e34c618fbb0"
     },
     {
       "path": "remote/dnr3-motion.mjs",
-      "bytes": 5141,
-      "sha256": "5f0f9d5a89a388f1cc9dae0b2ba50834e8730a98c914db367fda3b0112072850"
+      "bytes": 5198,
+      "sha256": "0e0b4433afe53139738bb758bd42bb0e6d7605757d015096cb5dccd96241ec96"
     },
     {
       "path": "remote/dnr3-sj6-catalog.mjs",
       "bytes": 8937,
       "sha256": "4bcf5270a15bbc1381ca69d496eee14155a30d30743bd3a708cf60ed0e22b0fa"
+    },
+    {
+      "path": "remote/dnr3-sound-controls.mjs",
+      "bytes": 7262,
+      "sha256": "db916b6bd9fb3fb233ca3bf2b42b56b73437a418b7f2ed22a757a5537057b71b"
     },
     {
       "path": "remote/dnr3-synth-catalog.mjs",
@@ -944,8 +949,8 @@
     },
     {
       "path": "remote/dnr3.mjs",
-      "bytes": 17262,
-      "sha256": "1c66ae4983a0f08c68708e4a5cf75874addef3a2e5c1b641b0d962be21afda19"
+      "bytes": 17714,
+      "sha256": "3242608a429cc767fbb252a40dd5eec88025509b7961a76eec087b69a4bb92ee"
     },
     {
       "path": "remote/draft-file.mjs",
@@ -1014,8 +1019,8 @@
     },
     {
       "path": "remote/funkybeats-view.mjs",
-      "bytes": 14044,
-      "sha256": "be61a732da151bc65d10cd6defad44bcd4d2777dcfa347941ea06379a01b1506"
+      "bytes": 14171,
+      "sha256": "7e733bf706f9fcb96fad40a6dcfa0be63872fa39b2bd270c1ba764aaa895a949"
     },
     {
       "path": "remote/fw-glyphs.mjs",
@@ -1064,8 +1069,8 @@
     },
     {
       "path": "remote/index.html",
-      "bytes": 11567,
-      "sha256": "a656617feeac2680823d6fb25ded5d93e9a9d5fef845dc87dedd825727bb7ac2"
+      "bytes": 11750,
+      "sha256": "3a181c26125b7280b7d988412b76fd891ec486b00337517ce2e230c18c9d11e4"
     },
     {
       "path": "remote/keybed-scroll.mjs",
@@ -1081,6 +1086,11 @@
       "path": "remote/live-drum-pages.mjs",
       "bytes": 6740,
       "sha256": "a602fa48e470b57e4c727a350ef730cb05676a93d8020838c6a85db25b26edc9"
+    },
+    {
+      "path": "remote/live-scalar-gesture.mjs",
+      "bytes": 2211,
+      "sha256": "cbe6c2be8f30fd2e1e64129d84b5358c370bf8626b416492278c7cf8e511ba5e"
     },
     {
       "path": "remote/local-instrument.mjs",
@@ -1169,8 +1179,8 @@
     },
     {
       "path": "remote/runtime-mix-state.mjs",
-      "bytes": 5772,
-      "sha256": "5bb727548efbab6688a1b8b3fcf51a660020a6032ad71f5d50d0f632be68e8f5"
+      "bytes": 5982,
+      "sha256": "65695da1891d92bd2e1a5fbfa9c2e29d30d3b33d11d01d1f945f0b45fa8745de"
     },
     {
       "path": "remote/runtime-sound-map.mjs",
@@ -1219,8 +1229,8 @@
     },
     {
       "path": "remote/tempo-control.mjs",
-      "bytes": 6220,
-      "sha256": "5e1bfc4d2a53dbbd95730f99b8a67a220d28afff6082573db221a264aa9a0532"
+      "bytes": 8511,
+      "sha256": "d87a6f1dfcd8adfed229bc720a76df0220f5c447b44a340b2330980a09c46476"
     },
     {
       "path": "remote/timeline.mjs",

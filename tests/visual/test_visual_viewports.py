@@ -61,8 +61,9 @@ class VisualViewportContract(unittest.TestCase):
             for module, attr, value in [
                 (gate, 'sync_playwright', Mock(return_value=playwright)), (gate, 'port', Mock(return_value=49152)),
                 (gate.subprocess, 'Popen', Mock()), (gate.time, 'sleep', Mock()),
+                (gate, 'wait_network_quiet', Mock()),
                 (gate, 'validate_capture_output', Mock()), (gate, 'write_actual_output', Mock()),
-                (gate, 'header_checks', Mock()), (gate, 'assert_grid_continuity', Mock(return_value={'samples': 1})),
+                (gate, 'assert_grid_continuity', Mock(return_value={'samples': 1})),
                 (gate, 'ssim', Mock(return_value=.4)), (gate, 'current_header_actions', Mock()), (gate, 'compare', record),
                 (gate, 'capture_full_page', Mock(return_value=image.getvalue())), (gate, 'ONLY', None),
             ]:
@@ -79,7 +80,10 @@ class VisualViewportContract(unittest.TestCase):
     def test_all_cases_keep_original_order_and_each_viewport_closes_before_next(self):
         events, captures, clicks = self.run_sweep()
         sizes = [(1440, 900), (1024, 640), (844, 390), (390, 844)]
-        remote = ['sequence', 'lane-chance', 'lane-pitch', 'lane-pan', 'sound', 'mix', 'patterns', 'files']
+        remote = ['sequence', 'lane-chance', 'lane-pitch', 'lane-pan', 'sound', 'mix', 'patterns',
+                  'song', 'motion', 'files', 'drum909-sequence', 'drum808-sequence', 'breaks-sequence',
+                  'miami-sequence', 'drum909-sound', 'drum808-sound', 'breaks-sound', 'miami-sound',
+                  'projects-review', 'connection-unavailable']
         site = ['index', 'install', 'breaks', 'starting-breaks', 'projects', 'presets', 'presets-legacy',
                 'manual', 'manual-original', 'manual-legacy', 'manual-projects-guide', 'manual-protocol',
                 'builds', 'tools', 'help', 'new', 'remote-identity', 'remote-device']
@@ -87,7 +91,11 @@ class VisualViewportContract(unittest.TestCase):
         names = [('remote', name) for name in remote] + [('site', name) for name in site] + [('offline', name) for name in offline]
         self.assertEqual(captures, [f'{prefix}-{name}-{w}x{h}' for w, h in sizes for prefix, name in names])
         self.assertEqual(events, [event for size in sizes for event in ('launch', size, 'close context', 'close browser')])
-        actions = ['#lane-param'] * 6 + [f'[data-view="{view}"]' for view in remote[4:]]
+        actions = ['#lane-param'] * 6 + [f'[data-view="{view}"]' for view in ('sound', 'mix', 'patterns', 'song', 'locks', 'files')]
+        actions += [f'[data-engine="{part}"]' for part in ('drum909', 'drum808', 'breaks', 'miami')]
+        for part in ('drum909', 'drum808', 'breaks', 'miami'):
+            actions += [f'[data-engine="{part}"]', '[data-view="sound"]']
+        actions += ['[data-view="files"]', '[data-project-action="review"]', '#connect']
         self.assertEqual(clicks, [(size, action) for size in sizes for action in actions])
 
     def test_failed_action_identifies_state_and_releases_the_browser(self):

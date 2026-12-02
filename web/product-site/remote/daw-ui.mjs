@@ -65,10 +65,10 @@ export function refLabel(ref, engine, {part, sel} = {}) {
 export function refText(ref, raw, engine) { return unitText(firmwareValue(ref, raw, engine) ?? String(raw)); }
 // One control card: label + live glyph + value (with unit) on one row. data-param drives the shared
 // drag/wheel/keyboard gesture; the glyph is the shared R22 role glyph for that label.
-export function card({id, occurrence, label, glyph = label, engine = 'chicago', frac = 0, text = '', cls = '', draftOnly = false, title = '', attrs = ''}) {
+export function card({id, occurrence, label, glyph = label, engine = 'chicago', frac = 0, text = '', cls = '', draftOnly = false, title = '', attrs = '', scope = ''}) {
   const f = Math.max(0, Math.min(1, Number(frac) || 0));
   return '<button type="button" class="fwc' + (cls ? ' ' + cls : '') + '" data-param="' + esc(id) + '"' + (occurrence !== undefined ? ' data-param-occurrence="' + esc(occurrence) + '"' : '') +
-    (draftOnly ? ' data-draft-only' : '') + ' style="--v:' + f.toFixed(4) + '" aria-label="' + esc((title ? title + ' ' : '') + label + ' ' + text) + '"' + attrs + '>' +
+    (draftOnly ? ' data-draft-only' : '') + ' style="--v:' + f.toFixed(4) + '" aria-label="' + esc((title ? title + ' ' : '') + label + ' ' + text + (scope ? ' · ' + scope : '')) + '"' + attrs + '>' +
     '<span class="fwc-label">' + esc(label) + '</span>' +
     '<span class="glyph" data-glyph-fn="' + esc(glyph) + '" data-glyph-engine="' + esc(engine) + '" data-glyph-domain="normalized" data-glyph-value="' + f + '">' + renderSvg(glyph, f, engine, {live: false, valueDomain: 'normalized'}) + '</span>' +
     '<output data-param-value="' + esc(id) + '">' + esc(text) + '</output></button>';

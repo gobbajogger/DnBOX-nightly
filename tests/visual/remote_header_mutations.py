@@ -13,8 +13,8 @@ class QuietHandler(SimpleHTTPRequestHandler):
         pass
 
 MUTATIONS = {
-    'hide reset': ("document.querySelector('[data-tempo=reset]').hidden=true",
-                   "document.querySelector('[data-tempo=reset]').hidden=false", 'BPM reset hidden'),
+    'hide tap tempo': ("document.querySelector('[data-tempo=tap]').hidden=true",
+                       "document.querySelector('[data-tempo=tap]').hidden=false", 'BPM tap hidden'),
     'occlude increase': ("""() => {const b=document.querySelector('[data-tempo=up]'),r=b.getBoundingClientRect(); const cover=document.createElement('div');
       cover.id='fixture-cover'; cover.style.cssText=`position:fixed;top:${r.top}px;left:${r.left}px;width:${r.width}px;height:${r.height}px;z-index:9999`;
       document.body.append(cover);}""", "document.querySelector('#fixture-cover').remove()", 'BPM up not actionable at center'),
@@ -22,6 +22,8 @@ MUTATIONS = {
                   "document.querySelector('[data-engine=drum909]').style.removeProperty('color')", 'drum909 unreadable contrast'),
     'lose selected workspace': ("document.querySelector('[data-view=roll]').removeAttribute('aria-current')",
                                 "document.querySelector('[data-view=roll]').setAttribute('aria-current','page')", 'Exactly one selected workspace'),
+    'lose selection indicator': ("document.querySelector('[data-view=roll]').style.boxShadow='none'",
+                                 "document.querySelector('[data-view=roll]').style.removeProperty('box-shadow')", 'Selected roll lacks a visible underline'),
     'false hardware scope': ("document.querySelector('#tempo-state').textContent='Device'",
                              "document.querySelector('#tempo-state').textContent='Draft'", 'Draft edit provenance missing'),
 }

@@ -15,7 +15,8 @@ PEER = """async () => {
   const d = await import('/remote/dnr3.mjs');
   const input = new EventTarget();
   Object.assign(input,{name:'DnBOX test peer',state:'connected'});
-  const values = new Map(), writes = [];
+  const values = new Map(), writes = [], tempos = [];
+  let bpm = 1240;
   const key = ({a,b,c}) => [a,b,c].join(':');
   const stored = p => values.get(key(p)) ?? 63;
   const output = {name:input.name,state:'connected',send(bytes) {
@@ -23,8 +24,16 @@ PEER = """async () => {
     const {op,seq,fields:f} = d.decodeRequest(bytes);
     let status = d.STATUS.OK, payload = {};
     if (op === d.OP.HELLO) payload = {proto:3,minor:0,fw_commit:Array(20).fill(1),
-      board:1,caps:d.CAP.PARAM,npat:32,nsteps:64,ntracks:5,ndrum:11,clip_mode:0,clk_src:0,watch_max_hz:0};
+      board:1,caps:d.CAP.PARAM|d.CAP.TEMPO_GUARD,npat:32,nsteps:64,ntracks:5,ndrum:11,clip_mode:0,clk_src:0,watch_max_hz:0};
     else if (op === d.OP.OPEN) payload = {epoch:1,lease_ms:2000};
+    else if (op === d.OP.STATE) payload = {playing:0,clk_src:0,clip_mode:0,send_notes:0,bpm_x10:bpm,
+      ppat:Array(5).fill(0),pcue:Array(5).fill(127),mute:0,vmute:0,part_off:0,song_on:0,song_pos:0,
+      ch:Array(5).fill(0),step_pos:Array(5).fill(127),pattern_crc:Array(32).fill(0)};
+    else if (op === d.OP.TEMPO) {
+      tempos.push([f.expect,f.bpm_x10]);
+      if (f.expect !== bpm) status = d.STATUS.CONFLICT;
+      else { bpm = f.bpm_x10; payload = {bpm_x10:bpm}; }
+    }
     else if (op === d.OP.PARAM_GET) payload = {params:f.params.map(p=>({...p,
       value:p.a===4 && p.c===8 ? 6 : stored(p),max:p.a===4 && p.c===8 ? 12 : 127}))};
     else if (op === d.OP.PARAM_SET) {
@@ -41,7 +50,7 @@ PEER = """async () => {
   Object.defineProperty(navigator,'requestMIDIAccess',{value:async()=>({
     inputs:new Map([[1,input]]),outputs:new Map([[1,output]])
   })});
-  window.liveMixPeer = {writes,level:()=>stored({a:5,b:0,c:0})};
+  window.liveMixPeer = {writes,tempos,bpm:()=>bpm,level:()=>stored({a:5,b:0,c:0})};
 }"""
 
 
@@ -113,8 +122,29 @@ async def main():
             await undo.click()
             await expect(undo).to_be_disabled()
             assert await page.evaluate('liveMixPeer.level()') == baseline
+
+            tempo = page.locator('#tempo')
+            await expect(tempo).to_have_text('124 BPM')
+            tempo_box = await tempo.bounding_box()
+            x, y = tempo_box['x'] + tempo_box['width']/2, tempo_box['y'] + tempo_box['height']/2
+            await page.mouse.move(x, y)
+            await page.mouse.down()
+            await page.mouse.move(x, y-8)
+            await page.wait_for_function('liveMixPeer.bpm() === 1260')
+            await page.mouse.move(x, y-12)
+            await page.mouse.up()
+            await expect(tempo).to_have_text('127 BPM')
+            await expect(page.locator('#tempo-state')).to_have_text('Device')
+            assert await page.evaluate('liveMixPeer.tempos') == [[1240,1260],[1260,1270]]
+
+            await tempo.click()
+            await expect(page.locator('#tempo-dialog')).to_be_visible()
+            await page.evaluate("document.querySelector('#connect').click()")
+            await expect(page.locator('#tempo-dialog')).not_to_be_visible()
+            assert await page.evaluate('liveMixPeer.bpm()') == 1270
             assert not errors, errors
             print(f'PASS DNR3 peer levels before release: {baseline} → {first} → {second}, one Undo')
+            print('PASS guarded tempo sends before release, confirms final readback and retires the dialog with its lease')
             await touch_cancellation(browser)
         finally:
             await browser.close()

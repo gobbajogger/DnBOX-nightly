@@ -77,7 +77,7 @@
 </nav>
 <section id="roll-view">
 <div class="roll-panel">
-<div class="roll-head"><span class="key-head"><button type="button" id="roll-actions" aria-label="Roll actions" aria-haspopup="dialog">…</button></span><div class="beat-ruler" id="beat-ruler" aria-hidden="true"></div></div>
+<div class="roll-head"><span class="key-head"><button type="button" id="roll-actions" aria-label="Roll actions" aria-haspopup="dialog">Edit</button></span><div class="beat-ruler" id="beat-ruler" aria-hidden="true"></div></div>
 <div class="roll-body">
 <div id="pitch-rail" aria-hidden="true"></div>
 <p id="roll-shortcuts" class="sr-only">Click a note to select it, drag it to move it, drag its edge to change length. Double-click empty to add a note, double-click a note to delete it. Drag on empty selects the notes in that span. Open Roll actions for single-tap editing, zoom and pan. Page Up and Page Down select notes in time order. Arrow keys change pitch and time; Shift with Up or Down moves an octave, Shift with Left or Right changes length. Delete or Backspace removes the focused note.</p>
@@ -121,8 +121,12 @@
 </dialog>
 <dialog id="roll-actions-dialog" aria-label="Roll actions">
 <form method="dialog" class="roll-actions-form">
+<div class="roll-place" role="group" aria-label="Place a note">
+<label>Step <select id="roll-add-step"></select></label>
+<label>Pitch <select id="roll-add-pitch"></select></label>
+<button type="button" data-note-action="Add">Add note</button>
+</div>
 <div class="roll-actions-grid">
-<button type="button" data-note-action="Add">Add at cursor</button>
 <button type="button" data-note-action="Delete">Delete note</button>
 <button type="button" data-note-action="ArrowLeft">Move earlier</button>
 <button type="button" data-note-action="ArrowRight">Move later</button>

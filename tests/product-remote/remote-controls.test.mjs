@@ -10,6 +10,7 @@ import {firmwarePages} from '../../web/product-site/remote/firmware-labels.mjs';
 import {FIRMWARE_ENGINES, bankValues, engineOptions, presetSelect, presetBanksFor, firmwareSoundControls, publicName} from '../../web/product-site/remote/bass-engines.mjs';
 import {drumOptions, optionEdit, formatOption, renderDrumParams, renderDrumNav, PAGES, PAGE_STEPS, optionDefaults} from '../../web/product-site/remote/drum-options.mjs';
 import {renderFunkyBeatsDrums} from '../../web/product-site/remote/funkybeats-view.mjs';
+import {renderLiveMotion} from '../../web/product-site/remote/dnr3-motion.mjs';
 import {bpmFromTaps} from '../../web/product-site/remote/tempo-control.mjs';
 import {noteAtRail} from '../../web/product-site/remote/keybed-scroll.mjs';
 import {laneDefault, velocityFromLane, chanceFromLane, pitchOffsetFromLane} from '../../web/product-site/remote/lane.mjs';
@@ -17,6 +18,12 @@ const remote = new URL('../../web/product-site/remote/', import.meta.url);
 const vectors = JSON.parse(readFileSync(new URL('dnr3-vectors.json', import.meta.url), 'utf8'));
 const hex = b => Buffer.from(b).toString('hex');
 const roundTrip = edit => d.decodeRequest(encodeEdit(edit, {epoch: 1, seq: 9}));
+
+test('Live Motion identifies the bass slot whose points it edits', () => {
+  assert.match(renderLiveMotion('chicago', d.CAP.MOTION_MIAMI_CARRIER), /<h2>Bass A · MIAMI · WAVE<\/h2>/);
+  assert.match(renderLiveMotion('miami', d.CAP.MOTION_MIAMI_CARRIER), /<h2>Bass B · MIAMI · WAVE<\/h2>/);
+  assert.doesNotMatch(renderLiveMotion('drum909', d.CAP.MOTION_MIAMI_CARRIER), /<h2>Bass [AB]/);
+});
 
 test('Remote engine list is the firmware list (BENGINE_N at the pinned tip)', () => {
   assert.deepEqual(FIRMWARE_ENGINES.bassEngines.map(e => e.name), ['CHICAGO', 'MIAMI', 'SYNTH ONE', 'SUPERJ6']);

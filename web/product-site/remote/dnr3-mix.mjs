@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import {CAP, NOTIFY_KIND, STATUS} from './dnr3.mjs';
+import {createLiveScalarGesture} from './live-scalar-gesture.mjs';
 
 const address = g => ({kind: 1, a: g.target, b: g.voice, c: g.parameter});
 const same = (a,b) => ['kind','a','b','c'].every(key => a[key] === b[key]);
+// Every admitted Mix group in this domain is continuous. The delay division
+// selector and future smaller enumerations keep their single commit path.
+export const continuousMixGroup = group => group?.min === 0 && group.max === 127;
 
 export function createDnr3MixProvider(session, bindings) {
   const client = session.client;
@@ -11,37 +15,37 @@ export function createDnr3MixProvider(session, bindings) {
   let closed = false, serial = 0;
   const canSend = () => !closed && session.current();
   function checkOpen() { if (!canSend()) throw Error('Firmware source changed'); }
-  async function lookup(groupList) {
+  async function lookup(groupList,options) {
     checkOpen();
     const controls = [];
     for (let i = 0; i < groupList.length; i += 16) {
       const keys = groupList.slice(i, i + 16), addrs = keys.map(address);
-      const vals = await client.paramGet(addrs);
+      const vals = await client.paramGet(addrs,options);
       checkOpen();
       if (vals.length !== keys.length) throw Error('Incomplete Mix response');
       for (const [idx, g] of keys.entries()) {
         const matches = vals.filter(v => same(v, addrs[idx]));
-        if (matches.length !== 1 || matches[0].max !== g.max || matches[0].value > g.max)
+        if (matches.length !== 1 || matches[0].max !== g.max || !Number.isInteger(matches[0].value) || matches[0].value < g.min || matches[0].value > g.max)
           throw Error('Unsupported Mix control range');
         controls.push({...g, kind:'u32', value:matches[0].value});
       }
     }
     return controls;
   }
-  const read = async () => ({controls:await lookup(groups)});
+  const read = async options => ({controls:await lookup(groups,options)});
   async function send(group, expected, value, options) {
     if (!Number.isInteger(value) || value < group.min || value > group.max) throw Error('Invalid Mix intent');
     checkOpen();
     const addr = address(group), reply = await client.paramSet(addr, value, expected, options);
     checkOpen();
-    if (!same(reply.fields, addr) || !Number.isInteger(reply.fields.value) || reply.fields.value > group.max)
+    if (!same(reply.fields, addr) || reply.fields.value !== value)
       throw Error('Wrong Mix acknowledgement');
     return reply;
   }
   async function confirm(group, value) {
     for (let attempt = 0; attempt < 4; attempt++) {
       if (attempt) await new Promise(resolve => setTimeout(resolve, 30));
-      const [live] = await lookup([group]);
+      const [live] = await lookup([group],{priority:'interactive',canSend});
       if (live.value === value) return live.value;
     }
     throw Error('Mix readback did not confirm the edit');
@@ -67,76 +71,30 @@ export function createDnr3MixProvider(session, bindings) {
     },
     drag({target,voice,parameter,expected}) {
       const group = bindings.get(`${target}:${voice}:${parameter}`);
-      if (!group || target !== 5 || parameter !== 0) throw Error('Not a live level control');
+      if (!continuousMixGroup(group)) return null;
       checkOpen();
-      let applied = expected, attempted = expected, pending, running, failure;
-      let finished = false, cancelled = false;
-      async function pump() {
-        while (pending !== undefined) {
-          const value = pending;
-          pending = undefined;
-          if (value === applied) continue;
-          attempted = value;
-          let skipped = false;
-          const stillWanted = () => {
-            skipped = cancelled && value !== expected || pending !== undefined && pending !== value;
-            return !skipped && canSend();
-          };
-          try {
-            const reply = await send(group, applied, value, {retry:false,canSend:stillWanted});
-            applied = reply.status === STATUS.QUEUED
-              ? await confirm(group, reply.fields.value) : reply.fields.value;
-          } catch (error) {
-            if (!skipped || !canSend()) throw error;
-          }
-        }
-      }
-      function queue(value) {
-        if (failure) return;
-        pending = value;
-        // Keep only the newest unsent value while one guarded write is in flight.
-        running ??= pump().catch(error => { failure = error; }).finally(() => {
-          running = undefined;
-          // An update can arrive between pump returning and its cleanup.
-          if (pending !== undefined && !failure) queue(pending);
-        });
-      }
-      const readLevel = snap => snap.controls.find(control => control.target === target &&
-        control.voice === voice && control.parameter === parameter)?.value;
+      let actual;
+      const gesture = createLiveScalarGesture({
+        initial:expected, current:canSend,
+        async send(value,previous,stillWanted,priority) {
+          const reply = await send(group,previous,value,{retry:false,canSend:stillWanted,priority});
+          return reply.status === STATUS.QUEUED ? confirm(group,value) : reply.fields.value;
+        },
+        async read() {
+          [actual] = await lookup([group],{priority:'interactive',canSend});
+          return actual.value;
+        },
+      });
       return {
         update(value) {
-          if (finished) throw Error('Level drag already ended');
           if (!Number.isInteger(value) || value < group.min || value > group.max)
-            throw Error('Invalid level drag value');
-          queue(value);
+            throw Error('Invalid Mix drag value');
+          gesture.update(value);
         },
         async finish(cancel) {
-          finished = true;
-          cancelled = cancel;
-          if (cancel) queue(expected);
-          while (running) await running;
-          let snap = await read();
-          const live = readLevel(snap);
-          if (failure || live !== applied) {
-            // Read back uncertainty once. Never replay a failed intent or override an external value.
-            if (cancel && failure?.code === 'timeout' && (live === attempted || live === applied) && live !== expected) {
-              try {
-                const reply = await send(group, live, expected, {retry:false,canSend});
-                if (reply.status === STATUS.QUEUED) await confirm(group, expected);
-              } catch {
-                // A failed rollback is also reconciled by reading the current value.
-              }
-              snap = await read();
-              return {...snap, undoToken:null, confirmed:readLevel(snap) === expected};
-            }
-            if (cancel && live === expected) return {...snap, undoToken:null};
-            if (!cancel && failure?.code === 'timeout' &&
-                live !== expected && (live === attempted || live === applied)) {
-              return {...remember(group, expected, live, snap), confirmed:false};
-            }
-            return {...snap, undoToken:null, confirmed:false};
-          }
-          return applied === expected ? {...snap, undoToken:null} : remember(group, expected, applied, snap);
+          const result = await gesture.finish(cancel);
+          const snap = {controls:[actual],confirmed:result.confirmed};
+          return result.changed ? remember(group,expected,result.value,snap) : {...snap,undoToken:null};
         },
       };
     },
@@ -151,7 +109,7 @@ export function createDnr3MixProvider(session, bindings) {
     onChange(listener) {
       return session.onNotify(event => {
         if (event.type === 'resync' || event.kind === NOTIFY_KIND.PARAM &&
-            groups.some(group => same(event.fields, address(group)))) listener();
+            (event.fields.kind === 127 || groups.some(group => same(event.fields,address(group))))) listener();
       });
     },
     close() { closed = true; undoStack.clear(); },

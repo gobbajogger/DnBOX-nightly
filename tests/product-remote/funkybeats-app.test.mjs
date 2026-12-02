@@ -82,6 +82,6 @@ test('cancelled native touch keeps baseline and creates no Undo',async()=>{
 });
 test('generic alias drag after normalized edit stays coherent and Undo restores previous value',async()=>{
  const x=await boot();x.view('mix');const id='current-state-and-reference/mix-parts-live.svg|1:5:0:1',native=nativeInput(id,20,7);input(x,native);input(x,native,'change');const original=changes(x);const target=Object.assign(new Node(),{dataset:{param:id,paramOccurrence:'7'}}),e={target,button:0,pointerId:28,clientX:0,clientY:50,preventDefault(){}};
- x.get('other-view').emit('pointerdown',e);x.get('other-view').emit('pointermove',{...e,clientX:25});x.get('other-view').emit('pointerup',e);assert.notEqual(changes(x),original);x.press('undo');assert.equal(changes(x),original);
+ x.get('other-view').emit('pointerdown',e);x.get('other-view').emit('pointermove',{...e,clientX:25});x.get('other-view').emit('pointerup',{...e,clientX:25});assert.notEqual(changes(x),original);x.press('undo');assert.equal(changes(x),original);
  x.get('other-view').emit('pointerdown',{...e,pointerId:29});x.get('other-view').emit('pointermove',{...e,pointerId:29,clientX:25});x.get('other-view').emit('pointercancel',{...e,pointerId:29});assert.equal(changes(x),original);
 });

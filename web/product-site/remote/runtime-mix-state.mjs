@@ -8,7 +8,7 @@ export function createRuntimeMixState(bindings,{onState=()=>{}}={}){
  function release(candidate){if(candidate&&(typeof candidate==='object'||typeof candidate==='function')&&candidate!==provider&&candidate!==pendingProvider&&!closed.has(candidate)){closed.add(candidate);if(typeof candidate.close==='function')candidate.close();}}
  const snapshot=()=>({phase,values:new Map(values),canUndo:phase==='ready'&&history.length>0});
  const notify=()=>onState(snapshot());
- function parse(reply){
+ function parse(reply,single){
   if(!reply||!Array.isArray(reply.controls)||reply.controls.length>256)throw Error('Invalid native Mix snapshot');
   const seen=new Set(),next=new Map();
   for(const c of reply.controls){
@@ -16,7 +16,7 @@ export function createRuntimeMixState(bindings,{onState=()=>{}}={}){
    const key=`${c.target}:${c.voice}:${c.parameter}`;if(seen.has(key))throw Error('Duplicate native Mix control');seen.add(key);
    const g=groups.get(key);if(g){if(c.min!==g.min||c.max!==g.max)throw Error('Native Mix domain mismatch');next.set(key,c.value);}
   }
-  if(next.size!==groups.size)throw Error('Missing native Mix reading');
+  if(single===undefined?next.size!==groups.size:next.size!==1||!next.has(single))throw Error('Missing native Mix reading');
   return next;
  }
  function unavailable(){admitted=false;phase='unavailable';values=new Map();history=[];notify();}
@@ -41,7 +41,7 @@ export function createRuntimeMixState(bindings,{onState=()=>{}}={}){
   const token=reading={};
   try{
    while(reading===token&&mine===epoch&&phase==='ready'){
-    const wanted=revision,next=parse(await current.read());
+    const wanted=revision,next=parse(await current.read({canSend:()=>reading===token&&mine===epoch&&phase==='ready'}));
     if(reading!==token||mine!==epoch||phase!=='ready')return;
     if(wanted!==revision)continue;
     values=next;notify();return;
@@ -54,8 +54,8 @@ export function createRuntimeMixState(bindings,{onState=()=>{}}={}){
   const mine=epoch,current=provider;reading=null;phase='busy';notify();
   try{
    const result=await action(current);if(mine!==epoch)return;
-   const next=parse(result.reply);
-   result.commit();values=next;phase='ready';notify();if(offChange&&!reading)void refresh(current,mine);
+   const next=parse(result.reply,result.key);
+   result.commit();values=result.key===undefined?next:new Map([...values,...next]);phase='ready';notify();if(offChange&&!reading)void refresh(current,mine);
    return result.reply.confirmed!==false;
   }catch(error){if(mine===epoch)unavailable();throw error;}
  }
@@ -80,6 +80,7 @@ export function createRuntimeMixState(bindings,{onState=()=>{}}={}){
   const group=groups.get(key);
   if(phase!=='ready'||!group||typeof provider?.drag!=='function')return null;
   const edit=provider.drag({target:group.target,voice:group.voice,parameter:group.parameter,expected:values.get(key)});
+  if(!edit)return null;
   let settle, finished=false;
   const result=new Promise(resolve=>{settle=resolve;});
   const done=transaction(async()=>{
@@ -87,7 +88,7 @@ export function createRuntimeMixState(bindings,{onState=()=>{}}={}){
    const token=reply?.undoToken;
    if(token!==null&&(typeof token!=='string'||!token.length||token.length>256))
     throw Error('Invalid native Undo receipt');
-   return{reply,commit(){if(token!==null){history.push(token);if(history.length>16)history.shift();}}};
+   return{reply,key,commit(){if(token!==null){history.push(token);if(history.length>16)history.shift();}}};
   });
   return{update:edit.update,finish(cancel=false){
    if(!finished){finished=true;settle(edit.finish(cancel));}
