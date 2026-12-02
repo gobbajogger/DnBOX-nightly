@@ -91,21 +91,11 @@ const breakEditor = $('break-sequence') && mountBreakSequence($('break-sequence'
  const apply = value => { Object.assign(breakSequence, value); breakEditor.paint(); };
  apply(next); timeline.record({label:'BREAK sequence',undo:()=>apply(before),redo:()=>apply(next)}); status();
 },{device:breakSteps});
-let breakView = 'slices';
-for(const button of document.querySelectorAll('[data-break-view]'))button.onclick = () => {
- closeMoreActions();
- breakView = button.dataset.breakView;
- syncBreakView();
- if (breakView === 'notes') {paintNotes(); fitPattern(); paintNotes();}
-};
 var liveBassRoll;
 function syncBreakView() {
- const editingBreak = view === 'roll' && $('part').value === 'breaks';
- const active = editingBreak && breakView === 'slices';
- if ($('break-views')) $('break-views').hidden = !editingBreak;
- for (const button of document.querySelectorAll('[data-break-view]')) button.setAttribute('aria-pressed',String(button.dataset.breakView === breakView));
+ const active = view === 'roll' && $('part').value === 'breaks';
  $('roll-view').hidden = view !== 'roll' || active || synthSequenceOpen;
- const modes=$('mode-tools');if(modes)modes.hidden=view!=='roll'||synthSequenceOpen;
+ const modes=$('mode-tools');if(modes)modes.hidden=view!=='roll'||active||synthSequenceOpen;
  liveBassRoll?.sync();
  if (breakEditor) {
   $('break-sequence').hidden = !active;
@@ -125,7 +115,7 @@ function editorHistory(){
  }
  if(view==='roll'&&synthSequenceOpen)return 'device';
  if((view==='roll'&&$('roll-view')?.dataset.bassRollSource==='firmware')||
-    (view==='roll'&&$('part')?.value==='breaks'&&breakView==='slices'&&breakSteps.mode()==='firmware')||
+    (view==='roll'&&$('part')?.value==='breaks'&&breakSteps.mode()==='firmware')||
     (view==='drums'&&supportsDrumPages(remoteLink.drumClient()))||
     (view==='patterns'&&clipView?.source!=='draft')||view==='locks')return 'device';
  return 'draft';
@@ -434,13 +424,13 @@ function syncViewControls(){
   const on=b.dataset.tab?b.dataset.view===tab:b.dataset.view===view;
   if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
  });
- $('drum-views').hidden=!(sequence&&isDrumPart());
  $('pattern-views').hidden=!(view==='patterns'||view==='song');
- for(const b of document.querySelectorAll('[data-drum-view],[data-pattern-view]')){
-  b.setAttribute('aria-pressed',String((b.dataset.drumView??b.dataset.patternView)===view));
+ for(const b of document.querySelectorAll('[data-pattern-view]')){
+  b.setAttribute('aria-pressed',String((b.dataset.patternView)===view));
  }
 }
 function setView(v){
+ if(v==='roll'||v==='drums')v=sequenceView();
  if(v!=='drums')liveDrums206?.close();
  closeMoreActions();rollBinding.cancel();cancelParameters();
  if(v!==view)retireNativeSound();
@@ -457,9 +447,9 @@ for(const b of document.querySelectorAll('[data-view]')){
 function centerPartNotes(){
  if(!$('roll-view').hidden)scroll.scrollTop=(127-(notes()[0]?.note??60))*row-scroll.clientHeight/2;
 }
-for(const b of document.querySelectorAll('[data-drum-view],[data-pattern-view]')){
+for(const b of document.querySelectorAll('[data-pattern-view]')){
  b.onclick=()=>{
-  const next=b.dataset.drumView??b.dataset.patternView;
+  const next=b.dataset.patternView;
   const openingNotes=next==='roll'&&view!=='roll';
   setView(next);
   if(openingNotes)centerPartNotes();
@@ -906,7 +896,8 @@ $('other-view').addEventListener('click',e=>{const b=e.target.closest?.('button'
  if(b.dataset.drumPage!==undefined){st.page=Number(b.dataset.drumPage);st.params=false;}
  else if(b.dataset.drumParams!==undefined){st.params=!st.params;}
  else if(b.dataset.seqOpt!==undefined){editDrumOption(kit,b.dataset.seqOpt,Number(b.dataset.seqValue));e.stopPropagation();return;}
- else if(b.dataset.drumStep!==undefined){toggleExtraStep(kit,Number(b.dataset.drumVoice),Number(b.dataset.drumStep));e.stopPropagation();status();return;}
+ // Only extra-page draft cells carry drumVoice. Page one is edited by the note-backed handler.
+ else if(b.dataset.drumStep!==undefined&&b.dataset.drumVoice!==undefined){toggleExtraStep(kit,Number(b.dataset.drumVoice),Number(b.dataset.drumStep));e.stopPropagation();status();return;}
  else return;
  e.stopPropagation();other();},true);
 $('other-view').addEventListener('input',e=>{const t=e.target;if(t.dataset?.seqOpt===undefined||t.tagName!=='INPUT')return;e.stopPropagation();if(supportsDrumPages(remoteLink?.drumClient()))return;const o=drumOptions().find(x=>x.pref===t.dataset.seqOpt),out=t.closest('.seq-opt')?.querySelector('output');if(o&&out)out.textContent=formatOption(o,Number(t.value),$('part').value==='drum808'?1:0);},true);

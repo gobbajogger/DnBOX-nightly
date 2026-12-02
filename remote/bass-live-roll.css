@@ -23,3 +23,15 @@
 @media(max-width:600px){.bass-live-steps{grid-template-columns:repeat(8,minmax(0,1fr))}}
 @media(max-height:450px){.bass-live-roll :is(button,input){min-height:28px}}
 .bass-live-steps [data-firmware-playhead=true]{box-shadow:inset 0 -2px 0 var(--accent);background:var(--focus-col)}
+
+.bass-piano-scroll{max-block-size:270px;overflow:auto;margin-block:6px;border:1px solid var(--line)}
+.bass-piano{display:grid;grid-template-columns:3em minmax(0,1fr);min-inline-size:calc(3em + var(--step-cols) * 2.25em);--pitch-height:20px}
+.bass-piano-keys,.bass-piano-grid{display:grid;grid-template-rows:repeat(var(--pitch-rows),var(--pitch-height));min-width:0}
+.bass-piano-keys{position:sticky;inset-inline-start:0;z-index:1;background:var(--panel)}
+.bass-key{border-bottom:1px solid var(--line);text-align:center;font-size:var(--fs-xs);line-height:var(--pitch-height)}
+.bass-key.sharp{background:var(--grid-16)}
+.bass-piano-grid{grid-template-columns:repeat(var(--step-cols),minmax(0,1fr));background-image:linear-gradient(to right,var(--line) 1px,transparent 1px),linear-gradient(to bottom,transparent calc(100% - 1px),var(--line) calc(100% - 1px));background-size:calc(100% / var(--step-cols)) var(--pitch-height)}
+.bass-live-roll .bass-piano-grid button{min-height:0;min-width:0;justify-self:start;width:100%;padding:0 2px;border:0;background:transparent;position:relative;isolation:isolate;overflow:hidden;font-size:var(--fs-xs);text-align:start}
+.bass-piano-grid button::before{content:"";position:absolute;z-index:-1;inset-block:2px;inset-inline-start:1px;width:var(--gate-width);border-radius:3px;background:var(--accent);opacity:.35}
+.bass-piano-grid button[aria-pressed=true]::before{opacity:.6}
+.bass-piano-grid button[data-firmware-playhead=true]{box-shadow:inset 0 -2px 0 var(--accent)}
