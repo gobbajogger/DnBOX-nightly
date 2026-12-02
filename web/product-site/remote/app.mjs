@@ -1045,21 +1045,39 @@ function syncChicagoView(){
  if(slot>=0)chicagoView.open(slot);
  else {confirmedChicago={phase:'unsupported'};if(view==='sound')other();}
 }
-function engineHasArp(){const t=trackOf($('part').value),slot=soundSlot();if(!t||slot<0)return false;const engine=publicName(soundBanks[slot]);return[...soundRows('PART',t.index,{engine}),...soundRows('SEQ',t.index,{engine})].some(r=>/^ARP/.test(r.title));}
+function draftArpSpec(){
+ const track=trackOf($('part').value),slot=soundSlot();
+ if(!track||slot<0)return null;
+ const bank=soundBanks[slot],engine=publicName(bank);
+ const page=[...soundRows('PART',track.index,{engine}),...soundRows('SEQ',track.index,{engine})].find(row=>/^ARP/.test(row.title));
+ const ref=page?.refs[0];
+ if(!ref)return null;
+ const control=firmwareOnlyBank(bank)?null:sourceSounds.controls(bank,slot).find(row=>fwIdentity(row.id)===ref.split('@')[0]);
+ return draftParameterSpec(control?.id??'fwd/'+ref);
+}
+function confirmedArpIsOn(state){
+ if(state?.phase!=='ready'||state.busy||!state.owner)return null;
+ const enableId=state.owner.bank===2?62:state.owner.bank===3?63:null;
+ const enable=state.rows.find(row=>row.id===enableId&&row.max===1&&row.presentation?.section==='sequence');
+ return enable?enable.value===1:null;
+}
 let typedSlot=null, confirmedTyped={phase:'unsupported'}, sequenceFocus=null;
 function renderSequenceSynth(){
  const root=$('live-synth-sequence');
  if(!root||!$('synth-sequence-nav'))return;
- const state=typedSlot===soundSlot()?{...confirmedTyped,slot:typedSlot}:null;
- const available=view==='roll'&&!!state?.typed&&!!state.rows?.some(row=>row.presentation?.section==='sequence');
+ const live=remoteLink?.connected(),roll=view==='roll';
+ const state=live&&typedSlot===soundSlot()?{...confirmedTyped,slot:typedSlot}:null;
+ const available=roll&&!!state?.typed&&!!state.owner&&!!state.rows?.some(row=>row.presentation?.section==='sequence');
  if(!available)synthSequenceOpen=false;
  const open=available&&synthSequenceOpen, wasOpen=!root.hidden;
- const draftArp=view==='roll'&&!available&&soundSlot()>=0&&!remoteLink?.connected()&&engineHasArp();
+ const draftArp=roll&&!live?draftArpSpec():null;
  $('synth-sequence-nav').hidden=!(available||draftArp);
- $('open-synth-sequence').hidden=open;
- // Draft opens Sound; Live opens the negotiated sequence editor.
- $('open-synth-sequence').setAttribute?.('aria-controls',draftArp?'other-view':'live-synth-sequence');
- {/* pass14 #4: ARP carries the same on/off lamp as Draw: lit when the part's ARPEGGIATOR ON is on. */const on=arpIsOn(),b=$('open-synth-sequence');if(on===null)b.removeAttribute('data-on');else b.dataset.on=String(on);b.title=on===null?'ARP':'ARP '+(on?'on':'off')+' · open ARP';}
+ const button=$('open-synth-sequence');
+ button.hidden=open;
+ button.setAttribute?.('aria-controls',draftArp?'other-view':'live-synth-sequence');
+ const on=draftArp?draftArp.value!==draftArp.min:confirmedArpIsOn(state);
+ if(on===null)button.removeAttribute('data-on');else button.dataset.on=String(on);
+ button.title=on===null?'ARP':'ARP '+(on?'on':'off')+' · open ARP';
  $('return-bass-roll').hidden=!open;
  root.hidden=!open;
  if(open){
@@ -1079,7 +1097,6 @@ function renderSequenceSynth(){
  }
  if(wasOpen!==open)syncBreakView();
 }
-function arpIsOn(){const t=trackOf($('part').value),slot=soundSlot();if(!t||slot<0)return null;const bank=soundBanks[slot];const engine=publicName(bank),page=[...soundRows('PART',t.index,{engine}),...soundRows('SEQ',t.index,{engine})].find(r=>/^ARP/.test(r.title)),ref=page?.refs?.[0];if(!ref)return null;const id=ref.split('@')[0],c=(firmwareOnlyBank(bank)?[]:sourceSounds.controls(bank,slot)).find(c=>fwIdentity(c.id)===id);if(!c){const q=findSpec('fwd/'+id);return q?Number(q.value)!==Number(q.min??0):null;}const v=parameterDraft.has(c.id)?parameterDraft.get(c.id):c.raw;return v!==c.min;}
 function selectSynthSequence(open){
  if(view!=='roll'||$('synth-sequence-nav').hidden||synthSequenceOpen===open)return;
  rollBinding.cancel();cancelParameters();synthSequenceOpen=open;renderSequenceSynth();
@@ -1088,7 +1105,7 @@ function selectSynthSequence(open){
 }
 $('open-synth-sequence')?.addEventListener('click',()=>{
  if(view==='roll'&&soundSlot()>=0&&!remoteLink?.connected()){
-  if(!engineHasArp())return;
+  if(!draftArpSpec())return;
   soundJump='ARP';setView('sound');
   // The initiating button disappears. Move focus to the selected firmware ARP section,
   // letting the browser reveal it in the portrait Sound scroller.
@@ -1164,6 +1181,7 @@ remoteLink.onNotify(event=>{
 remoteLink.onState(()=>{if(view==='patterns')liveClips.activate();});
 remoteLink.onNotify(liveClips.notify);
 remoteLink.onState(syncChicagoView);
+syncTypedSynthView();
 function handleLiveSynthControl(event){
  const control=event.target;
  if(control.dataset.liveTypedSynth!==undefined){

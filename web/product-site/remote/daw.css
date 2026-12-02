@@ -110,6 +110,7 @@ body[data-screen=drums] #other-view{overflow:hidden;display:flex;flex-direction:
 body[data-screen=drums] #other-view>.drum-nav{flex:none}
 #other-view .drum-nav{display:flex;gap:4px;align-items:center;margin:0 0 3px}
 #other-view .drum-nav button{min-height:24px;height:24px;padding:0 8px;font-size:11px}
+#other-view .drum-nav [data-voice-steps]{min-width:44px;min-height:44px}
 #other-view .drum-nav .drum-len{font:700 11px/1 var(--font);color:var(--muted);margin-left:auto}
 body[data-screen=drums] #other-view>.drum-params,body[data-screen=drums] #other-view>fieldset:has(.drum-params){flex:none;min-height:0;margin:0 0 3px;border:0;padding:0;min-width:0}
 #other-view .drum-params{display:grid;grid-template-columns:minmax(96px,1fr) minmax(320px,2.6fr) minmax(96px,1fr) minmax(96px,1fr);grid-template-areas:"len rate swing acc";gap:4px;align-items:stretch}
@@ -147,10 +148,10 @@ body[data-screen=drums] #other-view .accent-row .voice-word{font-size:9px;font-w
 body[data-screen=drums] #other-view .accent-row .seq-step{border-style:dashed;background:transparent}
 body[data-screen=drums] #other-view .accent-row .seq-step[aria-pressed=true]{background:var(--accent);border-style:solid}
 body[data-screen=drums] #other-view .seq-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px;min-height:16px;height:auto;width:100%;margin:0}
-body[data-screen=drums] #other-view .seq-numbers{display:grid;grid-template-columns:78px minmax(0,1fr);flex:none;height:14px;font-size:9px;color:var(--muted)}
+body[data-screen=drums] #other-view .seq-numbers{display:grid;grid-template-columns:98px repeat(16,minmax(0,1fr));gap:0 2px;align-items:center;flex:none;height:16px;font-size:11px;color:var(--muted)}
 body[data-screen=drums] #other-view .seq-numbers>.seq-step-group{display:contents}
-body[data-screen=drums] #other-view .seq-numbers{grid-template-columns:96px repeat(16,minmax(0,1fr));gap:0 2px}
 body[data-screen=drums] #other-view .seq-numbers span{text-align:center}
+body[data-screen=drums] #other-view .seq-step-group>span:first-child{font-weight:700;color:var(--fg)}
 body[data-screen=drums] #other-view .seq-steps{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px;min-width:0;width:auto;height:100%}
 body[data-screen=drums] #other-view .seq-steps>.seq-step-group{display:contents}
 body[data-screen=drums] #other-view .seq-step{min-width:0!important;width:auto!important;height:auto!important;min-height:0!important;padding:0!important;border-radius:3px}
@@ -704,6 +705,15 @@ body[data-screen=drums] #other-view .drum-step-lane>button{display:flex;flex-dir
 #other-view .funkybeats-sequencer .seq-step.hit{border-color:var(--track)}
 /* pass13 #11: ACCENT keeps a readable row when PARAMS takes height. */
 body[data-screen=drums] #other-view .sequencer-grid>.seq-row.accent-row{min-height:20px}
+@media (min-width: 800px) and (max-height: 500px) and (orientation: landscape) {
+ body[data-screen=drums] #other-view .funkybeats-sequencer > .sequencer-grid { gap: 1px; }
+ body[data-screen=drums] #other-view .sequencer-grid > .seq-row { min-height: 14px; }
+ body[data-screen=drums] #other-view .sequencer-grid > .seq-row.accent-row {
+  min-height: 17px;
+  margin-block-start: 2px;
+  padding-block-start: 2px;
+ }
+}
 /* pass13 #12: no stray border on the drum velocity markers (the pressed and enabled steps drew a full-height edge). */
 body #other-view #drum-lane .step-slider{border-right:0}
 /* pass13 #13: at 390 the drum velocity lane is two rows of eight, column for column under the 8+8 step grid. */
@@ -809,7 +819,14 @@ body[data-part=drum909] .daw-patterns [data-launch-label="0"],body[data-part=dru
    above the first key and the ruler words keep their baseline. R22 keys and grid are unchanged. */
 body .roll-panel{grid-template-rows:26px minmax(0,1fr) var(--lane-h) auto}
 .roll-head{height:26px;min-height:26px}
-.roll-head .beat-ruler span{top:6px;line-height:14px}
+.roll-head .beat-ruler{font-size:12px}
+.roll-head .beat-ruler span{top:5px;line-height:16px}
+.roll-head .ruler-bar{border-inline-start:2px solid var(--fg)}
+.roll-head .ruler-beat{border-inline-start:1px solid var(--line-strong)}
+.roll-head .beat-ruler .current{border-inline-start-color:var(--accent)}
+.roll-panel .roll-playhead{width:2px}
+.roll-panel .roll-playhead.on-beat{width:3px}
+.lane .step-slider output,.drum-step-lane .step-slider output{font-size:10px;font-weight:700}
 .roll-head .key-head{padding:1px 2px}
 #synth-sequence-nav{margin-top:2px}
 /* pass14 #3: at 390 the ruler counts the beats of bar 1 as 2 / 3 / 4 so ARP keeps a gap after "4". */
@@ -1138,7 +1155,7 @@ body[data-screen=drums] #other-view .accent-row .seq-channel-name .voice-word{le
 }
 @media (min-width: 800px) and (max-height: 500px) and (orientation: landscape) {
  body[data-screen=roll] {
-  --lane-h: 26px;
+  --lane-h: 40px;
  }
  body[data-screen=roll]:is([data-part=chicago],[data-part=miami]) main {
   padding-block: 0 env(safe-area-inset-bottom);
@@ -1151,6 +1168,13 @@ body[data-screen=drums] #other-view .accent-row .seq-channel-name .voice-word{le
   height: 24px;
  }
  body[data-screen=roll] .roll-head .key-head { padding-block: 0; }
+ body[data-screen=roll] #lane-param {
+  margin-block: 1px;
+  padding-block: 0;
+  justify-content: center;
+  gap: 0;
+ }
+ body[data-screen=roll] #lane-param .lane-dots { padding-block: 0; }
  body[data-screen=roll] #synth-sequence-nav { margin-top: 0; }
  body[data-screen=roll] .roll-head .beat-ruler span {
   top: 2px;
