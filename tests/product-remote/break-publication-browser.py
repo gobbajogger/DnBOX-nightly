@@ -35,7 +35,7 @@ async def check_breaks(site):
             await page.goto(remote.ORIGIN + '/remote/')
             await page.locator('[data-engine=breaks]').click()
             for slot in ('0', '1'):
-                options = page.locator(f'[data-break-loop="{slot}"] option')
+                options = page.locator(f'button[data-break-loop="{slot}"]')
                 await expect(options).to_have_text(['None', *[name for _, name in BREAKS]])
             for identifier, name in BREAKS:
                 preview = page.get_by_role('button', name=f'Play {name}', exact=True)
@@ -48,13 +48,17 @@ async def check_breaks(site):
                 await expect(page.locator('#break-sequence audio')).to_have_js_property('paused', False)
                 await playing.click()
                 await expect(preview).to_have_attribute('aria-pressed', 'false')
-            await page.locator('[data-break-loop="0"]').select_option('personal-br1-zone3')
+            loop = page.locator('[data-break-slot="0"]')
+            hot_pants = loop.locator('[data-break-value="personal-br1-zone3"]')
+            await loop.locator('summary').click()
+            await hot_pants.click()
             saved = await remote.draft_state(page)
             assert saved['breakSequence']['loops'] == ['personal-br1-zone3', None]
-            await page.locator('[data-break-loop="0"]').select_option('')
+            await loop.locator('summary').click()
+            await loop.locator('[data-break-value=""]').click()
             await remote.load_draft(page, saved)
-            await expect(page.locator('[data-break-loop="0"]')).to_have_value('personal-br1-zone3')
-            await expect(page.locator('[data-break-loop="0"] option:checked')).to_have_text('Hot Pants')
+            await expect(hot_pants).to_have_attribute('aria-pressed', 'true')
+            await expect(loop.locator('[data-break-loop-name]')).to_have_text('Hot Pants')
         finally:
             await browser.close()
 
