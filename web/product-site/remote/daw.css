@@ -59,9 +59,9 @@ main{padding:6px 10px 6px}
 #pitch-rail{overflow:hidden}
 #pitch-rail [data-key-note]{white-space:nowrap;overflow:visible;font-size:10px}
 /* Precision editing stages one value in a modal until Apply. */
-#other-view #parameter-inspector{position:fixed;display:none;inset:0;margin:auto;width:min(320px,calc(100vw - 24px));padding:14px;border:1px solid var(--line-strong);border-radius:var(--r-panel)}
-#other-view #parameter-inspector[open]{display:block}
-#other-view #parameter-inspector h2{margin:0 0 8px;font-size:16px}
+main #parameter-inspector{position:fixed;display:none;inset:0;margin:auto;width:min(320px,calc(100vw - 24px));padding:14px;border:1px solid var(--line-strong);border-radius:var(--r-panel)}
+main #parameter-inspector[open]{display:block}
+main #parameter-inspector h2{margin:0 0 8px;font-size:16px}
 #parameter-inspector output{display:block;margin-bottom:8px;color:var(--accent);font-size:16px;font-weight:700}
 #parameter-inspector label{margin:0}
 #parameter-inspector .scalar-input,#parameter-inspector .scalar-actions{display:flex;gap:6px;align-items:center}
