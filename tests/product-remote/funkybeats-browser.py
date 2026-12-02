@@ -49,9 +49,8 @@ async def roll(page):
     await expect(target).to_have_attribute('aria-label', before)
 
 async def sequencer(page):
-    await page.locator('.overflow summary').click()
-    await page.locator('[data-view="drums"]').click()
-    await expect(page.locator('.overflow-list')).to_be_hidden()
+    await page.get_by_role('button', name='909', exact=True).click()
+    await page.get_by_role('button', name='Sequence', exact=True).click()
     cells = page.locator('.funkybeats-sequencer [data-drum-note]')
     await expect(cells).to_have_count(176)
     cell = cells.first
