@@ -230,8 +230,8 @@ body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[dat
     At this tall landscape pane the tile still stretches with the contour row, a cavern
     around the pips. Hug the tile to the cap. Do not change the picture. Short landscape
     and portrait already read. Nested :has() inside :has() drops the whole rule. */
- #other-view .daw-sound:not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]),
- #other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]){
+ #other-view .daw-sound:not([data-sound-layout]):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]),
+ #other-view .daw-sound:not([data-sound-layout]):not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]){
   display:flex;
   flex-wrap:wrap;
   align-items:stretch;
@@ -240,13 +240,13 @@ body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[dat
   grid-auto-columns:auto;
   grid-template-rows:none;
  }
- #other-view .daw-sound:not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc,
- #other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc{
+ #other-view .daw-sound:not([data-sound-layout]):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc,
+ #other-view .daw-sound:not([data-sound-layout]):not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc{
   flex:1 1 0;
   min-width:0;
  }
- #other-view .daw-sound:not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]),
- #other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]){
+ #other-view .daw-sound:not([data-sound-layout]):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]),
+ #other-view .daw-sound:not([data-sound-layout]):not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]){
   container-type:normal;
   flex:0 0 auto;
   align-self:start;
@@ -257,8 +257,8 @@ body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[dat
   grid-template-rows:auto auto;
   align-content:start;
  }
- #other-view .daw-sound:not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph,
- #other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph{
+ #other-view .daw-sound:not([data-sound-layout]):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph,
+ #other-view .daw-sound:not([data-sound-layout]):not(:has(#sound-bank)):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph{
   container-type:normal;
   width:180px;
   height:90px;
@@ -267,24 +267,24 @@ body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[dat
   align-self:center;
   justify-self:center;
  }
- #other-view .daw-sound:not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph canvas,
- #other-view .daw-sound:not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph svg,
- #other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph canvas,
- #other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph svg{
+ #other-view .daw-sound:not([data-sound-layout]):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph canvas,
+ #other-view .daw-sound:not([data-sound-layout]):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph svg,
+ #other-view .daw-sound:not([data-sound-layout]):not(:has(#sound-bank)):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph canvas,
+ #other-view .daw-sound:not([data-sound-layout]):not(:has(#sound-bank)):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph svg{
   width:100%;height:100%;max-width:180px;max-height:90px;
  }
  /* LIST 4 / 6: at 1024 a STRIPPIPS row (808/909 MORE: DRIVE + DIST; BREAK MORE: LEVEL + A SLICES + B SLICES) is one row of
     tiles that hug their pictures, as at 844: no wrap, no tile stretched to the section height, pictures at the same 2:1 cap. */
- #other-view .daw-sound:not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]),
- #other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]){
+ #other-view .daw-sound:not([data-sound-layout]):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]),
+ #other-view .daw-sound:not([data-sound-layout]):not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]){
   flex-wrap:nowrap;align-items:flex-start;align-content:flex-start;
  }
- #other-view .daw-sound:not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc:not(:has(> .glyph[data-glyph-fn^="STRIPPIPS"])),
- #other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc:not(:has(> .glyph[data-glyph-fn^="STRIPPIPS"])){
+ #other-view .daw-sound:not([data-sound-layout]):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc:not(:has(> .glyph[data-glyph-fn^="STRIPPIPS"])),
+ #other-view .daw-sound:not([data-sound-layout]):not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc:not(:has(> .glyph[data-glyph-fn^="STRIPPIPS"])){
   container-type:normal;align-self:start;height:auto;min-height:0;grid-template-rows:auto auto;align-content:start;
  }
- #other-view .daw-sound:not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc:not(:has(> .glyph[data-glyph-fn^="STRIPPIPS"])) .glyph,
- #other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc:not(:has(> .glyph[data-glyph-fn^="STRIPPIPS"])) .glyph{
+ #other-view .daw-sound:not([data-sound-layout]):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc:not(:has(> .glyph[data-glyph-fn^="STRIPPIPS"])) .glyph,
+ #other-view .daw-sound:not([data-sound-layout]):not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc:not(:has(> .glyph[data-glyph-fn^="STRIPPIPS"])) .glyph{
   width:min(100%,180px);height:auto;aspect-ratio:2/1;max-height:90px;align-self:center;justify-self:center;
  }
 }
@@ -767,21 +767,6 @@ body #other-view #drum-lane .step-slider{border-right:0}
 @media (orientation:landscape) and (max-height:500px){
  #other-view .daw-sound:has(.voice-chips) .fw-sections > .fw-section{contain:size}
 }
-/* pass13 #22/#25/#27 at the tall landscape pane. Drum Sound: the rows under SOUND hug their tiles the way 844 does
-   (one level row; KIT ACCENT and AMP ENVELOPE DECAY no longer stretch to the section height; DRIVE and DIST equal
-   halves; pictures at the 2:1 180x90 cap, never stretched), so no frame holds an empty well. BREAK Sound: MORE hugs
-   its LEVEL | A SLICES | B SLICES row and LOOPS (B CHANCE, PITCH: pictures that grow with their tile) takes the
-   height. LOOP A and LOOP B both put their label at the top. */
-@media (orientation:landscape) and (min-width:900px) and (min-height:501px){
- #other-view .daw-sound:has(.voice-chips) .fw-sections{align-content:flex-start}
- #other-view .daw-sound:has(.voice-chips) .fw-sections > .fw-section:first-child{min-height:190px}
- #other-view .daw-sound:has(.voice-chips) .fw-sections > .fw-section:not(:first-child) .fw-cards{grid-template-rows:auto;align-items:start}
- #other-view .daw-sound:has(.voice-chips) .fw-sections > .fw-section:not(:first-child) .fwc{container-type:normal;height:auto;min-height:84px;grid-template-rows:auto auto;align-content:start;align-self:start}
- #other-view .daw-sound:has(.voice-chips) .fw-sections > .fw-section:not(:first-child) .fwc .glyph{width:180px;height:90px;max-width:100%;justify-self:center}
- #other-view .daw-sound:has(.voice-chips) .fw-sections > .fw-section:not(:first-child) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc{flex:1 1 0!important;width:auto!important;align-self:start}
- #other-view .daw-sound:has(.fwc.loop-card) .fw-sections{align-content:flex-start}
- #other-view .daw-sound .fwc.fwc-state.loop-card{align-content:start}
-}
 @media (orientation:landscape){
  #other-view .daw-sound .fwc.fwc-state.loop-card,
  #other-view .daw-sound:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card) > .fwc.fwc-state.loop-card{align-content:start}
@@ -926,17 +911,6 @@ body:has(#connection-result[data-at=below]:not([hidden])) .daw-top > .strip-row{
 }
 /* pass14 #19: Help's DOUBLE TAP entry is two deliberate lines (cards, then the roll), so no word is left alone. */
 #help-sheet dd{white-space:pre-line;text-wrap:pretty}
-/* pass14 #15/#16 at the tall landscape pane (BREAK Sound): the same rule as drum Sound. LOOPS and MORE are two rows of
-   one height each with the tiles filling them; B CHANCE, PITCH and LEVEL keep a fixed picture (about the 844 size, the
-   drum PITCH size), centred, never grown to the tile; each tile hugs its picture like 844 (pass15 #7), so the
-   sections end under their tiles. A SLICES / B SLICES keep their hug. */
-@media (orientation:landscape) and (min-width:900px) and (min-height:501px){
- #other-view .daw-sound:has(.fwc.loop-card) .fw-sections{align-content:flex-start}
- #other-view .daw-sound:has(.fwc.loop-card) .fw-sections > .fw-section{height:auto;flex-grow:0}
- #other-view .daw-sound:has(.fwc.loop-card) .fw-section > .fw-cards{height:auto;grid-template-rows:auto auto;grid-auto-rows:auto;align-items:start}
- #other-view .daw-sound:has(.fwc.loop-card) .fw-section > .fw-cards > .fwc:not(.loop-card){container-type:normal;height:auto!important;min-height:84px;grid-template-rows:auto auto;align-content:start;align-self:stretch}
- #other-view .daw-sound:has(.fwc.loop-card) .fw-section > .fw-cards > .fwc:not(.loop-card) > .glyph:not([data-glyph-fn^="STRIPPIPS"]){width:230px;height:84px;max-width:100%;justify-self:center;align-self:center}
-}
 /* pass14 #16 at 390: MORE's LEVEL and A | B SLICES tiles hug their pictures instead of running MORE to the foot. */
 @media (orientation:portrait) and (max-width:600px){
  #other-view .daw-sound:not(:has(#sound-bank)):has(.fwc.loop-card) .fw-section:not(:has(.loop-card)){flex:0 0 auto;height:auto}
@@ -961,11 +935,6 @@ body:has(#connection-result[data-at=below]:not([hidden])) .daw-top > .strip-row{
 }
 #lane-param .lane-dots,.drum-step-lane>button .lane-dots{flex:none}
 body[data-screen=drums] #other-view .accent-row .seq-channel-name .voice-word{letter-spacing:0;font-kerning:none}
-/* pass15 #6: at the tall landscape pane a section that shares the SOUND row (909 SNARE AMP ENVELOPE) hugs its tile
-   like 844, instead of running to the SOUND frame's height. Tiles and pictures unchanged. */
-@media (orientation:landscape) and (min-width:900px) and (min-height:501px){
- #other-view .daw-sound:has(.voice-chips) .fw-sections > .fw-section:nth-child(2){align-self:flex-start}
-}
 /* pass15 #8: at the short landscape pane BREAK Sound pictures keep one size whether or not LOOP A shows its pips: the
    pips (unchanged, 40px) sit on the LOOP card's own line, and B CHANCE / PITCH / LEVEL / SLICES pictures are fixed at
    their NO LOOP size instead of following the tile, so MORE is never pushed off the foot. */
@@ -989,4 +958,62 @@ body[data-screen=drums] #other-view .accent-row .seq-channel-name .voice-word{le
  body:has(#conn-state[title="MIDI access blocked"]):has(#connection-result:not([hidden])) #connect{width:72px}
  body:has(#conn-state[title="MIDI access blocked"]) #connection-result[data-at=beside] h2{font-size:10px;line-height:12px}
  body:has(#conn-state[title="MIDI access blocked"]) #connection-result[data-at=beside] p{width:auto;min-width:0;white-space:nowrap;font-size:11px;line-height:13px}
+}
+/* Pass24: restore a readable, common lane switch without shrinking its text or icon.
+   The extra four pixels belong to the shared key rail, so all roll lanes stay aligned. */
+@media (orientation:landscape){
+ body[data-screen=roll]:is([data-part=chicago],[data-part=miami]){--key-w:60px}
+ #lane-param .lane-dots{gap:2px;padding:1px 3px 1px 2px}
+ #lane-param .lane-dots::before{width:11px;-webkit-mask-position:center;mask-position:center}
+}
+/* The existing portrait notice uses the reserved header band, not an overlay on tracks. */
+@media (orientation:portrait) and (max-width:600px){
+ #connection-result[data-at=below]:not([hidden]){left:calc(6px + env(safe-area-inset-left));right:calc(6px + env(safe-area-inset-right))!important;width:auto;max-width:none;grid-template-columns:auto minmax(0,1fr) auto}
+ #connection-result[data-at=below] p{min-width:0;overflow-wrap:anywhere}
+}
+/* RIMSHOT: four real controls, two balanced rows. SOUND, KIT and MORE retain their order. */
+@media (orientation:landscape){
+ #other-view .daw-sound[data-sound-layout=drum-rimshot] > .fw-sections{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));align-content:stretch;align-items:stretch;min-height:0
+ }
+ #other-view .daw-sound[data-sound-layout=drum-rimshot] > .fw-sections > .fw-section{contain:none;min-height:0;align-self:stretch}
+ #other-view .daw-sound[data-sound-layout=drum-rimshot] > .fw-sections > .fw-section:last-child{grid-column:1/-1}
+}
+/* Tall landscape: adapt group widths and row heights to the number of real firmware controls.
+   Contour pictures grow proportionally with their cards; discrete state pictures keep their caps. */
+@media (orientation:landscape) and (min-width:900px) and (min-height:501px){
+ #other-view .daw-sound:is([data-sound-layout=drum],[data-sound-layout=drum-rimshot],[data-sound-layout=break]){height:100%;min-height:0}
+ #other-view .daw-sound[data-sound-layout=drum] > .fw-sections{
+  display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));align-content:stretch;align-items:stretch;min-height:0
+ }
+ #other-view .daw-sound[data-sound-layout=drum] > .fw-sections > .fw-section{min-height:0;align-self:stretch;grid-column:span 4}
+ #other-view .daw-sound[data-sound-layout=drum] > .fw-sections > .fw-section:first-child{grid-column:1/-1}
+ #other-view .daw-sound[data-sound-layout=drum] > .fw-sections > .fw-section:last-child{grid-column:span 8}
+ /* KICK has four SOUND cards; its other four cards share the second row. SNARE has three plus AMP ENVELOPE. */
+ #other-view .daw-sound[data-sound-layout=drum] > .fw-sections:has(> .fw-section:nth-child(4):last-child) > .fw-section:not(:first-child){grid-column:span 3}
+ #other-view .daw-sound[data-sound-layout=drum] > .fw-sections:has(> .fw-section:nth-child(4):last-child) > .fw-section:last-child{grid-column:span 6}
+ #other-view .daw-sound[data-sound-layout=drum] > .fw-sections:has(> .fw-section:nth-child(4):last-child):has(> .fw-section:first-child > .fw-cards > .fwc:nth-child(3):last-child) > .fw-section:first-child{grid-column:span 9}
+ #other-view .daw-sound[data-sound-layout=drum] > .fw-sections:has(> .fw-section:nth-child(4):last-child):has(> .fw-section:first-child > .fw-cards > .fwc:nth-child(3):last-child) > .fw-section:nth-child(3){grid-column:span 4}
+ #other-view .daw-sound[data-sound-layout=drum] > .fw-sections:has(> .fw-section:nth-child(4):last-child):has(> .fw-section:first-child > .fw-cards > .fwc:nth-child(3):last-child) > .fw-section:last-child{grid-column:span 8}
+ #other-view .daw-sound:is([data-sound-layout=drum],[data-sound-layout=drum-rimshot],[data-sound-layout=break]) .fw-section > .fw-cards{min-height:0}
+ #other-view .daw-sound:is([data-sound-layout=drum],[data-sound-layout=drum-rimshot],[data-sound-layout=break]) .fwc > .glyph:not([data-glyph-fn^=PIPS]):not([data-glyph-fn^=STRIPPIPS]):not(:empty){width:min(100cqw,(100cqh - 20px)*1.6667);height:min(100cqh - 20px,100cqw*.6);max-width:100%;max-height:100%}
+ /* BREAK: LOOPS on the left, MORE on the right, with both numbered sections visible.
+    LOOP identities stay compact; B CHANCE and PITCH keep their own full control cards. */
+ #other-view .daw-sound[data-sound-layout=break] > .fw-sections{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-template-rows:minmax(0,1fr);align-content:stretch;align-items:stretch;min-height:0}
+ #other-view .daw-sound[data-sound-layout=break] > .fw-sections > .fw-section{min-height:0;align-self:stretch}
+ #other-view .daw-sound[data-sound-layout=break]:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto repeat(2,minmax(0,1fr))}
+ #other-view .daw-sound[data-sound-layout=break]:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card) > .fwc:nth-child(3){grid-column:1/-1;grid-row:2}
+ #other-view .daw-sound[data-sound-layout=break]:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card) > .fwc:nth-child(4){grid-column:1/-1;grid-row:3}
+ #other-view .daw-sound[data-sound-layout=break] > .fw-sections > .fw-section:last-child > .fw-cards{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto}
+ #other-view .daw-sound[data-sound-layout=break] > .fw-sections > .fw-section:last-child > .fw-cards > .fwc:first-child{grid-column:1/-1}
+ #other-view .daw-sound[data-sound-layout=break] > .fw-sections > .fw-section:last-child > .fw-cards > .fwc:not(:first-child){container-type:normal;min-height:116px;grid-template-rows:auto auto;align-content:center}
+ #other-view .daw-sound[data-sound-layout=break]:not(:has(#sound-bank)) .fwc > .glyph[data-glyph-fn^=STRIPPIPS]{width:min(100%,180px);height:auto;aspect-ratio:2/1;max-height:90px;max-width:180px}
+ #other-view .daw-sound[data-sound-layout=break]:not(:has(#sound-bank)) .fwc.fwc-state.loop-card .glyph:not(:empty){width:auto;height:40px;aspect-ratio:5/3;max-height:40px}
+}
+/* Keep the landscape notice in the transport row even with a wider fallback font. */
+@media (orientation:landscape) and (min-width:840px) and (max-height:500px){
+ body:has(#conn-state[title="MIDI access blocked"]):has(#connection-result:not([hidden])) #connect{width:60px;padding-inline:4px}
+ body:has(#conn-state[title="MIDI access blocked"]):has(#connection-result:not([hidden])) .transport-bar{gap:4px}
+ body:has(#conn-state[title="MIDI access blocked"]):has(#connection-result:not([hidden])) .history{margin-left:4px}
+ body:has(#conn-state[title="MIDI access blocked"]):has(#connection-result:not([hidden])) #conn-state{font-size:11px}
 }

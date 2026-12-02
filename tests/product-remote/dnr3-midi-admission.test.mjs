@@ -33,7 +33,7 @@ for (const denied of [false, true]) {
     assert.equal(get('connect')['aria-pressed'], 'false');
     assert.equal(get('draft-project-label').hidden, false);
     assert.equal(get('connection-result').hidden, false);
-    assert.match(get('connection-message').textContent, denied ? /MIDI access blocked/ : /Web MIDI isn’t available.*Draft/);
+    assert.match(get('connection-message').textContent, denied ? /^Permission denied$/ : /Web MIDI isn’t available.*Draft/);
     assert.equal(get('close-connection').focused, true);
     assert.deepEqual(await link.send(tempoEdit(126)), {sent: false});
     get('close-connection').click();
@@ -41,3 +41,18 @@ for (const denied of [false, true]) {
     assert.equal(get('connect').focused, true);
   });
 }
+
+for (const [detail, nav] of [
+  ['Browser rejected', {async requestMIDIAccess() {throw Error('API error');}}],
+  ['Port error', {async requestMIDIAccess() {
+    const port={name:'DnBOX 0.0.31 SMK-37 Pro',state:'connected',async open(){throw Error('port closed');},send(){assert.fail('port not admitted');}};
+    return {inputs:new Map([['input',port]]),outputs:new Map([['output',port]])};
+  }}],
+]) test(detail+' is distinct from the Draft status and sends nothing', async()=>{
+  const {link,get}=fixture(nav); await link.connect();
+  assert.equal(get('conn-state').textContent,'Draft · MIDI blocked');
+  assert.equal(get('conn-state').title,'MIDI access blocked');
+  assert.equal(get('connection-message').textContent,detail);
+  assert.equal(link.connected(),false);
+  assert.deepEqual(await link.send(tempoEdit(126)),{sent:false});
+});

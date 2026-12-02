@@ -771,7 +771,7 @@ async def connection_notice_layout(page):
     await expect(page.locator('#conn-state')).to_have_text('Draft · MIDI blocked')
     await expect(panel).to_be_visible()
     await expect(panel).to_have_attribute('data-at', 'beside')
-    await expect(page.locator('#connection-message')).to_have_text('MIDI access blocked')
+    await expect(page.locator('#connection-message')).to_have_text('Browser rejected')
     sizes = await page.evaluate("""() => {
         const panel = document.querySelector('#connection-result');
         const message = document.querySelector('#connection-message');
@@ -797,6 +797,74 @@ async def connection_notice_layout(page):
     await expect(panel).to_be_hidden()
     await expect(button).to_be_focused()
     assert abs((await button.bounding_box())['width'] - original_width) < 1
+    for width,height in [(390,844),(320,568)]:
+        await page.set_viewport_size({'width':width,'height':height})
+        await button.click()
+        await expect(panel).to_be_visible()
+        await expect(panel).to_have_attribute('data-at','below')
+        await expect(page.locator('#connection-message')).to_have_text('Browser rejected')
+        bounds=await panel.bounding_box()
+        strip=await page.locator('.strip-row').bounding_box()
+        assert bounds['x']>=0 and bounds['x']+bounds['width']<=width+1, bounds
+        assert bounds['width']>=width-16 and bounds['y']+bounds['height']<=strip['y']+1, (bounds,strip)
+        assert await page.locator('#connection-message').evaluate("e => e.scrollWidth <= e.clientWidth+1")
+        await page.locator('#close-connection').click()
+        await expect(panel).to_be_hidden()
+
+
+async def sound_surface_layout(page):
+    # Pass22 evidence: every real voice, the sparse RIMSHOT, and BREAK.
+    labels=json.loads((SOURCE/'remote/firmware-labels.json').read_text())
+    def expected(part,voice):
+        pages=labels['pages'][f'PART/part{part}/sel{voice}/mix0']
+        return len({r for p in pages for r in p['refs'] if r and int(r.split(':')[0]) not in (41,42,43)})
+    async def verify(count):
+        root=page.locator('#other-view')
+        await expect(root.locator('.daw-sound .fwc')).to_have_count(count)
+        report=await root.evaluate("""e=>{
+            const b=e.getBoundingClientRect(),secs=[...e.querySelectorAll('.daw-sound .fw-section')],cards=[...e.querySelectorAll('.daw-sound .fwc')];
+            const rect=x=>x.getBoundingClientRect(),bottom=b.bottom-parseFloat(getComputedStyle(e).paddingBottom);
+            return {blank:bottom-Math.max(...secs.map(x=>rect(x).bottom)),scroll:e.scrollHeight-e.clientHeight,
+              bad:cards.filter(c=>{const r=rect(c),g=c.querySelector('.glyph');if(r.width<44||r.height<28||r.left<b.left-1||r.right>b.right+1||r.bottom>b.bottom+1)return true;if(!g||!g.childElementCount)return false;const q=rect(g);return q.width<1||q.height<1||q.left<r.left-1||q.right>r.right+1||q.top<r.top-1||q.bottom>r.bottom+1}).length};
+        }""")
+        assert report['bad']==0 and report['scroll']<=2 and abs(report['blank'])<=12, report
+    for width,height in [(1024,640),(1440,900)]:
+        await page.set_viewport_size({'width':width,'height':height})
+        for part,track in [(0,'drum909'),(1,'drum808')]:
+            await page.locator(f'[data-engine="{track}"]').click()
+            await page.locator('.tab[data-view="sound"]').click()
+            for voice in range(11):
+                await page.locator(f'[data-sound-voice="{voice}"]').click()
+                await verify(expected(part,voice))
+        await page.locator('[data-engine="breaks"]').click()
+        await page.locator('.tab[data-view="sound"]').click()
+        await verify(expected(4,0))
+    await page.set_viewport_size({'width':844,'height':390})
+    await page.locator('[data-engine="drum909"]').click()
+    await page.locator('.tab[data-view="sound"]').click()
+    await page.locator('[data-sound-voice="5"]').click()
+    await verify(expected(0,5))
+    tune=page.locator('.daw-sound .fw-section').first
+    grid=page.locator('.daw-sound .fw-sections')
+    assert (await tune.bounding_box())['width'] <= (await grid.bounding_box())['width']*.55
+
+
+async def sequence_surface_routing(page):
+    for width,height in [(844,390),(390,844),(1024,640)]:
+        await page.set_viewport_size({'width':width,'height':height})
+        for track in ['drum909','drum808','breaks','chicago','miami']:
+            await page.locator(f'[data-engine="{track}"]').click()
+            await page.locator('.tab[data-view="roll"]').click()
+            roll=page.locator('#roll-view')
+            if track in ('chicago','miami'):
+                await expect(roll).to_be_visible()
+                await expect(page.locator('#roll-grid')).to_be_visible()
+            else:
+                await expect(roll).to_be_hidden()
+                if track=='breaks':
+                    await expect(page.locator('#break-sequence')).to_be_visible()
+                else:
+                    await expect(page.locator('[data-drum-note]')).to_have_count(176)
 
 
 async def browser_cases():
@@ -805,7 +873,7 @@ async def browser_cases():
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(chromium_sandbox=True)
         try:
-            for case in (reachable_navigation, keyboard_note_navigation, redraw_keyboard_focus, motion_keyboard_selection, roll, sequencer, mixer, launcher, synth, gesture_edits, gesture_delete, gesture_navigation, shift_wheel_pan, no_tool_row, step_roll, step_drums, step_window_boundary, thin_step_lanes, break_and_tape, full_envelopes, draft_arp_navigation, connection_notice_layout):
+            for case in (reachable_navigation, keyboard_note_navigation, redraw_keyboard_focus, motion_keyboard_selection, roll, sequencer, mixer, launcher, synth, gesture_edits, gesture_delete, gesture_navigation, shift_wheel_pan, no_tool_row, step_roll, step_drums, step_window_boundary, thin_step_lanes, break_and_tape, full_envelopes, draft_arp_navigation, connection_notice_layout, sound_surface_layout, sequence_surface_routing):
                 context = await browser.new_context(viewport={'width': 844, 'height': 390}, has_touch=True)
                 await context.route('**/*', serve)
                 page = await context.new_page()
@@ -820,7 +888,7 @@ async def browser_cases():
                 await context.close()
         finally:
             await browser.close()
-    print('FUNKYBEATS-BROWSER pages=22 failures=0')
+    print('FUNKYBEATS-BROWSER pages=24 failures=0')
 
 async def main():
     global SOURCE

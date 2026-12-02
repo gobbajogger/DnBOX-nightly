@@ -769,8 +769,8 @@
     },
     {
       "path": "remote/app.mjs",
-      "bytes": 140477,
-      "sha256": "7da663e0e81e0a66326430c1c569f91d23dd922e9af5765ec3fbffb0db46e582"
+      "bytes": 140781,
+      "sha256": "2d137b7bf044de87bfc7449ed5cf3792251a1fd1fcb50c0e974fcc825f6714a0"
     },
     {
       "path": "remote/assets/Barlow-OFL.txt",
@@ -829,8 +829,8 @@
     },
     {
       "path": "remote/daw.css",
-      "bytes": 94827,
-      "sha256": "02f9608ebde8a23d3dc4ce60ae0f7f9a22d6b93956ab0de73760ae79c6fd1624"
+      "bytes": 98600,
+      "sha256": "72064aa1c5c808402fb221642bfa488724b429d87e5971f6eff4ab63d913d579"
     },
     {
       "path": "remote/device/app.mjs",
@@ -909,8 +909,8 @@
     },
     {
       "path": "remote/dnr3-link.mjs",
-      "bytes": 14532,
-      "sha256": "0c11075f409d92ee05d621bc5de8f7a08596d973f7c69cb28cab6fa257f77b73"
+      "bytes": 14991,
+      "sha256": "f611a0624acacb4221affe6f7ad60b8b066ac858da83a63f453997fe66e17925"
     },
     {
       "path": "remote/dnr3-mix.mjs",

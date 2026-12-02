@@ -94,7 +94,7 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
     if (/MIDI access blocked|Allow MIDI/.test(note)) return 'MIDI blocked';
     return 'not connected';
   }
-  function show(state, note = '', noReply = false) {
+  function show(state, note = '', noReply = false, detail = note) {
     noRemoteReply = noReply;
     // STATE reports active pattern IDs, not a device project title.
     if (draftProjectLabel) draftProjectLabel.hidden = state === STATE.CONNECTED;
@@ -102,7 +102,7 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
     if (button) { button.textContent = state === STATE.CONNECTED ? 'Disconnect' : 'Connect'; button.setAttribute('aria-pressed', String(state === STATE.CONNECTED)); }
     // A failed connect says why in the connection panel (dismissed with its Close button).
     const panel = $('connection-result'), message = $('connection-message');
-    if (panel && message) { message.textContent = state === STATE.CONNECTED ? '' : note; panel.hidden = !(state !== STATE.CONNECTED && note); if(!panel.hidden)close?.focus?.(); }
+    if (panel && message) { message.textContent = state === STATE.CONNECTED ? '' : detail; panel.hidden = !(state !== STATE.CONNECTED && note); if(!panel.hidden)close?.focus?.(); }
     for (const cb of listeners) { try { cb(state, note); } catch {} }
     onChange(state, note);
   }
@@ -119,11 +119,12 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
   async function connect() {
     if (busy || client) return;
     busy = true;
-    let opening = null;
+    let opening = null, stage = 'access';
     try {
       const request = nav?.requestMIDIAccess;
       if (typeof request !== 'function') { show(STATE.DISCONNECTED, 'Web MIDI isn’t available in this browser. Keep editing the Draft here, or open Remote in a browser with Web MIDI to connect.'); return; }
       const access = await request.call(nav, {sysex: true});
+      stage = 'port';
       const dnbox = p => p.state === 'connected' && isDnboxPortName(p.name);
       const inputs = [...access.inputs.values()].filter(dnbox), outputs = [...access.outputs.values()].filter(dnbox);
       if (inputs.length !== 1 || outputs.length !== 1 || inputs[0].name !== outputs[0].name) {
@@ -131,6 +132,7 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
       }
       const [input] = inputs, [output] = outputs;
       await input.open?.(); await output.open?.();
+      stage = 'session';
       transport = webMidiTransport(input, output);
       const c = opening = new Dnr3Client({transport, clientId: 91, timeoutMs});
       c.onNotify(e => {
@@ -145,11 +147,16 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
       try { await opening?.close(); } catch {}
       transport?.close(); transport = null; client = null; hello = null;
       const noReply = Boolean(opening && !opening.hello && error?.code === 'timeout');
-      show(STATE.DISCONNECTED, noReply
+      const note = noReply
         ? 'DnBOX MIDI was detected, but DnBOX didn’t answer Remote. Edits stay in Draft. Check the USB or Bluetooth MIDI connection and use firmware that supports Remote, then try again.'
         : error?.code === 'unavailable' || /timeout/i.test(String(error?.message))
           ? 'DnBOX didn’t answer. Check the USB or Bluetooth MIDI connection, then try again.'
-          : 'MIDI access blocked', noReply);
+          : 'MIDI access blocked';
+      // Preserve the original status reason and expose the failing stage in the notice.
+      const detail = note !== 'MIDI access blocked' ? note : stage === 'access'
+        ? (['NotAllowedError', 'SecurityError'].includes(error?.name) ? 'Permission denied' : 'Browser rejected')
+        : stage === 'port' ? 'Port error' : 'Session error';
+      show(STATE.DISCONNECTED, note, noReply, detail);
     } finally { busy = false; }
   }
   button?.addEventListener('click', () => { if (client) void disconnect(); else void connect(); });

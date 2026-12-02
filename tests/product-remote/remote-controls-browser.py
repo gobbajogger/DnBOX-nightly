@@ -232,7 +232,7 @@ async def midi_unavailable_and_denied(page, w, h):
           }});
     }""")
     await page.locator('#connect').tap()
-    await expect(page.locator('#connection-message')).to_contain_text('MIDI access blocked')  # DAW map: a status, not a how-to
+    await expect(page.locator('#connection-message')).to_contain_text('Permission denied')  # DAW map: a status, not a how-to
     await expect(page.locator('#conn-state')).to_have_text(DRAFT_LABEL)
     assert await page.evaluate('window.__requestedMidi') == [{'sysex': True}]
     await page.locator('#close-connection').tap()
