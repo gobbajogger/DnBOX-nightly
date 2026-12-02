@@ -376,10 +376,14 @@ TYPED_SEQUENCE_MOCK = MOCK.replace(
     'caps: 0, npat', 'caps: d.CAP.PARAM|d.CAP.WATCH|d.CAP.BASS_BANK_GUARD|d.CAP.TYPED_SYNTH|d.CAP.SYNTH_OWNER, npat'
 ).replace(
     '    const out = {', """    if (r.op === d.OP.SYNTH_OWNER) {
-      const confirm = () => reply(r.op,r.seq,{slot:f.slot,bank:f.slot+2,preset:0,settled:1,owner_generation:17});
-      if (f.slot === 1 && window.__holdBassBOwner) {
-        window.__releaseBassBOwner = () => { window.__holdBassBOwner = false; confirm(); };
-      } else confirm();
+      if (f.slot === 1 && window.__observeBassBOwner) {
+        window.__observeBassBOwner = false;
+        window.__pendingBassBArp = {
+          hidden: document.getElementById('synth-sequence-nav').hidden,
+          lamp: document.getElementById('open-synth-sequence').getAttribute('data-on')
+        };
+      }
+      reply(r.op,r.seq,{slot:f.slot,bank:f.slot+2,preset:0,settled:1,owner_generation:17});
       return;
     }
     if (r.op === d.OP.DESCRIBE && isArp(f)) {reply(r.op,r.seq,{name:'ARP ON',max:1,def:0,unit:96,names:[]});return;}
@@ -420,13 +424,11 @@ async def adjacent_arp_steps(page, w, h):
     await expect(page.locator('#conn-state')).to_have_text('Live')
     for track, slot, cid, target, raw in [('chicago',0,82,'1',13), ('miami',1,162,'11',11)]:
         if slot == 1:
-            await page.evaluate('window.__holdBassBOwner = true')
+            await page.evaluate('window.__observeBassBOwner = true')
         await tap(f'[data-engine="{track}"]')
         if slot == 1:
-            await page.wait_for_function('typeof window.__releaseBassBOwner === "function"')
-            await expect(nav).to_be_hidden()
-            assert await arp.get_attribute('data-on') is None
-            await page.evaluate('window.__releaseBassBOwner()')
+            await page.wait_for_function('window.__pendingBassBArp')
+            assert await page.evaluate('window.__pendingBassBArp') == {'hidden': True, 'lamp': None}
         await expect(roll).to_be_visible()
         await expect(panel).to_be_hidden()
         await expect(nav).to_be_visible()
