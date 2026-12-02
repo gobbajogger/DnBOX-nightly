@@ -40,22 +40,23 @@ export function createRuntimeMixState(bindings,{onState=()=>{}}={}){
  async function refresh(current,mine){
   const token=reading={};
   try{
-   while(mine===epoch&&phase==='ready'){
+   while(reading===token&&mine===epoch&&phase==='ready'){
     const wanted=revision,next=parse(await current.read());
-    if(mine!==epoch||phase!=='ready')return;
+    if(reading!==token||mine!==epoch||phase!=='ready')return;
     if(wanted!==revision)continue;
     values=next;notify();return;
    }
-  }catch{if(mine===epoch&&phase==='ready')unavailable();}
+  }catch{if(reading===token&&mine===epoch&&phase==='ready')unavailable();}
   finally{if(reading===token)reading=null;}
  }
  async function transaction(action){
   if(phase!=='ready'||!provider)throw Error('Native Mix is not ready');
-  const mine=epoch,current=provider;phase='busy';notify();
+  const mine=epoch,current=provider;reading=null;phase='busy';notify();
   try{
    const result=await action(current);if(mine!==epoch)return;
    const next=parse(result.reply);
    result.commit();values=next;phase='ready';notify();if(offChange&&!reading)void refresh(current,mine);
+   return result.reply.confirmed!==false;
   }catch(error){if(mine===epoch)unavailable();throw error;}
  }
  async function change(key,value){
@@ -75,5 +76,23 @@ export function createRuntimeMixState(bindings,{onState=()=>{}}={}){
    return{reply,commit(){history.pop();}};
   });
  }
- return{connect,change,undo,close,snapshot};
+ function drag(key){
+  const group=groups.get(key);
+  if(phase!=='ready'||!group||typeof provider?.drag!=='function')return null;
+  const edit=provider.drag({target:group.target,voice:group.voice,parameter:group.parameter,expected:values.get(key)});
+  let settle, finished=false;
+  const result=new Promise(resolve=>{settle=resolve;});
+  const done=transaction(async()=>{
+   const reply=await result;
+   const token=reply?.undoToken;
+   if(token!==null&&(typeof token!=='string'||!token.length||token.length>256))
+    throw Error('Invalid native Undo receipt');
+   return{reply,commit(){if(token!==null){history.push(token);if(history.length>16)history.shift();}}};
+  });
+  return{update:edit.update,finish(cancel=false){
+   if(!finished){finished=true;settle(edit.finish(cancel));}
+   return done;
+  }};
+ }
+ return{connect,change,drag,undo,close,snapshot};
 }

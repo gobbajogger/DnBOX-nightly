@@ -128,3 +128,32 @@ The Remote live overlay is held; the installer/package publication is separate.
 ### Pass24 Remote UX candidate, 2026-12-02
 
 Continuation of draft PR #215 and the [Pass22 evidence](https://github.com/gobbajogger/DnBOX-nightly/tree/docs/remote-ux-pass22-evidence). Candidate addresses all seven visual findings: compact stage-specific connection notice, reserved portrait band (including 320px wrap), matched lane-switch spacing, responsive drum Sound groups, sparse RIMSHOT and BREAK Sound. The revised grouping is a candidate design choice, not owner visual approval. No control, parameter identity, glyph implementation, MIDI/DNR3 framing, device write, installer, or Pages change. Production browser regression coverage added for all 22 voices and sequence routing on all five parts. The reduced sandboxed Chromium fixture (representative markup and copied layout declarations, substitute font and placeholder glyph geometry) ran 49 drum/BREAK cases with no geometry failures and four header cases with no text clipping, no 844/1024 transport displacement. Production browser qualification and independent visual review remain open; the connector supplies exact files and prior screenshots, but cannot mount the full production checkout into the local browser runner and direct clone is unavailable. Corrected the prior unsubstantiated Chromium claim in the PR comment. No merge or publication.
+
+### Live mixer drag and touch follow-up
+
+Browser candidate based on draft PR #215 (`06de35e`). A connected track-level
+drag sends guarded DNR3 edits while the pointer is down. One request may be
+in flight and the newest unsent level replaces older ones. A final device
+read confirms the level and the entire gesture owns one Undo. Cancellation
+restores the original level when the device still holds a value attributable
+to the gesture. External changes win on conflict. Retired sessions discard
+queued writes. The wire format and v1 Draft schema are unchanged.
+
+The browser proof uses a delayed DNR3 test peer for pointer and touch
+coverage. Physical USB/Bluetooth latency and audible response require device
+verification. The available public emulator has no DNR3 handler.
+
+Touch layouts use two banks of 16 Patterns with 44 px pads. Track shortcuts
+use the same routing as the track strip. The Bass rolls use modeless edits
+and a tap-accessible action dialog. Drum Voice steps and tempo have larger
+touch controls. Phone landscape shares the lower lane between Bass B MIAMI
+Motion and the standard parameter lane. Legacy Remote URL aliases retain
+their redirects. This is a local draft follow-up for browser review.
+
+Verified in sandboxed Chromium: all 25 FunkyBeats cases and all 48 Remote
+control cases, Mix and draft recovery at three viewport sizes, 844×390 route
+coverage, and delayed-peer mouse and touch fader tests. Remote unit tests,
+Workspace and product tests passed. Eight Remote unit checks require
+optional native inputs. The installer continuity fixture (two failures)
+and the legacy visual gate's removed header selector also fail on the
+unmodified draft baseline.

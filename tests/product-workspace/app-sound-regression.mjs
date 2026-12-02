@@ -10,6 +10,7 @@ class Node {
  getBoundingClientRect(){return{left:0,top:0,width:100,height:100}}
  closest(s){if(s==='button')return this;const m=s.match(/^\[data-(note|select|param|edge)\]$/);return m&&this.dataset[m[1]]!==undefined?this:null}
  append(...nodes){this.children.push(...nodes)}
+ insertBefore(node,before){this.children.splice(this.children.indexOf(before),0,node);node.parentNode=this;}
  replaceChildren(...nodes){this.children=nodes}
  querySelectorAll(selectors){
    const matches=(node,s)=>{

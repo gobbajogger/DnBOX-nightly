@@ -42,13 +42,13 @@ $('inspector').handlers.change({target:{id:'chance-value',value:'',dataset:{}}})
 check('actual-app Not set removes a condition',()=>assert.doesNotMatch($('inspector').innerHTML,/option selected>1:2/));
 $('undo').onclick();check('actual-app Undo clear restores condition',()=>assert.match($('inspector').innerHTML,/option selected>1:2/));
 $('redo').onclick();check('actual-app Redo clear restores unset',()=>assert.doesNotMatch($('inspector').innerHTML,/option selected>1:2/));
-// R9 regression: conditional cycles are categorical, never bar-height probability.
+// Conditional cycles use the lower travel range of the shared Chance lane.
 $('lane-kind').value='chance';$('lane-kind').onchange();
 $('inspector').handlers.change({target:{id:'chance-value',value:'1:2',dataset:{}}});
-const laneHeight=()=>Number($('velocity').innerHTML.match(/data-select="n1"[^>]*height:([0-9.]+)px/)?.[1]);
+const laneHeight=()=>Number($('velocity').innerHTML.match(/data-select="n1"[^>]*--v:([0-9.]+)/)?.[1]);
 const half=laneHeight();$('inspector').handlers.change({target:{id:'chance-value',value:'8:8',dataset:{}}});
-check('conditional chips do not map their ordinal to height',()=>assert.equal(laneHeight(),half));
-check('conditional lane is correctly announced',()=>assert.match($('velocity').innerHTML,/aria-label="Step 1, 1 notes, chance 8:8"/));
+check('conditional cycles occupy the lower Chance travel range',()=>{assert.equal(half,0.4);assert.equal(laneHeight(),0);});
+check('conditional lane is correctly announced',()=>assert.match($('velocity').innerHTML,/aria-label="Step 1, note 1 of 1, chance 8:8"/));
 // Explicit percentage supports direct aligned drag, with one Undo and safe cancel.
 $('inspector').handlers.change({target:{id:'chance-value',value:'50%',dataset:{}}});
 $('velocity').handlers.pointerdown({...laneDown,pointerId:70});$('velocity').handlers.pointermove({...laneDown,pointerId:70,clientY:30});$('velocity').handlers.pointerup({...laneDown,pointerId:70});

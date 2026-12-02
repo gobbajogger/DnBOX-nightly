@@ -171,13 +171,13 @@ body[data-screen=drums] #other-view #drum-lane{min-width:0;height:100%}
 #other-view .daw-patterns .perform-cell{min-width:0!important;width:auto!important;min-height:0!important;height:auto!important;padding:0!important;font:700 9px/1 var(--font)!important;border-radius:4px;display:grid;place-items:center;position:relative}
 #other-view .daw-patterns .perform-cell .cue-state{position:absolute;bottom:1px;font-size:6px}
 #other-view .daw-patterns .perform-cell[aria-pressed=true]{background:var(--accent);color:var(--bg);border-color:var(--accent)!important}
-#other-view .daw-patterns .perform-row-label:nth-of-type(1),#other-view .daw-patterns [data-launch-part="0"]{grid-row:1}
-#other-view .daw-patterns .perform-row-label:nth-of-type(2),#other-view .daw-patterns [data-launch-part="1"]{grid-row:2}
-#other-view .daw-patterns .perform-row-label:nth-of-type(5),#other-view .daw-patterns [data-launch-part="4"]{grid-row:3}
-#other-view .daw-patterns .perform-row-label:nth-of-type(3),#other-view .daw-patterns [data-launch-part="2"]{grid-row:4}
-#other-view .daw-patterns .perform-row-label:nth-of-type(4),#other-view .daw-patterns [data-launch-part="3"]{grid-row:5}
+#other-view .daw-patterns [data-launch-label="0"],#other-view .daw-patterns [data-launch-part="0"]{grid-row:1}
+#other-view .daw-patterns [data-launch-label="1"],#other-view .daw-patterns [data-launch-part="1"]{grid-row:2}
+#other-view .daw-patterns [data-launch-label="4"],#other-view .daw-patterns [data-launch-part="4"]{grid-row:3}
+#other-view .daw-patterns [data-launch-label="2"],#other-view .daw-patterns [data-launch-part="2"]{grid-row:4}
+#other-view .daw-patterns [data-launch-label="3"],#other-view .daw-patterns [data-launch-part="3"]{grid-row:5}
 body[data-part=drum909] .daw-patterns [data-launch-part="0"],body[data-part=drum808] .daw-patterns [data-launch-part="1"],body[data-part=chicago] .daw-patterns [data-launch-part="2"],body[data-part=miami] .daw-patterns [data-launch-part="3"],body[data-part=breaks] .daw-patterns [data-launch-part="4"]{background:color-mix(in srgb,var(--part) 18%,var(--panel));border-color:color-mix(in srgb,var(--part) 60%,transparent)!important}
-body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[data-part=drum808] .daw-patterns .perform-row-label:nth-of-type(2),body[data-part=chicago] .daw-patterns .perform-row-label:nth-of-type(3),body[data-part=miami] .daw-patterns .perform-row-label:nth-of-type(4),body[data-part=breaks] .daw-patterns .perform-row-label:nth-of-type(5){background:none;color:var(--part)!important;box-shadow:inset 0 -2px 0 var(--part);border-radius:0}
+body[data-part=drum909] .daw-patterns [data-launch-label="0"],body[data-part=drum808] .daw-patterns [data-launch-label="1"],body[data-part=chicago] .daw-patterns [data-launch-label="2"],body[data-part=miami] .daw-patterns [data-launch-label="3"],body[data-part=breaks] .daw-patterns [data-launch-label="4"]{background:none;color:var(--part)!important;box-shadow:inset 0 -2px 0 var(--part);border-radius:0}
 /* LIST 9: assigned cells use the Song part colours, not amber for every part. */
 #other-view .daw-patterns .perform-cell[aria-pressed=true]{background:color-mix(in srgb,var(--cell-part,var(--accent)) 22%,var(--panel));color:var(--fg);border-color:var(--cell-part,var(--accent))!important;border-left:3px solid var(--cell-part,var(--accent))!important}
 /* LIST 8: the header pattern (P1, Draft) is marked on the grid. */
@@ -348,11 +348,11 @@ body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[dat
  #break-sequence .break-row{grid-template-columns:repeat(8,minmax(0,1fr))!important}
  /* Patterns portrait: tracks become columns, 32 clips run down the screen. */
  #other-view .daw-patterns .perform-grid{grid-auto-flow:column;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:22px repeat(32,minmax(0,1fr))}
- #other-view .daw-patterns .perform-row-label:nth-of-type(1),#other-view .daw-patterns [data-launch-part="0"]{grid-row:auto;grid-column:1}
- #other-view .daw-patterns .perform-row-label:nth-of-type(2),#other-view .daw-patterns [data-launch-part="1"]{grid-row:auto;grid-column:2}
- #other-view .daw-patterns .perform-row-label:nth-of-type(5),#other-view .daw-patterns [data-launch-part="4"]{grid-row:auto;grid-column:3}
- #other-view .daw-patterns .perform-row-label:nth-of-type(3),#other-view .daw-patterns [data-launch-part="2"]{grid-row:auto;grid-column:4}
- #other-view .daw-patterns .perform-row-label:nth-of-type(4),#other-view .daw-patterns [data-launch-part="3"]{grid-row:auto;grid-column:5}
+ #other-view .daw-patterns [data-launch-label="0"],#other-view .daw-patterns [data-launch-part="0"]{grid-row:auto;grid-column:1}
+ #other-view .daw-patterns [data-launch-label="1"],#other-view .daw-patterns [data-launch-part="1"]{grid-row:auto;grid-column:2}
+ #other-view .daw-patterns [data-launch-label="4"],#other-view .daw-patterns [data-launch-part="4"]{grid-row:auto;grid-column:3}
+ #other-view .daw-patterns [data-launch-label="2"],#other-view .daw-patterns [data-launch-part="2"]{grid-row:auto;grid-column:4}
+ #other-view .daw-patterns [data-launch-label="3"],#other-view .daw-patterns [data-launch-part="3"]{grid-row:auto;grid-column:5}
  #other-view .daw-patterns .perform-row-label{justify-content:center}
  #other-view .daw-patterns .perform-cell{font-size:10px!important}
  .song-row{grid-template-columns:22px repeat(5,minmax(0,1fr)) 52px}
@@ -679,11 +679,6 @@ body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[dat
 #synth-sequence-nav{margin-top:1px}
 #synth-sequence-nav button{min-height:22px;height:22px}
 .roll-head .key-head{display:flex;align-items:stretch;padding:1px}
-.roll-head .key-head .draw-toggle{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:22px;height:22px;padding:0 4px;font:700 11px/1 var(--font);border:1px solid var(--line);border-radius:6px;background:var(--control);color:var(--fg)}
-.roll-head .key-head .draw-toggle::before{content:'';width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box;flex:none}
-.roll-head .key-head .draw-toggle[aria-pressed=true]::before{background:currentColor}
-.roll-head .key-head .draw-toggle[hidden]{display:none}
-.roll-head .key-head .draw-toggle[aria-pressed=true]{color:var(--bg);background:var(--accent);border-color:var(--accent)}
 /* LIST 17 Draft: insert point (blinking line) and selected time span on the roll; never take pointer input. */
 #roll-grid .roll-insert,#roll-grid .roll-span{position:absolute;top:0;bottom:0;pointer-events:none;z-index:1}
 #roll-grid .roll-insert{width:2px;margin-left:-1px;background:var(--fg);animation:roll-insert-blink 1s steps(1,end) infinite}
@@ -789,7 +784,7 @@ body #other-view #drum-lane .step-slider{border-right:0}
 /* pass13 #31: the selected Mix strip name is marked like the header chip (part-colour text and outline), not a filled block. */
 #other-view .daw-mix .mix-name[aria-pressed=true]{color:var(--part);background:none;box-shadow:inset 0 0 0 1.5px var(--part);border-radius:5px}
 /* pass13 #32: the selected Patterns row label underlines its words, not the bottom of the row cell. */
-body[data-part=drum909] .daw-patterns .perform-row-label:nth-of-type(1),body[data-part=drum808] .daw-patterns .perform-row-label:nth-of-type(2),body[data-part=chicago] .daw-patterns .perform-row-label:nth-of-type(3),body[data-part=miami] .daw-patterns .perform-row-label:nth-of-type(4),body[data-part=breaks] .daw-patterns .perform-row-label:nth-of-type(5){box-shadow:none;border-radius:0;text-decoration:underline 2px var(--part);text-underline-offset:4px}
+body[data-part=drum909] .daw-patterns [data-launch-label="0"],body[data-part=drum808] .daw-patterns [data-launch-label="1"],body[data-part=chicago] .daw-patterns [data-launch-label="2"],body[data-part=miami] .daw-patterns [data-launch-label="3"],body[data-part=breaks] .daw-patterns [data-launch-label="4"]{box-shadow:none;border-radius:0;text-decoration:underline 2px var(--part);text-underline-offset:4px}
 /* pass13 #33: REPEAT header sets without letter gaps, and the repeat value is centred in its box (no spinner column). */
 .song-cols span:last-child{font-size:10px;letter-spacing:0;font-kerning:none;white-space:nowrap}
 #other-view .song-rep input{appearance:textfield;-moz-appearance:textfield;padding:0}
@@ -818,11 +813,10 @@ body .roll-panel{grid-template-rows:26px minmax(0,1fr) var(--lane-h) auto}
 @media (orientation:portrait) and (max-width:600px){.beat-ruler .ruler-word{display:none}}
 .beat-ruler .ruler-word{font-style:normal}
 /* pass14 #4: Draw and ARP are one kind of mode pill: same face, same lamp (hollow off, lit on, the part's lamp colour). */
-#synth-sequence-nav #open-synth-sequence,.roll-head .key-head .draw-toggle,.roll-head .key-head .draw-toggle[aria-pressed=true]{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:22px;min-height:22px;padding:0 7px;font:700 11px/1 var(--font);border:1px solid var(--line);border-radius:6px;background:var(--control);color:var(--fg)}
-.roll-head .key-head .draw-toggle{padding:0 4px}
-#synth-sequence-nav #open-synth-sequence[data-on]::before,.roll-head .key-head .draw-toggle::before{content:'';width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box;flex:none;background:none}
-#synth-sequence-nav #open-synth-sequence[data-on=true]::before,.roll-head .key-head .draw-toggle[aria-pressed=true]::before{background:var(--accent);border-color:var(--accent)}
-#synth-sequence-nav #open-synth-sequence[data-on=true],.roll-head .key-head .draw-toggle[aria-pressed=true]{border-color:var(--accent)}
+#synth-sequence-nav #open-synth-sequence{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:22px;min-height:22px;padding:0 7px;font:700 11px/1 var(--font);border:1px solid var(--line);border-radius:6px;background:var(--control);color:var(--fg)}
+#synth-sequence-nav #open-synth-sequence[data-on]::before{content:'';width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box;flex:none;background:none}
+#synth-sequence-nav #open-synth-sequence[data-on=true]::before{background:var(--accent);border-color:var(--accent)}
+#synth-sequence-nav #open-synth-sequence[data-on=true]{border-color:var(--accent)}
 /* pass14 #5/#6: one lane box on the roll and the drum sequencer: name, value, and the next lane as a small outlined
    switch chip in readable 9px type with no letter gaps. */
 #lane-param,body[data-screen=drums] #other-view .drum-step-lane>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px;background:var(--control);border:1px solid var(--line);border-radius:6px;color:var(--fg);text-align:center}
@@ -1017,3 +1011,221 @@ body[data-screen=drums] #other-view .accent-row .seq-channel-name .voice-word{le
  body:has(#conn-state[title="MIDI access blocked"]):has(#connection-result:not([hidden])) .history{margin-left:4px}
  body:has(#conn-state[title="MIDI access blocked"]):has(#connection-result:not([hidden])) #conn-state{font-size:11px}
 }
+
+#other-view .mix-strip .fader[data-pending=true] {
+ outline: 1px dashed var(--part);
+ outline-offset: -3px;
+}
+
+#roll-actions {
+ width: 100%;
+ color: var(--fg);
+ background: var(--control);
+ border: 1px solid var(--line);
+ border-radius: var(--r-control);
+}
+#roll-actions-dialog {
+ width: min(460px, calc(100vw - 24px));
+ max-height: calc(100dvh - 24px);
+ padding: 8px;
+ border: 1px solid var(--line);
+ border-radius: var(--r-panel);
+ background: var(--panel);
+ color: var(--fg);
+}
+.roll-actions-form, .roll-actions-grid {
+ display: grid;
+ gap: 4px;
+}
+.roll-actions-grid {
+ grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+}
+.roll-actions-form button {
+ min-height: 44px;
+ padding: 0 8px;
+ background: var(--control);
+ color: var(--fg);
+ border: 1px solid var(--line);
+ border-radius: var(--r-control);
+}
+.roll-actions-form button:disabled {
+ opacity: .5;
+}
+
+#other-view .pattern-banks {
+ display: flex;
+ gap: 4px;
+ margin-bottom: 4px;
+}
+#other-view .pattern-banks button {
+ min-height: 44px;
+ padding-inline: 12px;
+}
+#other-view .pattern-banks button[aria-pressed=true] {
+ border-color: var(--part, var(--accent));
+ box-shadow: inset 0 -2px var(--part, var(--accent));
+}
+#other-view .daw-patterns:has(.pattern-banks) .launch-scroll {
+ overflow: auto !important;
+}
+#other-view .daw-patterns:has(.pattern-banks) .perform-grid {
+ grid-template-columns: 62px repeat(16, minmax(44px, 1fr));
+ grid-template-rows: repeat(5, minmax(44px, 1fr));
+ min-width: 798px !important;
+ min-height: 228px;
+}
+@media (orientation: portrait) and (max-width: 600px) {
+ #other-view .daw-patterns:has(.pattern-banks) .perform-grid {
+  grid-template-columns: repeat(5, minmax(44px, 1fr));
+  grid-template-rows: 22px repeat(16, minmax(44px, 1fr));
+  min-width: 0 !important;
+  min-height: 758px;
+ }
+ #other-view .daw-patterns:has(.pattern-banks) .perform-row-label {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel) !important;
+ }
+}
+
+#voice-steps-dialog {
+ max-width: min(460px, calc(100vw - 24px));
+ max-height: calc(100dvh - 24px);
+ padding: 8px;
+ border: 1px solid var(--line);
+ border-radius: var(--r-panel);
+ background: var(--panel);
+ color: var(--fg);
+}
+.voice-steps-form {
+ display: grid;
+ gap: 6px;
+}
+.voice-steps-form label {
+ display: flex;
+ gap: 6px;
+ align-items: center;
+}
+#voice-steps-grid {
+ display: grid;
+ grid-template-columns: repeat(8, minmax(44px, 1fr));
+ gap: 3px;
+}
+.voice-steps-form button, .voice-steps-form select {
+ min-height: 44px;
+ background: var(--control);
+ color: var(--fg);
+ border: 1px solid var(--line);
+ border-radius: var(--r-control);
+}
+#voice-steps-grid button[aria-pressed=true] {
+ border-color: var(--part);
+ box-shadow: inset 0 -3px var(--part);
+}
+@media (max-width: 410px) {
+ #voice-steps-grid { grid-template-columns: repeat(4, minmax(44px, 1fr)); }
+}
+@media (min-width: 800px) and (max-height: 500px) and (orientation: landscape) {
+ body[data-screen=roll] {
+  --lane-h: 32px;
+ }
+ body[data-screen=roll]:is([data-part=chicago],[data-part=miami]) main {
+  padding-block: 0 env(safe-area-inset-bottom);
+ }
+ body[data-screen=roll] .roll-panel {
+  grid-template-rows: 18px minmax(0, 1fr) var(--lane-h);
+ }
+ body[data-screen=roll] .roll-head {
+  min-height: 18px;
+  height: 18px;
+ }
+ body[data-screen=roll] .roll-head .beat-ruler span {
+  top: 2px;
+ }
+ body[data-screen=roll] .roll-motion {
+  height: var(--lane-h);
+ }
+ body[data-screen=roll] .roll-motion-title small { display: none; }
+ body[data-screen=roll] .roll-motion #motion-clear { height: 18px; min-width: 32px; }
+}
+.roll-panel>.lane[hidden] { display: none; }
+
+#tempo-dialog {
+ max-width: calc(100vw - 24px);
+ padding: 8px;
+ border: 1px solid var(--line);
+ border-radius: var(--r-panel);
+ background: var(--panel);
+ color: var(--fg);
+}
+.tempo-dialog-form, .tempo-dialog-form>div {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 6px;
+}
+.tempo-dialog-form {
+ flex-direction: column;
+}
+.tempo-dialog-form label {
+ display: flex;
+ align-items: center;
+ gap: 6px;
+}
+.tempo-dialog-form button, #tempo-entry {
+ min-height: 44px;
+ padding: 0 8px;
+ background: var(--control);
+ color: var(--fg);
+ border: 1px solid var(--line);
+ border-radius: var(--r-control);
+}
+
+@media (orientation: landscape) {
+ #other-view .daw-patterns:has(.pattern-banks) .perform-row-label {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--panel) !important;
+ }
+}
+
+#other-view .daw-mix .mix-strip .fwc.fader {
+ position: relative;
+ background: var(--control);
+ isolation: isolate;
+}
+#other-view .daw-mix .mix-strip .fwc.fader::before,
+#other-view .daw-mix .mix-strip .fwc.fader::after {
+ content: '';
+ position: absolute;
+ left: 50%;
+ transform: translateX(-50%);
+ pointer-events: none;
+}
+#other-view .daw-mix .mix-strip .fwc.fader::before {
+ inset-block: 20px;
+ width: 4px;
+ background: linear-gradient(to top, var(--part) calc(var(--v)*100%), var(--line) 0);
+ border-radius: 2px;
+ z-index: -1;
+}
+#other-view .daw-mix .mix-strip .fwc.fader::after {
+ bottom: calc(20px + (100% - 40px)*var(--v));
+ width: 64%;
+ height: 6px;
+ background: var(--fg);
+ border: 1px solid var(--panel);
+ border-radius: 3px;
+ z-index: -1;
+}
+@media (pointer: coarse) {
+ #other-view :is(.daw-sound,.daw-mix) .fwc:not(.fader) {
+  touch-action: pan-y;
+ }
+ #other-view :is(.daw-sound,.daw-mix) .fwc [data-param-value] {
+  touch-action: none;
+ }
+}
+
+#other-view .daw-mix .mix-strip .fader output { grid-row: 3; }

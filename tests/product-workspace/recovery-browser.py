@@ -42,6 +42,8 @@ async def draft_dialogs(page, origin):
 
  await patterns.click()
  await page.locator('[data-launch-part="0"][data-pattern="0"]').click()
+ bank=page.get_by_role('button',name='P17–P32',exact=True)
+ if await bank.count():await bank.click()
  await page.locator('[data-launch-part="4"][data-pattern="31"]').click()
  await sound.click()
  await page.locator('[data-engine="chicago"]').click()
@@ -53,7 +55,7 @@ async def draft_dialogs(page, origin):
  await expect(review).to_be_visible()
  for line in ('Launch · 909: P1','Launch · BREAK: P32','Sound bank · Bass A: CHICAGO → MIAMI','Sound bank · Bass B: MIAMI → CHICAGO'):
   await expect(review.locator('#changes')).to_contain_text(line)
- await review.get_by_role('button',name='Return').click()
+ await review.get_by_role('button',name='Close').click()
  await expect(project_review).to_be_focused()
  async with page.expect_download() as requested:
   await page.locator('[data-project-action="save"]').click()

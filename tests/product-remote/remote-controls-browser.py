@@ -161,11 +161,13 @@ async def tempo(page, w, h):
     await tap.click()
     await expect(tap).to_have_attribute('aria-pressed', 'true')  # the first tap is acknowledged
     await expect(t).to_have_text('126 BPM')
-    await t.dblclick()
+    await t.click()
+    await page.get_by_role('dialog', name='Tempo').get_by_role('button', name='Reset').click()
     await expect(t).to_have_text('125 BPM')
     await t.focus(); await page.keyboard.press('PageUp')
     await expect(t).to_have_text('135 BPM')
-    await t.tap(); await t.tap()
+    await t.tap()
+    await page.get_by_role('dialog', name='Tempo').get_by_role('button', name='Reset').tap()
     await expect(t).to_have_text('125 BPM')
 
 async def keybed(page, w, h):
@@ -240,7 +242,7 @@ async def midi_unavailable_and_denied(page, w, h):
     await expect(page.locator('#tempo')).to_have_text('125 BPM')
     await page.locator('[data-tempo="up"]').tap()
     await expect(page.locator('#tempo')).to_have_text('126 BPM')
-    await expect(page.locator('#tempo-state')).to_have_text('Local')
+    await expect(page.locator('#tempo-state')).to_have_text('Draft')
     assert await page.evaluate('window.__dnr3Sent') == []
 
 
@@ -261,7 +263,7 @@ async def connection(page, w, h):
     await expect(page.locator('#tempo-state')).to_have_text('Device')
     await page.evaluate('window.__dnr3Sent.length = 0')
     await page.locator('[data-engine="drum909"]').click()
-    await expect(page.locator('[data-drum-source=draft]')).to_contain_text('not sent')
+    await expect(page.locator('[data-drum-source=draft]')).to_have_text('Draft')
     await page.locator('#other-view [data-drum-note="38"]').nth(4).click()
     await page.locator('#other-view [data-drum-accent="5"]').click()
     await page.locator('[data-tempo="up"]').click()
@@ -293,27 +295,12 @@ async def connection(page, w, h):
     await expect(page.locator('#tempo')).to_have_text('126 BPM')
     await expect(page.locator('#tempo-state')).to_have_text('Device')
 
-async def fw_motion(page, w, h):
-    # Firmware glyph motion: playhead column, hit flash, held pad, play beat flash, BREAK step playhead.
+async def draft_motion_feedback(page, w, h):
+    # Draft shows local touch feedback. Firmware position and voice feedback need Live.
     await page.locator('[data-engine="drum909"]').click()
-    cell = page.locator('#other-view .fw-drum-grid [data-channel="0"][data-step="0"]')
-    if await cell.get_attribute('aria-pressed') != 'true':
-        await cell.click()
-    await page.evaluate("() => { const t = document.getElementById('tempo'); if (t) t.textContent = '300'; }")
-    await page.locator('#play').click()
-    cols = await page.evaluate("""() => new Promise(done => { const seen = new Set(); let fired = false, beat = false;
-      const t0 = performance.now(); (function tick() {
-        document.querySelectorAll('#other-view .fw-drum-grid .seq-step.ph').forEach(c => seen.add(c.dataset.col));
-        if (document.querySelector('#other-view .fw-drum-grid .seq-step.fired')) fired = true;
-        if (document.getElementById('play').classList.contains('beat')) beat = true;
-        if (performance.now() - t0 > 4200) done({cols: [...seen], fired, beat}); else requestAnimationFrame(tick); })(); })""")
-    assert len(cols['cols']) >= 4, cols
-    assert not cols['fired'], 'Draft playhead cannot claim that a firmware voice fired'
-    assert cols['beat'], 'play triangle flashes white on the beat'
-    ph_rows = await page.eval_on_selector_all('#other-view .fw-drum-grid .seq-step.ph', 'e => new Set(e.map(c => c.dataset.col)).size')
-    assert ph_rows <= 1, 'one playhead column'
-    await page.locator('#stop').click()
+    await expect(page.locator('#play')).to_be_disabled()
     await expect(page.locator('#other-view .fw-drum-grid .seq-step.ph')).to_have_count(0)
+    await expect(page.locator('#other-view .fw-drum-grid .seq-step.fired')).to_have_count(0)
     box = await page.locator('#other-view .fw-drum-grid [data-channel="2"][data-step="5"]').bounding_box()
     await page.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
     await page.mouse.down()
@@ -323,9 +310,7 @@ async def fw_motion(page, w, h):
     assert await page.locator('#play svg.fw-transport').count() == 1
     assert await page.locator('.engine .fw-lane').count() == 5
     await page.locator('[data-engine="breaks"]').click()
-    await page.locator('#play').click()
-    await expect(page.locator('#break-sequence .break-on.ph')).to_have_count(1)
-    await page.locator('#stop').click()
+    await expect(page.locator('#play')).to_be_disabled()
     await expect(page.locator('#break-sequence .break-on.ph')).to_have_count(0)
 
 async def preset_banks(page, w, h):
@@ -438,7 +423,7 @@ async def main():
             n = 0
             try:
                 for w, h in SIZES:
-                    for case in (drums_default, pages_and_params, accent_row, break_screen, tempo, keybed, reset_knob, midi_unavailable_and_denied, connection, fw_motion, preset_banks, adjacent_arp_steps):
+                    for case in (drums_default, pages_and_params, accent_row, break_screen, tempo, keybed, reset_knob, midi_unavailable_and_denied, connection, draft_motion_feedback, preset_banks, adjacent_arp_steps):
                         context, page, errors = await open_remote(browser, w, h)
                         await case(page, w, h)
                         assert not errors, errors

@@ -10,7 +10,7 @@ export function bpmFromTaps(times, {min = 20, max = 300} = {}) {
   const mean = (recent[recent.length - 1] - recent[0]) / (recent.length - 1);
   return Math.max(min, Math.min(max, Math.round(60000 / mean)));
 }
-export function mountTempoControl({root, display, badge, link, initial, defaultBpm, min = 20, max = 300, now = () => performance.now()}) {
+export function mountTempoControl({root, display, badge, link, initial, defaultBpm, min = 20, max = 300, now = () => performance.now(), onOpen = () => {}}) {
   let draft = initial, device = null, generation = 0, state = 'Draft';
   let queued = null, sent = null, reading = false, readTicket = 0, message = '', taps = [], armed = 0;
   const bpm = () => link?.connected() ? device : draft;
@@ -83,7 +83,7 @@ export function mountTempoControl({root, display, badge, link, initial, defaultB
   function sync() {
     const g = ++generation;
     device = null; queued = sent = null; reading = false; message = '';
-    clearTaps(); drag = null; lastTap = null;
+    clearTaps(); drag = null;
     state = link?.connected() ? 'Reading' : 'Draft'; paint();
     if (link?.connected()) void refresh(g);
   }
@@ -105,25 +105,24 @@ export function mountTempoControl({root, display, badge, link, initial, defaultB
   display.addEventListener('keydown', e => {
     const d = {ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10}[e.key];
     if (d) { e.preventDefault(); set(basis() + d); }
+    if (e.key === 'Enter' && ready()) { e.preventDefault(); onOpen(basis()); }
     if (e.key.toLowerCase() === 'r') { e.preventDefault(); set(defaultBpm); }
   });
-  let drag = null, lastTap = null;
+  let drag = null;
   display.addEventListener('pointerdown', e => {
     if (!ready()) return;
     drag = {id: e.pointerId, y: e.clientY, start: basis(), generation};
     display.setPointerCapture?.(e.pointerId);
   });
-  display.addEventListener('pointercancel', () => { drag = null; lastTap = null; });
+  display.addEventListener('pointercancel', () => { drag = null; });
   display.addEventListener('pointerup', e => {
     if (!drag || e.pointerId !== drag.id) return;
     const {y,start,generation:own}=drag; drag=null;
     if (own !== generation) return;
     const delta=y-e.clientY;
-    if (Math.abs(delta)>3) { set(start+Math.round(delta/4)); lastTap=null; return; }
-    if (e.pointerType === 'mouse') return;
-    const t = now(); if (lastTap !== null && t - lastTap < 350) { lastTap = null; set(defaultBpm); } else lastTap = t;
+    if (Math.abs(delta)>3) { set(start+Math.round(delta/4)); return; }
+    onOpen(basis());
   });
-  display.addEventListener('dblclick', () => set(defaultBpm));
   link?.onState(sync);
   link?.onNotify(e => {
     if (!link.connected() || sent !== null) return;

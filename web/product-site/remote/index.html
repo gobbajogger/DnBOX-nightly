@@ -14,7 +14,7 @@
 <header class="top daw-top">
 <div class="transport-bar" role="toolbar" aria-label="Transport">
 <div class="transport" data-live="false"><button id="play" class="btn" type="button" aria-label="Play" disabled>Play</button><button id="stop" class="btn" type="button" aria-label="Stop" disabled>Stop</button><button id="rec" class="btn" type="button" aria-label="Record" aria-pressed="false" disabled>REC</button></div>
-<span class="tempo-ctl" role="group" aria-label="BPM controls"><button type="button" class="tempo-btn" data-tempo="down" aria-label="Decrease BPM" title="Decrease BPM">−</button><span class="tempo-center"><span id="tempo" class="tempo-value" title="Double-click to reset">125 BPM</span><span class="tempo-state sr-only" id="tempo-state" role="status">Local</span></span><button type="button" class="tempo-btn" data-tempo="up" aria-label="Increase BPM" title="Increase BPM">+</button><button type="button" class="tempo-btn tap" data-tempo="tap" aria-label="Tap tempo" aria-pressed="false" title="Tap to set BPM">TAP</button><button type="button" id="tempo-reset" class="tempo-btn" data-tempo="reset" aria-label="Reset BPM" hidden>↺</button></span>
+<span class="tempo-ctl" role="group" aria-label="BPM controls"><button type="button" class="tempo-btn" data-tempo="down" aria-label="Decrease BPM" title="Decrease BPM">−</button><span class="tempo-center"><span id="tempo" class="tempo-value" title="Adjust tempo" aria-haspopup="dialog">125 BPM</span><span class="tempo-state sr-only" id="tempo-state" role="status">Local</span></span><button type="button" class="tempo-btn" data-tempo="up" aria-label="Increase BPM" title="Increase BPM">+</button><button type="button" class="tempo-btn tap" data-tempo="tap" aria-label="Tap tempo" aria-pressed="false" title="Tap to set BPM">TAP</button><button type="button" id="tempo-reset" class="tempo-btn" data-tempo="reset" aria-label="Reset BPM" hidden>↺</button></span>
 <span class="position" aria-label="Position"><output id="bar-beat" aria-label="Bar and beat">1.1</output><strong id="pattern-no">P1</strong></span>
 <div class="history"><button id="undo" class="btn icon" type="button" aria-label="Undo" title="Undo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4 2.5 7.5 6 11M3 7.5h6.5a3.5 3.5 0 0 1 0 7H8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="redo" class="btn icon" type="button" aria-label="Redo" title="Redo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 4l3.5 3.5L10 11M13 7.5H6.5a3.5 3.5 0 0 0 0 7H8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 <span id="conn-state" class="conn-state" data-session="disconnected" role="status">Draft</span>
@@ -77,10 +77,10 @@
 </nav>
 <section id="roll-view">
 <div class="roll-panel">
-<div class="roll-head"><span class="key-head"><button type="button" class="draw-toggle" id="roll-draw" aria-pressed="false" title="Draw: click or drag on empty adds notes, click a note deletes it">Draw</button></span><div class="beat-ruler" id="beat-ruler" aria-hidden="true"></div></div>
+<div class="roll-head"><span class="key-head"><button type="button" id="roll-actions" aria-label="Roll actions" aria-haspopup="dialog">…</button></span><div class="beat-ruler" id="beat-ruler" aria-hidden="true"></div></div>
 <div class="roll-body">
 <div id="pitch-rail" aria-hidden="true"></div>
-<p id="roll-shortcuts" class="sr-only">Click a note to select it, drag it to move it, drag its edge to change length. Double-click empty to add a note, double-click a note to delete it. Drag on empty selects the notes in that span. With Draw on, click or drag on empty adds notes and a click on a note deletes it. Page Up and Page Down select notes in time order. Arrow keys change pitch and time; Shift with Up or Down moves an octave, Shift with Left or Right changes length. Delete or Backspace removes the focused note.</p>
+<p id="roll-shortcuts" class="sr-only">Click a note to select it, drag it to move it, drag its edge to change length. Double-click empty to add a note, double-click a note to delete it. Drag on empty selects the notes in that span. Open Roll actions for single-tap editing, zoom and pan. Page Up and Page Down select notes in time order. Arrow keys change pitch and time; Shift with Up or Down moves an octave, Shift with Left or Right changes length. Delete or Backspace removes the focused note.</p>
 <div id="roll-scroll" tabindex="0" aria-label="Piano roll" aria-describedby="roll-shortcuts" aria-keyshortcuts="PageUp PageDown ArrowUp ArrowDown ArrowLeft ArrowRight Delete Backspace"><div id="roll-grid"></div></div>
 </div>
 <div class="lane">
@@ -102,6 +102,44 @@
 <section id="other-view" hidden></section>
 </main>
 <footer id="status" class="sr-only" role="status" aria-live="polite"></footer>
+<dialog id="tempo-dialog" aria-label="Tempo">
+<form method="dialog" class="tempo-dialog-form">
+<label>Tempo <input type="number" id="tempo-entry" step="0.1" required> BPM</label>
+<div>
+<button type="button" id="tempo-dialog-reset">Reset</button>
+<button type="submit" value="set">Apply</button>
+<button type="submit" value="close" formnovalidate>Close</button>
+</div>
+</form>
+</dialog>
+<dialog id="voice-steps-dialog" aria-label="Voice steps">
+<form method="dialog" class="voice-steps-form">
+<label>Voice <select id="voice-steps-voice"></select></label>
+<div id="voice-steps-grid" role="group" aria-label="Steps"></div>
+<button type="submit">Close</button>
+</form>
+</dialog>
+<dialog id="roll-actions-dialog" aria-label="Roll actions">
+<form method="dialog" class="roll-actions-form">
+<div class="roll-actions-grid">
+<button type="button" data-note-action="Add">Add at cursor</button>
+<button type="button" data-note-action="Delete">Delete note</button>
+<button type="button" data-note-action="ArrowLeft">Move earlier</button>
+<button type="button" data-note-action="ArrowRight">Move later</button>
+<button type="button" data-note-action="ArrowUp">Raise pitch</button>
+<button type="button" data-note-action="ArrowDown">Lower pitch</button>
+<button type="button" data-note-action="ArrowLeft" data-resize>Shorten</button>
+<button type="button" data-note-action="ArrowRight" data-resize>Lengthen</button>
+<button type="button" data-roll-zoom="-.25">Zoom out</button>
+<button type="button" data-roll-zoom=".25">Zoom in</button>
+<button type="button" data-roll-pan="earlier">Pan earlier</button>
+<button type="button" data-roll-pan="later">Pan later</button>
+<button type="button" data-roll-pan="higher">Pan up</button>
+<button type="button" data-roll-pan="lower">Pan down</button>
+</div>
+<button type="submit">Close</button>
+</form>
+</dialog>
 <dialog id="help-sheet" aria-labelledby="help-title"><h2 id="help-title">HELP</h2><div id="help-body"></div><form method="dialog"><button type="submit">Close</button></form></dialog>
 <dialog id="review-dialog" aria-labelledby="review-title"><form method="dialog"><h2 id="review-title">Review</h2><div id="changes"></div><button type="submit">Close</button></form></dialog>
 <dialog id="draft-dialog" aria-labelledby="draft-title" aria-describedby="draft-preview"><h2 id="draft-title">Open draft</h2><p id="draft-preview"></p><button id="draft-cancel" type="button" autofocus>Cancel</button><button id="draft-replace" type="button" disabled>Replace local draft</button></dialog>

@@ -84,7 +84,7 @@ export const HELP_ROWS = Object.freeze([
   ['TAP:', 'a step or clip toggles it; a card selects it'],
   ['DRAG:', 'a card up or down changes its value'],
   ['HOLD + DRAG:', 'moves in fine steps (or Shift + drag)'],
-  ['DOUBLE TAP:', 'a card resets its value\non the roll, empty adds a note and a note deletes it (Draw\u00a0on:\u00a0one\u00a0click)'],
+  ['DOUBLE TAP:', 'a card resets its value\non the roll, empty adds a note and a note deletes it'],
   ['WHEEL:', 'nudges the card under the pointer · Ctrl + wheel zooms the roll'],
   ['SPACE:', 'play / stop when Live · R or Shift + Space record'],
   ['1–5:', '909 · 808 · BREAK · Bass A · Bass B'],

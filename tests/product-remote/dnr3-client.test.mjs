@@ -114,3 +114,19 @@ test('emulator transport speaks the worklet message names', async () => {
   assert.deepEqual(got, [[0xF0, 1, 0xF7]]);
   tr.close(); assert.equal(listeners.size, 0);
 });
+
+test('a queued guarded write is dropped when its session retires before transmission', async () => {
+  const t = peer({handler: () => null});
+  const c = new Dnr3Client({transport:t,timeoutMs:1000});
+  let current = true;
+  const reading = c.request(d.OP.HELLO,{client_proto:3});
+  const writing = c.paramSet({kind:1,a:5,b:0,c:0},80,75,{retry:false,canSend:()=>current});
+  const rejected = assert.rejects(writing,/session changed/);
+  await Promise.resolve();
+  current = false;
+  const req = d.decodeRequest(t.sent[0]);
+  t.push(d.encodeReply(req.op,req.seq,d.STATUS.OK,1,hello));
+  await reading;
+  await rejected;
+  assert.deepEqual(t.sent.map(f=>f[5]),[d.OP.HELLO]);
+});

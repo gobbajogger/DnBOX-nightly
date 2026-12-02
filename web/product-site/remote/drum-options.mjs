@@ -39,6 +39,7 @@ export function renderDrumNav({page, params, length}) {
     return '<button type="button" data-drum-page="' + i + '" aria-pressed="' + (!params && i === page) + '"' + (Number.isInteger(length) && i >= pagesFor(length) ? ' style="--beyond:1" title="Beyond the pattern length"' : '') + '>' + from + '–' + to + '</button>';
   }).join('');
   return '<nav class="drum-nav" aria-label="Steps">' + pages + '<span class="drum-len">LEN ' + (length ?? '…') + '</span>' +
+    '<button type="button" data-voice-steps aria-haspopup="dialog">Voice steps</button>' +
     '<button type="button" data-drum-params aria-pressed="' + !!params + '">PARAMS</button></nav>';
 }
 const SEQ_GLYPH = {R_DLEN: 'DLEN', R_SWING: 'SEQSWING', R_ACCENT: 'SCALE'};

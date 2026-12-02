@@ -97,7 +97,7 @@ async def mixer(page):
 
 async def launcher(page):
     await page.locator('[data-view="patterns"]').click()
-    await expect(page.locator('[data-launch-part]')).to_have_count(160)
+    await expect(page.locator('[data-launch-part]')).to_have_count(80)
     cell = page.locator('[data-launch-part="0"][data-pattern="1"]')
     await cell.click()
     await expect(cell).to_have_attribute('aria-pressed', 'true')
@@ -192,14 +192,13 @@ async def gesture_edits_at_size(page):
     await expect(page.locator('#roll-grid .note')).to_have_count(count+1)
     await page.locator('#undo').click()
     await expect(page.locator('#roll-grid .note')).to_have_count(count)
-    await page.locator('#roll-draw').click()
-    await expect(page.locator('#roll-draw')).to_have_attribute('aria-pressed','true')
-    await page.mouse.move(empty['x'],empty['y']); await page.mouse.down(); await page.mouse.move(empty['x']+15,empty['y'],steps=3); await page.mouse.up()
+    await page.mouse.click(empty['x'],empty['y'])
+    actions=page.get_by_role('button',name='Roll actions')
+    await actions.click()
+    await page.get_by_role('button',name='Add at cursor').click()
     await expect(page.locator('#roll-grid .note')).to_have_count(count+1)
     await page.locator('#undo').click()
     await expect(page.locator('#roll-grid .note')).to_have_count(count)
-    await page.locator('#roll-draw').click()
-    await expect(page.locator('#roll-draw')).to_have_attribute('aria-pressed','false')
 
 async def gesture_delete(page):
     await expect(page.locator('#roll-grid .note').first).to_be_visible()
@@ -382,7 +381,7 @@ async def reachable_navigation(page):
         await tap_tab(page, page.locator('.tab[data-view="song"]'))
         await expect(page.locator('#song-add')).to_be_visible()
         await tap_tab(page, page.locator('.tab[data-view="patterns"]'))
-        await expect(page.locator('[data-launch-part]')).to_have_count(160)
+        await expect(page.locator('[data-launch-part]')).to_have_count(80)
 
         for kit in ['909','808']:
             await tap_at_center(page, page.get_by_role('button', name=kit, exact=True))
@@ -523,21 +522,6 @@ async def step_roll(page):
     await page.mouse.up()
     one = (await draft_state(page))['notes']
     assert [b['id'] for a,b in zip(before,one) if a!=b]==[chord['id']], [(a,b) for a,b in zip(before,one) if a!=b]
-    await page.locator('#undo').click()
-    assert (await draft_state(page))['notes']==before
-    # Draw on: a drag across the lane paints values over several steps.
-    await page.locator('#roll-draw').click()
-    x0 = track['x']+track['width']/64
-    x4 = track['x']+track['width']*4.5/16
-    await page.mouse.move(x0,lane_box['y']+lane_box['height']-10)
-    await page.mouse.down()
-    await page.mouse.move(x4,lane_box['y']+10,steps=1)
-    await page.mouse.up()
-    await page.locator('#roll-draw').click()
-    ramp = (await draft_state(page))['notes']
-    changed = [(a,b) for a,b in zip(before,ramp) if a!=b]
-    assert len(changed)>=3, changed
-    assert {b['velocity'] for a,b in changed if a['id'] in {first['id'],chord['id']}}=={1}
     await page.locator('#undo').click()
     assert (await draft_state(page))['notes']==before
     await page.locator('#lane-kind').evaluate('(e)=>{e.value="pan";e.dispatchEvent(new Event("change"))}')
@@ -867,13 +851,59 @@ async def sequence_surface_routing(page):
                     await expect(page.locator('[data-drum-note]')).to_have_count(176)
 
 
+async def touch_workspaces(page):
+    assert await page.locator('#roll-scroll').evaluate('e=>e.clientHeight')>=16*16
+    await expect(page.get_by_role('button', name='Draw', exact=True)).to_have_count(0)
+    await page.keyboard.press('1')
+    await expect(page.locator('#part')).to_have_value('drum909')
+    await expect(page.locator('#roll-view')).to_be_hidden()
+    params = page.locator('[data-drum-params]')
+    await params.press('Enter')
+    await expect(params).to_be_focused()
+    await page.get_by_role('button',name='Voice steps').tap()
+    voice_dialog=page.get_by_role('dialog',name='Voice steps')
+    step=voice_dialog.locator('[data-voice-step="0"]')
+    target=page.locator('.sequencer-grid [data-drum-note="36"]').first
+    before=await target.get_attribute('aria-pressed')
+    assert (await step.bounding_box())['height']>=44
+    await step.tap()
+    await expect(step).to_have_attribute('aria-pressed', 'false' if before=='true' else 'true')
+    await voice_dialog.get_by_role('button',name='Close').tap()
+    await expect(page.get_by_role('button',name='Voice steps')).to_be_focused()
+    await page.keyboard.press('4')
+    await expect(page.locator('#roll-view')).to_be_visible()
+    patterns = page.locator('[data-tab][data-view=patterns]')
+    await patterns.click()
+    await expect(page.locator('[data-launch-part]')).to_have_count(80)
+    await expect(page.locator('[data-launch-part][data-pattern="31"]')).to_have_count(0)
+    await page.get_by_role('button', name='P17–P32', exact=True).click()
+    await expect(page.locator('[data-launch-part][data-pattern="31"]')).to_have_count(5)
+    box = await page.locator('[data-launch-part="4"][data-pattern="31"]').bounding_box()
+    assert box['width'] >= 44 and box['height'] >= 44, box
+    await page.set_viewport_size({'width':390,'height':844})
+    await expect(page.get_by_role('button', name='P17–P32', exact=True)).to_have_attribute('aria-pressed','true')
+    pad=page.locator('[data-launch-part="4"][data-pattern="31"]')
+    await pad.scroll_into_view_if_needed()
+    launcher=page.locator('.launch-scroll')
+    old_scroll=await launcher.evaluate('e=>e.scrollTop')
+    assert old_scroll > 0
+    await pad.tap()
+    await expect(pad).to_have_attribute('aria-pressed','true')
+    assert await launcher.evaluate('e=>e.scrollTop')==old_scroll
+    await page.locator('[data-engine=miami]').click()
+    await page.locator('[data-tab][data-view=sound]').click()
+    await page.locator('#sound-bank').select_option(label='CHICAGO')
+    await page.locator('[data-tab][data-view=locks]').click()
+    await expect(page.locator('#roll-motion')).to_be_hidden()
+
+
 async def browser_cases():
     notice = (ROOT / 'LICENSES/FunkyBeats-MIT.md').read_text()
     assert 'Permission is hereby granted' in notice
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(chromium_sandbox=True)
         try:
-            for case in (reachable_navigation, keyboard_note_navigation, redraw_keyboard_focus, motion_keyboard_selection, roll, sequencer, mixer, launcher, synth, gesture_edits, gesture_delete, gesture_navigation, shift_wheel_pan, no_tool_row, step_roll, step_drums, step_window_boundary, thin_step_lanes, break_and_tape, full_envelopes, draft_arp_navigation, connection_notice_layout, sound_surface_layout, sequence_surface_routing):
+            for case in (reachable_navigation, keyboard_note_navigation, redraw_keyboard_focus, motion_keyboard_selection, roll, sequencer, mixer, launcher, synth, gesture_edits, gesture_delete, gesture_navigation, shift_wheel_pan, no_tool_row, step_roll, step_drums, step_window_boundary, thin_step_lanes, break_and_tape, full_envelopes, draft_arp_navigation, connection_notice_layout, sound_surface_layout, sequence_surface_routing, touch_workspaces):
                 context = await browser.new_context(viewport={'width': 844, 'height': 390}, has_touch=True)
                 await context.route('**/*', serve)
                 page = await context.new_page()
@@ -888,7 +918,7 @@ async def browser_cases():
                 await context.close()
         finally:
             await browser.close()
-    print('FUNKYBEATS-BROWSER pages=24 failures=0')
+    print('FUNKYBEATS-BROWSER pages=25 failures=0')
 
 async def main():
     global SOURCE
