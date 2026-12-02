@@ -102,7 +102,10 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
       const request = nav?.requestMIDIAccess;
       if (typeof request !== 'function') { show(STATE.DISCONNECTED, 'Web MIDI isn’t available in this browser. Keep editing the Draft here, or open Remote in a browser with Web MIDI to connect.'); return; }
       const access = await request.call(nav, {sysex: true});
-      const dnbox = p => p.state === 'connected' && /\bDnBOX\b/i.test(p.name ?? '');
+      // macOS may expose a legacy MIDI endpoint name even when the USB product is DnBOX.
+      // A matched name is only a candidate; DNR3 HELLO and OPEN are still required.
+      const dnbox = p => p.state === 'connected' &&
+        (/\bDnBOX\b/i.test(p.name ?? '') || /^X0X(?: FM-1)?$/i.test((p.name ?? '').trim()));
       const inputs = [...access.inputs.values()].filter(dnbox), outputs = [...access.outputs.values()].filter(dnbox);
       if (inputs.length !== 1 || outputs.length !== 1 || inputs[0].name !== outputs[0].name) {
         show(STATE.DISCONNECTED, inputs.length > 1 || outputs.length > 1 ? 'Connect just one DnBOX over USB, then try again.' : 'No DnBOX MIDI ports found. Connect it over USB, then try again.'); return;

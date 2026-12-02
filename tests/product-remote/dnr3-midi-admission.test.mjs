@@ -41,3 +41,55 @@ for (const denied of [false, true]) {
     assert.equal(get('connect').focused, true);
   });
 }
+
+import {decodeRequest, encodeReply, OP, STATUS} from '../../web/product-site/remote/dnr3.mjs';
+
+function midiPair(name, {answer = true, outputName = name} = {}) {
+  const received = [], listeners = new Set();
+  const input = {name, state: 'connected', addEventListener(_event, fn) { listeners.add(fn); },
+    removeEventListener(_event, fn) { listeners.delete(fn); }};
+  const output = {name: outputName, state: 'connected', send(bytes) {
+    const {op, seq} = decodeRequest(Uint8Array.from(bytes));
+    received.push(op);
+    if (!answer) return;
+    const fields = op === OP.HELLO ? {proto: 3, minor: 0, fw_commit: Array(20).fill(0),
+      board: 1, caps: 0, npat: 32, nsteps: 64, ntracks: 11, ndrum: 2, clip_mode: 0,
+      clk_src: 0, watch_max_hz: 0} : op === OP.OPEN ? {epoch: 7, lease_ms: 3000} : {};
+    for (const fn of listeners) fn({data: encodeReply(op, seq, STATUS.OK, 1, fields)});
+  }};
+  const inputs = new Map([['in', input]]), outputs = new Map([['out', output]]);
+  return {received, inputs, outputs, async requestMIDIAccess(options) {
+    assert.deepEqual(options, {sysex: true}); return {inputs, outputs};
+  }};
+}
+
+for (const name of ['X0X FM-1', 'X0X', 'DnBOX 0.0.31 SMK-37 Elite']) {
+  test(`${name} connects only after DNR3 HELLO and OPEN`, async () => {
+    const nav = midiPair(name), {link} = fixture(nav);
+    try {
+      await link.connect();
+      assert.equal(link.connected(), true);
+      assert.deepEqual(nav.received, [OP.HELLO, OP.OPEN]);
+    } finally { await link.disconnect(); }
+  });
+}
+
+test('unresponsive X0X remains in Draft and receives no OPEN or edits', async () => {
+  const nav = midiPair('X0X FM-1', {answer: false}), {link, get} = fixture(nav);
+  await link.connect();
+  assert.equal(link.connected(), false);
+  assert.match(get('connection-message').textContent, /didn’t answer Remote/);
+  assert.deepEqual(await link.send(tempoEdit(126)), {sent: false});
+  assert.deepEqual(nav.received, [OP.HELLO, OP.HELLO]);
+});
+
+test('unrelated, mismatched and ambiguous ports are not probed', async () => {
+  const ambiguous = midiPair('X0X');
+  ambiguous.inputs.set('in2', {name: 'DnBOX 0.0.31 SMK-37 Pro', state: 'connected'});
+  for (const nav of [midiPair('Other X0X FM-1 Controller'), midiPair('X0X', {outputName: 'DnBOX'}), ambiguous]) {
+    const {link} = fixture(nav);
+    await link.connect();
+    assert.equal(link.connected(), false);
+    assert.deepEqual(nav.received, []);
+  }
+});
