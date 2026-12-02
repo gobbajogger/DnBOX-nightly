@@ -50,6 +50,8 @@ async def main():
             }""",dict(firmware=firmware,kernel=KERNEL,wasm=wasm))
             await page.locator('#connect').click()
             await expect(page.locator('#conn-state')).to_have_text('Connected')
+            await expect(page.locator('[data-roll-source="draft"]')).to_have_attribute('aria-pressed','true')
+            await page.locator('[data-roll-source="firmware"]').click()
             await expect(page.locator('[data-roll-source="firmware"]')).to_have_attribute('aria-pressed','true')
             await page.evaluate("""async () => {
               const d=await import('/remote/dnr3.mjs');
@@ -84,6 +86,7 @@ async def main():
                   return {length,defaultStep:rpc('STEP_GET',{part,pat:0,step}).record};
                 }""",[part,pat,note])
                 await expect(page.locator('.bass-live-roll [role="status"]')).to_contain_text(f'Active P{pat+1:02d}',timeout=10000)
+                await expect(page.get_by_role('group', name='Firmware piano roll').locator('[data-roll-note="2"]')).to_be_visible()
                 step=page.locator('[data-roll-step="2"]')
                 await expect(step).to_have_attribute('aria-label','Step 3: '+('A3' if note==57 else 'D4'))
                 await step.click()

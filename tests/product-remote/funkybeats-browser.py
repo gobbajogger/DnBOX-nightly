@@ -375,22 +375,20 @@ async def reachable_navigation(page):
             await tap_at_center(page, page.get_by_role('button', name=kit, exact=True))
             await tap_at_center(page, page.get_by_role('button', name='Sequence', exact=True))
             await expect(page.locator('[data-drum-note]')).to_have_count(176)
-            await tap_at_center(page, page.get_by_role('button', name='Notes', exact=True))
-            await expect(page.get_by_label('Piano roll')).to_be_visible()
-            await tap_at_center(page, page.get_by_role('button', name='Steps', exact=True))
-            await expect(page.locator('[data-drum-note]')).to_have_count(176)
+            await expect(page.get_by_label('Piano roll')).to_be_hidden()
+            await expect(page.get_by_role('button', name='Notes', exact=True)).to_have_count(0)
 
 
 async def keyboard_note_navigation(page):
     state = await draft_state(page)
     end = json.loads((ROOT / 'web/product-site/remote/trace.json').read_text())['endSample']
-    pulse = dict(track='drum909', note=36, velocity=88, channel=9, sourceOrder=None, pulse=True)
-    state['notes'] = [dict(pulse, id=f'draft{id}', start=at, end=at)
-                      for id, at in [(903,end), (902,end//2), (901,0)]]
-    state['context'].update(part='drum909', view='roll', selected='draft901', selection=['draft901'])
+    note = dict(track='chicago', note=60, velocity=88, channel=0, sourceOrder=None, pulse=False)
+    state['notes'] = [dict(note, id=f'draft{id}', start=at, end=at+256)
+                      for id, at in [(903,end-256), (902,end//2), (901,0)]]
+    state['context'].update(part='chicago', view='roll', selected='draft901', selection=['draft901'])
     await load_draft(page, state)
     roll = page.get_by_label('Piano roll')
-    await expect(roll).to_be_visible()  # Explicit view in an older draft stays a roll.
+    await expect(roll).to_be_visible()  # Bass drafts still open their piano roll.
     await expect(roll).to_have_accessible_description(re.compile(r'Page Up.*Page Down.*Delete', re.I))
     first, middle, terminal = (roll.locator(f'[data-note="draft{id}"]') for id in [901,902,903])
     await page.locator('#zoom').evaluate('el => {el.value="2"; el.dispatchEvent(new Event("input"));}')
@@ -418,6 +416,51 @@ async def keyboard_note_navigation(page):
     await page.keyboard.press('Delete')
     await expect(first).to_have_count(0)
     await expect(roll).to_be_focused()
+
+
+async def piano_roll_routes(page):
+    await page.get_by_role('button', name='Sequence', exact=True).click()
+    roll = page.locator('#roll-panel, #roll-view > .roll-panel').first
+    for kit in ('drum909', 'drum808'):
+        await page.locator(f'[data-engine="{kit}"]').click()
+        await expect(page.locator('#other-view .funkybeats-sequencer').first).to_be_visible()
+        await expect(roll).to_be_hidden()
+        await expect(page.locator('[data-drum-view="roll"]')).to_have_count(0)
+    await page.locator('[data-engine="breaks"]').click()
+    await expect(page.locator('#break-sequence')).to_be_visible()
+    await expect(roll).to_be_hidden()
+    await expect(page.locator('[data-break-view="notes"]')).to_have_count(0)
+    for bass in ('chicago', 'miami'):
+        await page.locator(f'[data-engine="{bass}"]').click()
+        await expect(roll).to_be_visible()
+
+
+async def connected_bass_roll(page):
+    # Reuse the protocol simulator but add a confirmed four-step bass pattern.
+    source = Path(__file__).with_name('remote-controls-browser.py').read_text()
+    mock = source.split('MOCK = r"""', 1)[1].split('"""', 1)[0]
+    mock = mock.replace('caps: 0, npat', 'caps: d.CAP.STEP|d.CAP.PARAM, npat')
+    mock = mock.replace('[d.OP.TEMPO]: {bpm_x10: bpmX10},', """
+      [d.OP.TEMPO]: {bpm_x10: bpmX10},
+      [d.OP.PARAM_GET]: {params: f.params?.map(p=>({...p,value:3,max:63})) ?? []},
+      [d.OP.STEP_GET]: {part:f.part, pat:f.pat, step:f.step,
+        record:f.part===4?{on:0,slice:0}:{note:f.part===2?57:62,gate:f.step?0:1,accent:0,slide:0,velocity:80,end:12}},
+    """)
+    await page.evaluate(mock)
+    await page.evaluate('window.__installDnbox(true)')
+    await page.locator('#connect').click()
+    await expect(page.locator('#conn-state')).to_have_text('Connected')
+    for engine, note in [('chicago','A3'),('miami','D4')]:
+        await page.locator(f'[data-engine="{engine}"]').click()
+        await expect(page.locator('#roll-view > .roll-panel')).to_be_visible()
+        await page.locator('[data-roll-source="firmware"]').click()
+        grid = page.get_by_role('group', name='Firmware piano roll')
+        await expect(grid).to_be_visible()
+        await expect(grid.get_by_role('button', name=f'Step 1: {note}')).to_be_visible()
+        await grid.get_by_role('button', name=f'Step 1: {note}').click()
+        await expect(page.locator('[data-roll-field="velocity"]')).to_have_value('80')
+        await page.locator('[data-roll-source="draft"]').click()
+    assert not await page.evaluate('window.__dnr3Sent.some(e=>e.op===0x21 || e.op===0x12)')
 
 
 async def redraw_keyboard_focus(page):
@@ -561,10 +604,7 @@ async def step_drums(page):
                 assert a['track']==b['track']=='drum'+kit
                 assert (a['note'],a['start'],a['end'])==(b['note'],b['start'],b['end'])
                 if kind=='pitch': assert b['pitchOffset']==1
-            if kind=='pitch':
-                await page.get_by_role('button', name='Notes', exact=True).click()
-                await expect(page.locator('#lane-value')).to_have_text('+1st')
-                await page.get_by_role('button', name='Steps', exact=True).click()
+            await expect(page.get_by_label('Piano roll')).to_be_hidden()
             await page.locator('#undo').click()
             assert (await draft_state(page))['notes']==before
             await page.locator('[data-lane-cycle]').click()
@@ -692,16 +732,10 @@ async def break_and_tape(page):
     await expect(page.locator('[data-break-step="15"]')).to_have_attribute('data-value','0')
     await expect(page.locator('[data-break-loop="0"][data-break-value=""]')).to_have_attribute('aria-pressed','true')
     assert not await page.locator('#roll-view').is_visible()
-    await page.get_by_label('More actions').click()
-    await page.locator('[data-break-view="notes"]').click()
-    await expect(page.locator('.overflow-list')).to_be_hidden()
-    legacy = page.locator('[data-note="draft998"]')
-    await expect(legacy).to_be_visible()
-    await legacy.press('ArrowUp')
+    await expect(page.locator('[data-break-view="notes"]')).to_have_count(0)
     legacy_file = await draft_state(page)
-    assert next(n for n in legacy_file['notes'] if n['id']=='draft998')['note'] == 61
+    assert next(n for n in legacy_file['notes'] if n['id']=='draft998')['note'] == 60
     assert 'breakSequence' not in legacy_file
-    await page.locator('[data-break-view="slices"]').click()
     await page.locator('[data-engine="chicago"]').click()
     await expect(page.locator('#roll-view')).to_be_visible()
     await page.locator('#connect').click()
@@ -722,7 +756,7 @@ async def browser_cases():
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(chromium_sandbox=True)
         try:
-            for case in (reachable_navigation, keyboard_note_navigation, redraw_keyboard_focus, motion_keyboard_selection, roll, sequencer, mixer, launcher, synth, gesture_edits, gesture_delete, gesture_navigation, shift_wheel_pan, no_tool_row, step_roll, step_drums, step_window_boundary, thin_step_lanes, break_and_tape, full_envelopes):
+            for case in (piano_roll_routes, connected_bass_roll, reachable_navigation, keyboard_note_navigation, redraw_keyboard_focus, motion_keyboard_selection, roll, sequencer, mixer, launcher, synth, gesture_edits, gesture_delete, gesture_navigation, shift_wheel_pan, no_tool_row, step_roll, step_drums, step_window_boundary, thin_step_lanes, break_and_tape, full_envelopes):
                 context = await browser.new_context(viewport={'width': 844, 'height': 390}, has_touch=True)
                 await context.route('**/*', serve)
                 page = await context.new_page()
@@ -737,7 +771,7 @@ async def browser_cases():
                 await context.close()
         finally:
             await browser.close()
-    print('FUNKYBEATS-BROWSER pages=20 failures=0')
+    print('FUNKYBEATS-BROWSER pages=22 failures=0')
 
 async def main():
     global SOURCE

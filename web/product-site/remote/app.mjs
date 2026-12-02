@@ -91,21 +91,11 @@ const breakEditor = $('break-sequence') && mountBreakSequence($('break-sequence'
  const apply = value => { Object.assign(breakSequence, value); breakEditor.paint(); };
  apply(next); timeline.record({label:'BREAK sequence',undo:()=>apply(before),redo:()=>apply(next)}); status();
 },{device:breakSteps});
-let breakView = 'slices';
-for(const button of document.querySelectorAll('[data-break-view]'))button.onclick = () => {
- closeMoreActions();
- breakView = button.dataset.breakView;
- syncBreakView();
- if (breakView === 'notes') {paintNotes(); fitPattern(); paintNotes();}
-};
 var liveBassRoll;
 function syncBreakView() {
- const editingBreak = view === 'roll' && $('part').value === 'breaks';
- const active = editingBreak && breakView === 'slices';
- if ($('break-views')) $('break-views').hidden = !editingBreak;
- for (const button of document.querySelectorAll('[data-break-view]')) button.setAttribute('aria-pressed',String(button.dataset.breakView === breakView));
+ const active = view === 'roll' && $('part').value === 'breaks';
  $('roll-view').hidden = view !== 'roll' || active || synthSequenceOpen;
- const modes=$('mode-tools');if(modes)modes.hidden=view!=='roll'||synthSequenceOpen;
+ const modes=$('mode-tools');if(modes)modes.hidden=view!=='roll'||active||synthSequenceOpen;
  liveBassRoll?.sync();
  if (breakEditor) {
   $('break-sequence').hidden = !active;
@@ -125,7 +115,7 @@ function editorHistory(){
  }
  if(view==='roll'&&synthSequenceOpen)return 'device';
  if((view==='roll'&&$('roll-view')?.dataset.bassRollSource==='firmware')||
-    (view==='roll'&&$('part')?.value==='breaks'&&breakView==='slices'&&breakSteps.mode()==='firmware')||
+    (view==='roll'&&$('part')?.value==='breaks'&&breakSteps.mode()==='firmware')||
     (view==='drums'&&supportsDrumPages(remoteLink.drumClient()))||
     (view==='patterns'&&clipView?.source!=='draft')||view==='locks')return 'device';
  return 'draft';
@@ -434,13 +424,13 @@ function syncViewControls(){
   const on=b.dataset.tab?b.dataset.view===tab:b.dataset.view===view;
   if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
  });
- $('drum-views').hidden=!(sequence&&isDrumPart());
  $('pattern-views').hidden=!(view==='patterns'||view==='song');
- for(const b of document.querySelectorAll('[data-drum-view],[data-pattern-view]')){
-  b.setAttribute('aria-pressed',String((b.dataset.drumView??b.dataset.patternView)===view));
+ for(const b of document.querySelectorAll('[data-pattern-view]')){
+  b.setAttribute('aria-pressed',String((b.dataset.patternView)===view));
  }
 }
 function setView(v){
+ if(v==='roll'||v==='drums')v=sequenceView();
  if(v!=='drums')liveDrums206?.close();
  closeMoreActions();rollBinding.cancel();cancelParameters();
  if(v!==view)retireNativeSound();
@@ -457,9 +447,9 @@ for(const b of document.querySelectorAll('[data-view]')){
 function centerPartNotes(){
  if(!$('roll-view').hidden)scroll.scrollTop=(127-(notes()[0]?.note??60))*row-scroll.clientHeight/2;
 }
-for(const b of document.querySelectorAll('[data-drum-view],[data-pattern-view]')){
+for(const b of document.querySelectorAll('[data-pattern-view]')){
  b.onclick=()=>{
-  const next=b.dataset.drumView??b.dataset.patternView;
+  const next=b.dataset.patternView;
   const openingNotes=next==='roll'&&view!=='roll';
   setView(next);
   if(openingNotes)centerPartNotes();
