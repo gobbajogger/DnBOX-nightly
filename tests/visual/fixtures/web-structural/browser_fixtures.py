@@ -50,7 +50,12 @@ def main():
             report['browser'] = {'status': 'RUN', 'version': browser.version, 'sandbox': True}
             for case in manifest['cases']:
                 page = browser.new_page(viewport={'width': 400, 'height': 300}, reduced_motion='reduce')
-                page.goto((HERE / case['file']).as_uri(), wait_until='load')
+                fixture = HERE / case['file']
+                url = f'https://dnbox-fixture.invalid/{fixture.name}'
+                # Serve the same fixture bytes through Playwright. Managed Chromium
+                # can block file:// navigation while keeping its normal sandbox.
+                page.route(url, lambda route: route.fulfill(path=fixture, content_type='text/html'))
+                page.goto(url, wait_until='load')
                 page.evaluate('document.fonts.ready')
                 result = gate.collect_structural(page)
                 statuses = {str(c['id']): c['status'] for c in result['checks']}
