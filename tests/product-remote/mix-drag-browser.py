@@ -50,7 +50,16 @@ PEER = """async () => {
   Object.defineProperty(navigator,'requestMIDIAccess',{value:async()=>({
     inputs:new Map([[1,input]]),outputs:new Map([[1,output]])
   })});
-  window.liveMixPeer = {writes,tempos,bpm:()=>bpm,level:()=>stored({a:5,b:0,c:0})};
+  let revision = 0;
+  window.liveMixPeer = {writes,tempos,bpm:()=>bpm,level:()=>stored({a:5,b:0,c:0}),
+    setLevelFromDevice(value) {
+      const address = {kind:1,a:5,b:0,c:0};
+      values.set(key(address),value);
+      const event = new Event('midimessage');
+      event.data = d.encodeNotify(++revision,d.NOTIFY_KIND.PARAM,{...address,value});
+      input.dispatchEvent(event);
+    }
+  };
 }"""
 
 
@@ -159,9 +168,18 @@ async def main():
 
             await level.press('Enter')
             await field.fill(str(baseline + 3))
+            writes = await page.evaluate('liveMixPeer.writes.length')
+            external = baseline + 4
+            await page.evaluate('value => liveMixPeer.setLevelFromDevice(value)',arg=external)
+            await expect(dialog).not_to_be_visible()
+            await expect(level).to_be_focused()
+            assert await page.evaluate('liveMixPeer.writes.length') == writes
+
+            await level.press('Enter')
+            await field.fill(str(baseline + 3))
             await page.evaluate("document.querySelector('#connect').click()")
             await expect(dialog).not_to_be_visible()
-            assert await page.evaluate('liveMixPeer.level()') == baseline
+            assert await page.evaluate('liveMixPeer.level()') == external
             await page.locator('#connect').click()
             await expect(page.locator('#conn-state')).to_have_text('Live')
 

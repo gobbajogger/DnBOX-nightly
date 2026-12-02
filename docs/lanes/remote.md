@@ -157,3 +157,19 @@ Workspace and product tests passed. Eight Remote unit checks require
 optional native inputs. The installer continuity fixture (two failures)
 and the legacy visual gate's removed header selector also fail on the
 unmodified draft baseline.
+
+## 2026-12-02 full-console Remote follow-up
+
+This source update continues draft [#216](https://github.com/gobbajogger/DnBOX-nightly/pull/216)
+from `bc7aa607`. The shared transport keeps connection details below the shell.
+The 844×390 console fits both drum grids with Accent, the Bass roll,
+and five Mix strips with Master, Reverb and Delay. Touch layouts use the two
+pattern banks and desktop keeps all 32 columns. Precision edits, the Song
+table, Motion and Projects reuse the existing Draft and negotiated Live paths.
+
+Review covered the seven workspaces at 1440×900, 390×844 and 844×390 alongside
+the pinned 240×240 R22 reference. The follow-up includes regressions for
+connection overflow, portrait PAN labels, focused Motion steps, modal history,
+and focus restoration when device readback retires an edit. Exact-head test
+results are recorded on #216. Physical Elite and Pro USB/audio timing remains
+open alongside the existing lane qualification items.

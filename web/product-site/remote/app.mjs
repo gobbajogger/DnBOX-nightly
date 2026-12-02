@@ -987,11 +987,17 @@ function mountParameterEditor(root){
  parameterEditorMounted=true;
  bindParameterFields();
 }
+function parameterCardInView(entry){
+ const {opener,spec}=entry;
+ if(entry.view!==view||entry.part!==$('part').value)return null;
+ if(opener.isConnected!==false)return opener;
+ return [...$('other-view').querySelectorAll('.fwc[data-param]')].find(node=>
+  node.dataset.param===spec.id&&node.dataset.paramOccurrence===opener.dataset.paramOccurrence);
+}
 function currentParameterCard(entry){
- const {opener,spec,revision}=entry;
- if(entry.view!==view||entry.part!==$('part').value||entry.mixGeneration!==nativeMixGeneration||entry.soundGeneration!==nativeSoundGeneration)return null;
- const card=opener.isConnected===false?[...$('other-view').querySelectorAll('.fwc[data-param]')].find(node=>
-  node.dataset.param===spec.id&&node.dataset.paramOccurrence===opener.dataset.paramOccurrence):opener;
+ const {spec,revision}=entry;
+ if(entry.mixGeneration!==nativeMixGeneration||entry.soundGeneration!==nativeSoundGeneration)return null;
+ const card=parameterCardInView(entry);
  if(!card||card.disabled||findSpec(spec.id,card.dataset.paramOccurrence)?.value!==spec.value)return null;
  const owner=partSoundOwner(card);
  return owner?.client===revision?.client&&owner?.live===revision?.live?card:null;
@@ -1008,10 +1014,11 @@ function parameterDefault(spec,owner){
 }
 function closeParameterEditor(){
  if(!parameterEntry)return;
- const {opener,dialog}=parameterEntry;
+ const {dialog}=parameterEntry,opener=parameterCardInView(parameterEntry);
  parameterEntry=null;
  if(dialog.open)dialog.close?.();
- opener.focus?.({preventScroll:true});
+ const target=opener&&!opener.disabled?opener:document.querySelector('nav.tabs [aria-current="page"]');
+ target?.focus?.({preventScroll:true});
 }
 function openParameterEditor(opener,spec){
  const dialog=$('parameter-inspector');

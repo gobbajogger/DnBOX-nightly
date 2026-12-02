@@ -769,8 +769,8 @@
     },
     {
       "path": "remote/app.mjs",
-      "bytes": 161803,
-      "sha256": "8d7690fb63961be727fce925420cbdfd1bf43ce3bdf61b5b376a21dcf53adcaf"
+      "bytes": 162068,
+      "sha256": "8eb9b5252f33cf49e6721f74c220c5305a97d9c3545275cdb5b4c4284079c611"
     },
     {
       "path": "remote/assets/Barlow-OFL.txt",
