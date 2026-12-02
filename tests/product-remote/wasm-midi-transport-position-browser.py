@@ -88,6 +88,8 @@ async def main():
             }""")
             for part,(name,selector,attribute,ready) in enumerate(VIEWS):
                 await page.locator(f'[data-engine={name}]').click()
+                if name in ('chicago','miami'):
+                    await page.locator('[data-roll-source=firmware]').click()
                 await expect(page.locator(ready).first).to_be_visible()
                 await expect(page.locator('#play')).to_have_attribute('aria-pressed','false')
                 await expect(page.locator(selector)).to_have_count(0)

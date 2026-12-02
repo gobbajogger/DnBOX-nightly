@@ -15,7 +15,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const source = path => readFileSync(join(root, 'web/product-site', path));
 const canonical = source('install/index.html').toString();
 const catalog = JSON.parse(source('versions.json'));
-const candidateSha256 = 'da3111c5f887f740fe4fe8bae4165de56c2e131987581cb53a4b5f18600eaa28';
+const candidateSha256 = 'b4e43e0b294d23f11a827a6c81f593cdb6156750a9186e11ee4f5f19358113be';
 const hash = value => createHash('sha256').update(value).digest('hex');
 const sortKeys = value => Array.isArray(value) ? value.map(sortKeys) : value && typeof value === 'object'
   ? Object.fromEntries(Object.keys(value).sort().map(key => [key, sortKeys(value[key])])) : value;
@@ -91,4 +91,24 @@ test('catalog projection preserves complete and recovery revisions, pins and the
   }
   const older = projected.versions.find(v => v.version === 'nightly-79280e76-dev');
   assert.equal(older.display_version, '0.0.25.1');
+});
+
+
+test('ordinary installer has no legacy recovery banner; contextual recovery remains', () => {
+  const html = renderInstaller(catalog);
+  assert.doesNotMatch(html, /nightly-recovery-notice|nightlyrecoverynotice/);
+  assert.match(html, /id="safe-mode-recovery-panel"[^>]*\bhidden\b/);
+  assert.ok(html.includes('id="safe-mode-recovery-note"'));
+  assert.ok(html.includes('nightlyInstallHold(selection.version, selection.pkg)'));
+  assert.ok(html.includes('The keyboard is already requesting update data. SAFE MODE recovery was not started.'));
+});
+
+test('the optional BREAK picker is permanently visible without a disclosure', () => {
+  const html = renderInstaller(catalog);
+  const picker = html.match(/<section\b[^>]*\bid="starting-breaks"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? '';
+  assert.match(picker, /aria-labelledby="breaks-title"/);
+  assert.match(picker, /<h2\b[^>]*\bid="breaks-title"/);
+  assert.match(picker, /id="sample-picker"/);
+  assert.match(picker, /id="download-breaks" disabled/);
+  assert.doesNotMatch(picker, /<(?:details|summary)\b/);
 });

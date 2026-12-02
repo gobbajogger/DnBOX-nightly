@@ -94,7 +94,9 @@ function otaApi() {
   const hostSetTimeout = setTimeout, hostClearTimeout = clearTimeout;
   let clock = 0, timerId = 0;
   const cleared = new Set(), hosts = new Map();
-  const context = { TextEncoder, packageSplitBank: async () => null, Date: class extends Date { static now() { return clock; } },
+  // This fixture sends only a dummy image; package/font validation is tested separately.
+  const context = { TextEncoder, packageSplitBank: async () => null, packageXdata: () => null,
+    Date: class extends Date { static now() { return clock; } },
     setTimeout(fn, ms) {
       const id = ++timerId;
       if (!ms) { queueMicrotask(() => { if (!cleared.has(id)) fn(); }); return id; }

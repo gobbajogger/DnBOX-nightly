@@ -68,13 +68,26 @@ export async function writeBassLength(rpc, snapshot, length, current=()=>true) {
 }
 const pitch=n=>['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'][n%12]+(Math.floor(n/12)-1);
 
+function firmwarePianoRoll(steps, offset, selected, locked) {
+  const pitches=steps.filter(rec=>rec.gate===1).map(rec=>rec.note);
+  const high=Math.max(60,...pitches), low=Math.min(48,...pitches);
+  const pitchRows=Array.from({length:high-low+1},(_,i)=>high-i);
+  const keys=pitchRows.map(n=>`<span class="bass-key ${[1,3,6,8,10].includes(n%12)?'sharp':''}">${pitch(n)}</span>`).join('');
+  const notes=steps.map((rec,i)=>{
+    if(rec.gate!==1)return '';
+    const step=offset+i, label=pitch(rec.note);
+    return `<button data-roll-note="${step}" data-roll-focus="note-${step}" aria-pressed="${selected===step}" aria-label="Step ${step+1}: ${label}" style="grid-row:${high-rec.note+1};grid-column:${i+1};--gate-width:${rec.end?rec.end/15*100:100}%" ${locked?'disabled':''}><span>${label}</span></button>`;
+  }).join('');
+  return `<div class="bass-piano-scroll" role="group" aria-label="Firmware piano roll"><div class="bass-piano" style="--pitch-rows:${pitchRows.length};--step-cols:${steps.length}"><div class="bass-piano-keys" aria-hidden="true">${keys}</div><div class="bass-piano-grid">${notes}</div></div></div>`;
+}
+
 export function mountBassRoll(root, link, getPart, onScope=()=>{}) {
   const doc=root.ownerDocument, roll=doc.getElementById('roll-view');
   const node=doc.createElement('section');
   node.className='bass-live-roll';node.hidden=true;
   node.setAttribute('aria-label','Bass pattern source');
   roll.prepend(node);
-  let snapshot=null, selected=null, part=null, session=null, source='draft', wantedDraft=false, page=0;
+  let snapshot=null, selected=null, part=null, session=null, source='draft', wantedDraft=true, page=0;
   let loading=false, writing=false, desync=true, message='', version=0, serial=null, position=null;
   const capable=()=>!!(link.hello()?.caps&CAP.STEP)&&!!(link.hello()?.caps&CAP.PARAM);
   const live=()=>source==='firmware';
@@ -83,7 +96,7 @@ export function mountBassRoll(root, link, getPart, onScope=()=>{}) {
     const n=PART[getPart()]??null;
     const s=link.bassRollClient();
     if (n!==part||s!==session) {
-      if (s!==session) {wantedDraft=false;source='draft';}
+      if (s!==session) {wantedDraft=true;source='draft';}
       part=n;session=s;cancel();
     }
     if (part!==null&&session&&capable()&&!wantedDraft) source='firmware'; else source='draft';
@@ -96,6 +109,9 @@ export function mountBassRoll(root, link, getPart, onScope=()=>{}) {
     if(part===null){delete roll.dataset.bassRollSource;onScope();return;}
     roll.dataset.bassRollSource=source;onScope();
     const focus=doc.activeElement?.closest('[data-roll-focus]')?.dataset.rollFocus;
+    const priorGrid=node.querySelector('.bass-piano-scroll');
+    const priorScroll=priorGrid&&node.dataset.rollPageKey===`${part}:${snapshot?.pat}:${page}`
+      ? [priorGrid.scrollLeft,priorGrid.scrollTop] : null;
     const count=snapshot?.length??0;
     const locked=desync||writing||!snapshot, unavailable=!(session&&capable());
     const controls=`<header><button data-roll-source="draft" data-roll-focus="draft" aria-pressed="${!live()}">Draft</button><button data-roll-source="firmware" data-roll-focus="firmware" aria-pressed="${live()}" ${unavailable?'disabled':''}>Firmware</button>${live()?'<button data-roll-reload data-roll-focus="reload">Refresh</button>':''}</header>`;
@@ -118,14 +134,16 @@ export function mountBassRoll(root, link, getPart, onScope=()=>{}) {
       const edit=rec?.gate===1?`<div class="bass-live-fields"><strong>Step ${selected+1}: ${pitch(rec.note)}</strong><label>Velocity (0 = default)<input data-roll-field="velocity" data-roll-focus="velocity" type="number" min="0" max="127" value="${rec.velocity}" ${canWrite?'':'disabled'}></label><label>Release fraction (0 = full)<input data-roll-field="end" data-roll-focus="end" type="number" min="0" max="15" value="${rec.end}" ${canWrite?'':'disabled'}></label><button data-roll-field="accent" data-roll-focus="accent" aria-pressed="${!!rec.accent}" ${canWrite?'':'disabled'}>Accent</button><button data-roll-field="slide" data-roll-focus="slide" aria-pressed="${!!rec.slide}" ${canWrite?'':'disabled'}>Slide</button></div>`:'<p>Select a note step to edit its supported fields.</p>';
       node.innerHTML=controls+`<p role="status">Firmware · Active ${pattern} · ${message||'Confirmed'}${!canWrite&&snapshot.crc===KEEP?' · Steps are read-only (CRC guard unavailable)':''}</p>
       <div class="bass-live-pages"><label>Pattern length<input data-roll-length data-roll-focus="length" type="number" min="1" max="64" value="${count}" ${locked?'disabled':''}></label>${Array.from({length:Math.ceil(count/16)},(_,i)=>`<button data-roll-page="${i}" data-roll-focus="page-${i}" aria-pressed="${i===page}">${i*16+1}–${Math.min(count,(i+1)*16)}</button>`).join('')}</div>
-      <div class="bass-live-steps">${grid}</div>${edit}<p>Pitch changes, note placement, ties, chance and group edits are Draft only. The firmware protocol cannot safely preserve chords during pitch edits.</p>`;
+      ${firmwarePianoRoll(shown,page*16,selected,locked)}<div class="bass-live-steps">${grid}</div>${edit}<p>Pitch changes, note placement, ties, chance and group edits are Draft only. The firmware protocol cannot safely preserve chords during pitch edits.</p>`;
     }
+    node.dataset.rollPageKey=`${part}:${snapshot?.pat}:${page}`;
+    if(priorScroll)node.querySelector('.bass-piano-scroll')?.scrollTo(...priorScroll);
     showPosition();
     if(focus)node.querySelector(`[data-roll-focus="${focus}"]`)?.focus({preventScroll:true});
   }
   function showPosition(){
-    for(const b of node.querySelectorAll('[data-roll-step]')){
-      const on=position!==null&&Number(b.dataset.rollStep)===position;
+    for(const b of node.querySelectorAll('[data-roll-step],[data-roll-note]')){
+      const on=position!==null&&Number(b.dataset.rollStep??b.dataset.rollNote)===position;
       if(on)b.setAttribute('data-firmware-playhead','true');else b.removeAttribute('data-firmware-playhead');
     }
   }
@@ -169,7 +187,7 @@ export function mountBassRoll(root, link, getPart, onScope=()=>{}) {
     if(b.dataset.rollSource){wantedDraft=b.dataset.rollSource==='draft';cancel();sync();}
     else if(b.dataset.rollReload!==undefined){desync=true;message='';paint();void refresh();}
     else if(b.dataset.rollPage!==undefined){page=Number(b.dataset.rollPage);paint();}
-    else if(b.dataset.rollStep!==undefined){selected=Number(b.dataset.rollStep);paint();}
+    else if(b.dataset.rollStep!==undefined||b.dataset.rollNote!==undefined){selected=Number(b.dataset.rollStep??b.dataset.rollNote);paint();}
     else if(b.dataset.rollField){const f=b.dataset.rollField;void change(f,1-snapshot.steps[selected][f]);}
   });
   node.addEventListener('change',e=>{
