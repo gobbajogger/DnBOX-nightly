@@ -128,7 +128,7 @@ async def cases(origin):
       await page.route('**/remote/'+source+'.json',refuse)
       await page.goto(origin+'/remote/');await expect(page.locator('#workspace-error')).to_be_visible();await expect(page.locator('#workspace-retry')).to_be_focused();await expect(page.locator('[data-view="sound"]')).to_be_disabled();assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth')
       await page.unroute('**/remote/'+source+'.json',refuse);await page.locator('#workspace-retry').click();await expect(page.locator('main')).to_have_attribute('aria-busy','false');await expect(page.locator('[data-view="sound"]')).to_be_enabled();await page.locator('[data-view="sound"]').click();await page.locator('#part').select_option('chicago');await expect(page.locator('#workspace-error')).to_be_hidden()
-      wave=page.locator('.fwc[data-param="source-sound/CHICAGO/0|1:2:0:0:0"]');await wave.press('Enter');await page.locator('#parameter-value').fill('1');await page.locator('#parameter-value').press('Tab');await expect(wave).to_have_attribute('style',WAVE_ONE)
+      wave=page.locator('.fwc[data-param="source-sound/CHICAGO/0|1:2:0:0:0"]');await wave.press('Enter');await page.locator('#parameter-value').fill('1');await page.locator('#parameter-value').press('Enter');await expect(wave).to_have_attribute('style',WAVE_ONE)
       main_geometry=await geometry(page)
       await page.locator('#draft-file').set_input_files({'name':'bad.json','mimeType':'application/json','buffer':b'invalid'})
       await expect(page.locator('#draft-dialog')).to_be_visible();await expect(page.locator('#draft-replace')).to_be_disabled();assert await page.locator('#draft-preview').inner_text();await readable(page,'#draft-preview')

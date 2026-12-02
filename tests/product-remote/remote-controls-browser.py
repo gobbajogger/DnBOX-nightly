@@ -213,18 +213,20 @@ async def keybed(page, w, h):
 async def reset_knob(page, w, h):
     await page.locator('[data-engine="chicago"]').click()
     await page.locator('.tab[data-view="sound"]').click()
-    # DAW map: Sound controls are cards (label + glyph + value + unit); Enter types a value, double-click resets.
+    # DAW map: Sound controls are cards (label + glyph + value + unit); Enter opens precision controls, including Reset.
     knob = page.locator('#other-view .fwc[data-param]').first
     await expect(knob).to_be_visible()
     level = lambda k: k.evaluate("e=>parseFloat(e.style.getPropertyValue('--v'))")
     start = await level(knob)
     await knob.press('Enter'); field = page.locator('#parameter-value')
     lo, hi = await field.get_attribute('min'), await field.get_attribute('max')
-    await field.fill(lo); await field.press('Tab')
+    await field.fill(lo); await field.press('Enter')
     if abs(await level(knob) - start) < 1e-6:
-        await knob.press('Enter'); await field.fill(hi); await field.press('Tab')
+        await knob.press('Enter'); await field.fill(hi); await field.press('Enter')
     assert abs(await level(knob) - start) > 1e-6
-    await knob.dblclick()
+    await knob.press('Enter')
+    await page.get_by_role('button', name='Reset', exact=True).click()
+    await page.get_by_role('button', name='Apply', exact=True).click()
     await page.wait_for_function("s=>Math.abs(parseFloat(document.querySelector('#other-view .fwc[data-param]').style.getPropertyValue('--v'))-s)<1e-4", arg=start)
     # Step lanes: double-click (mouse) and double-tap (touch) reset the step to the default velocity 100.
     await page.locator('[data-engine="drum909"]').click()

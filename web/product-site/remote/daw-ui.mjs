@@ -67,11 +67,13 @@ export function refText(ref, raw, engine) { return unitText(firmwareValue(ref, r
 // drag/wheel/keyboard gesture; the glyph is the shared R22 role glyph for that label.
 export function card({id, occurrence, label, glyph = label, engine = 'chicago', frac = 0, text = '', cls = '', draftOnly = false, title = '', attrs = '', scope = ''}) {
   const f = Math.max(0, Math.min(1, Number(frac) || 0));
+  const fader = cls === 'fader';
+  const liveGlyph = '<span class="glyph"'+(fader?'':' data-scalar-drag')+' aria-hidden="true" data-glyph-fn="' + esc(glyph) + '" data-glyph-engine="' + esc(engine) + '" data-glyph-domain="normalized" data-glyph-value="' + f + '">' + renderSvg(glyph, f, engine, {live: false, valueDomain: 'normalized'}) + '</span>';
   return '<button type="button" class="fwc' + (cls ? ' ' + cls : '') + '" data-param="' + esc(id) + '"' + (occurrence !== undefined ? ' data-param-occurrence="' + esc(occurrence) + '"' : '') +
     (draftOnly ? ' data-draft-only' : '') + ' style="--v:' + f.toFixed(4) + '" aria-label="' + esc((title ? title + ' ' : '') + label + ' ' + text + (scope ? ' · ' + scope : '')) + '"' + attrs + '>' +
     '<span class="fwc-label">' + esc(label) + '</span>' +
-    '<span class="glyph" data-glyph-fn="' + esc(glyph) + '" data-glyph-engine="' + esc(engine) + '" data-glyph-domain="normalized" data-glyph-value="' + f + '">' + renderSvg(glyph, f, engine, {live: false, valueDomain: 'normalized'}) + '</span>' +
-    '<output data-param-value="' + esc(id) + '">' + esc(text) + '</output></button>';
+    (fader ? '<span class="fader-rail" data-scalar-drag aria-hidden="true">'+liveGlyph+'</span>' : liveGlyph) +
+    '<output'+(fader?'':' data-scalar-drag')+' data-param-value="' + esc(id) + '">' + esc(text) + '</output></button>';
 }
 // A non-editable honest state (missing / no loop / not connected) uses words, never "—" or INVALID.
 export function stateCard(label, text, cls = '', glyphSvg = '') {

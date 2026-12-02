@@ -195,3 +195,15 @@ test('typed firmware without owner epoch remains read-only and low-level client 
  client.hello={caps:CAP.BASS_BANK_GUARD|CAP.TYPED_SYNTH};
  await assert.rejects(client.paramSet(synthAddress(2,0,12),8,5,{bank:2,ownerGeneration:17}),/cannot guard/);
 });
+
+test('typed Sound shows each confirmed scalar with an R22 glyph and its existing guarded field',async()=>{
+ const {renderSynthEditor}=await import('../../web/product-site/remote/dnr3-synth-editor.mjs');
+ const state={typed:true,owner:{bank:2},busy:false,rows:[
+  {id:16,label:'Cutoff',value:32,max:127,writable:true},
+  {id:190,label:'Unknown',value:4,max:8,writable:false},
+ ]};
+ const html=renderSynthEditor(state,'sound');
+ assert.match(html,/class="fwc typed-synth-card".*?Cutoff.*?data-glyph-fn="CUTOFF".*?data-glyph-value="0.25196850393700787".*?data-live-typed-synth="16"/s);
+ assert.match(html,/Unknown.*?data-glyph-fn="RAIL".*?data-glyph-value="0.5".*?Read only/s);
+ assert.doesNotMatch(html,/data-live-typed-synth="190"/);
+});

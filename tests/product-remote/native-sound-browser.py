@@ -187,7 +187,7 @@ async def cases(origin, meta):
                         step = float(await field.get_attribute('step'))
                         changed = value + (-step if value == maximum else step)
                         await field.fill(str(changed))
-                        await field.press('Tab')
+                        await field.press('Enter')
                         assert float(await field.input_value()) == changed
                         authored.append({'id': identity, 'value': changed, 'before': value, 'part': part, 'bank': bank})
                     await page.locator('[data-engine="chicago"]').click()
@@ -463,6 +463,7 @@ async def cases(origin, meta):
                             await expect(page.locator('#sound-bank')).to_have_value(change['bank'])
                             await page.locator('[data-param="'+change['id']+'"]').press('Enter')
                             assert float(await page.locator('#parameter-value').input_value()) == expected
+                            await page.locator('#parameter-value').press('Escape')
                             saved = json.loads(await draft_bytes(page))
                             assert saved['soundBanks'] == saved_draft['soundBanks']
                             parameters = {c['id']: c['value'] for c in saved['parameters']}

@@ -57,10 +57,17 @@ main{padding:6px 10px 6px}
 .roll-panel{grid-template-rows:16px minmax(0,1fr) var(--lane-h) auto}
 #pitch-rail{overflow:hidden}
 #pitch-rail [data-key-note]{white-space:nowrap;overflow:visible;font-size:10px}
-/* Parameter inspector: an Enter-to-type field, shown only while typing. */
-#parameter-inspector{position:fixed;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
-#parameter-inspector.editing,#parameter-inspector:focus-within{left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:auto;height:auto;z-index:30;padding:6px 10px;background:var(--panel);border:1px solid var(--accent);border-radius:var(--r-panel)}
-#parameter-inspector label{margin:0!important}
+/* Precision editing stages one value in a modal until Apply. */
+#other-view #parameter-inspector{position:fixed;display:none;inset:0;margin:auto;width:min(320px,calc(100vw - 24px));padding:14px;border:1px solid var(--line-strong);border-radius:var(--r-panel)}
+#other-view #parameter-inspector[open]{display:block}
+#other-view #parameter-inspector h2{margin:0 0 8px;font-size:16px}
+#parameter-inspector output{display:block;margin-bottom:8px;color:var(--accent);font-size:16px;font-weight:700}
+#parameter-inspector label{margin:0}
+#parameter-inspector .scalar-input,#parameter-inspector .scalar-actions{display:flex;gap:6px;align-items:center}
+#parameter-inspector .scalar-input button{flex:none;min-width:44px}
+#parameter-inspector input{width:100%;min-width:0;min-height:44px;font-variant-numeric:tabular-nums}
+#parameter-inspector .scalar-actions{justify-content:flex-end;margin-top:12px}
+#parameter-inspector [data-scalar-command=apply]{border-color:var(--accent);color:var(--accent)}
 /* Shared firmware control card: label + live glyph + value (unit attached). */
 :is(#other-view,#break-sequence) .fwc{display:grid;grid-template-columns:max-content minmax(26px,1fr) max-content;align-items:center;gap:6px;min-height:36px;height:auto;padding:2px 8px;border:1px solid var(--line);border-radius:var(--r-control);background:var(--panel);color:var(--fg);text-align:left;font-weight:500;touch-action:none;cursor:ns-resize;width:100%}
 :is(#other-view,#break-sequence) .fwc .fwc-label{font:700 11px/1.1 var(--font);letter-spacing:.02em;word-spacing:.2em;font-kerning:normal;text-rendering:geometricPrecision;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -71,6 +78,15 @@ main{padding:6px 10px 6px}
 :is(#other-view,#break-sequence) .fwc[data-draft-only]{border-style:solid}
 :is(#other-view,#break-sequence) .fwc-state{cursor:default}
 :is(#other-view,#break-sequence) .fwc-state.empty output{color:var(--muted)}
+#other-view :is(.daw-sound,.daw-mix) button.fwc{touch-action:pan-y;cursor:pointer}
+#other-view :is(.daw-sound,.daw-mix) .fwc [data-scalar-drag]{touch-action:none;cursor:ns-resize}
+#other-view .fwc output{font-variant-numeric:tabular-nums}
+#other-view [data-synth-editor=sound] .encoder-grid{grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr))}
+#other-view label.typed-synth-card{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);grid-template-areas:"label label" "glyph value";margin:0;padding:6px;touch-action:pan-y;cursor:default}
+#other-view .typed-synth-card .fwc-label{grid-area:label;white-space:normal}
+#other-view .typed-synth-card .glyph{grid-area:glyph}
+#other-view .typed-synth-value{grid-area:value;min-width:0;text-align:right}
+#other-view .typed-synth-value :is(input,select){width:100%;padding-inline:4px;font-variant-numeric:tabular-nums}
 .fw-sections{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;align-content:start;align-items:start}
 :is(#other-view,#break-sequence) .fw-section{border:1px solid var(--line);border-radius:var(--r-panel);padding:4px;background:rgba(16,26,31,.5);min-width:0}
 :is(#other-view,#break-sequence) .fw-section.current{border-color:var(--part,var(--accent));box-shadow:0 0 0 1px var(--part,var(--accent)) inset}
@@ -103,9 +119,13 @@ main{padding:6px 10px 6px}
 #other-view .daw-mix .mix-strip .fwc{grid-template-columns:1fr;grid-template-rows:auto 18px auto;justify-items:center;text-align:center;gap:1px;padding:3px 2px}
 #other-view .daw-mix .mix-strip .fwc .glyph{width:38px;height:18px}
 #other-view .daw-mix .mix-strip .fwc output{text-align:center;font-size:11px}
-#other-view .daw-mix .mix-strip .fwc.fader{grid-template-rows:auto 1fr auto;height:100%;min-height:60px;background:linear-gradient(to top,color-mix(in srgb,var(--part) 70%,transparent) calc(var(--v)*100%),var(--control) 0);border-color:var(--part)}
-#other-view .daw-mix .mix-strip .fwc.fader .glyph{display:none}
-#other-view .daw-mix .mix-strip .fwc.fader output,#other-view .daw-mix .mix-strip .fwc.fader .fwc-label{color:var(--fg);text-shadow:0 0 3px var(--bg)}
+#other-view .daw-mix .mix-strip .fwc.fader{grid-template-rows:auto 1fr auto;height:100%;min-height:76px;background:var(--control);border-color:color-mix(in srgb,var(--part) 34%,var(--line))}
+#other-view .daw-mix .fader-rail{position:relative;align-self:stretch;width:100%;min-height:48px;--travel:calc(6px + (100% - 12px) * var(--v))}
+#other-view .daw-mix .fader-rail::before,#other-view .daw-mix .fader-rail::after{content:"";position:absolute;left:50%;translate:-50% 0}
+#other-view .daw-mix .fader-rail::before{inset-block:6px;width:5px;border-radius:3px;background:linear-gradient(to top,var(--part) calc(var(--v) * 100%),var(--line-strong) 0)}
+#other-view .daw-mix .fader-rail::after{bottom:var(--travel);translate:-50% 50%;width:24px;height:9px;border:1px solid var(--part);border-radius:3px;background:var(--panel);box-shadow:0 0 0 1px var(--bg)}
+#other-view .daw-mix .mix-strip .fader .glyph{position:absolute;left:0;top:50%;width:12px;height:10px;transform:translateY(-50%);opacity:.75}
+#other-view .daw-mix .mix-strip .fader output{color:var(--part)}
 .daw-mix .mix-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start;overflow:auto;min-height:0}
 #other-view .mix-fx .fwc .glyph{width:44px;height:26px}
 /* Drums: all 16 steps and all 11 voices + ACCENT on screen, no scroll. */

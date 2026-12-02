@@ -44,7 +44,7 @@ async def cases(origin):
      await cdp.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'id':1,'x':box['x']+box['width']*.9,'y':box['y']+box['height']/2}]})
      await cdp.send('Input.dispatchTouchEvent',{'type':'touchCancel','touchPoints':[]});await cdp.detach()
      assert await page.evaluate('controlPackets.length')==count
-     await page.locator('[data-mix-mode="fx"]').click();encoder=page.locator('[data-runtime-key="4:0:4"]');await encoder.press('Enter');field=page.locator('#parameter-value');old=int(await field.input_value());await field.fill(str(old+1 if old<127 else old-1));await field.press('Tab')
+     await page.locator('[data-mix-mode="fx"]').click();encoder=page.locator('[data-runtime-key="4:0:4"]');await encoder.press('Enter');field=page.locator('#parameter-value');old=int(await field.input_value());await field.fill(str(old+1 if old<127 else old-1));await field.press('Enter')
      await page.wait_for_function('n=>controlPackets.length>n',arg=count);assert await page.evaluate('controlPackets.at(-1).controls')!=baseline
      await page.locator('#undo').click();await page.wait_for_function('n=>controlPackets.length>n',arg=count+1);assert await page.evaluate('controlPackets.at(-1).controls')==baseline
      out=ROOT/'test-results/native-mix';out.mkdir(parents=True,exist_ok=True);await page.screenshot(path=str(out/f'fx-{w}x{h}.png'))

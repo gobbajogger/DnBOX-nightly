@@ -68,7 +68,7 @@ test('Mix family retains all28 captured native controls across reachable modes',
  for(let voice=0;voice<5;voice++)for(const param of[1,2])assert.ok(html.includes('fx-reverb-direct.svg|1:5:'+voice+':'+param));
 });
 test('rendered parameter inspector supplies the span dereferenced by edits',async()=>{
- const x=await boot();let inserted='';x.get('other-view').insertAdjacentHTML=(_,html)=>{inserted=html};x.view('mix');assert.match(inserted,/<label><span><\/span><output id="parameter-readout"/);
+ const x=await boot();let inserted='';x.get('other-view').insertAdjacentHTML=(_,html)=>{inserted=html};x.view('mix');assert.match(inserted,/<dialog id="parameter-inspector" aria-labelledby="parameter-title">/);assert.match(inserted,/<h2 id="parameter-title"><span><\/span><\/h2>/);
  x.get('parameter-inspector').querySelector=s=>s==='span'&&inserted.includes('<span></span>')?new Node():null;
  const id='current-state-and-reference/mix-master.svg|1:4:0:2',target=Object.assign(new Node(),{dataset:{param:id}});
  assert.doesNotThrow(()=>x.get('other-view').emit('keydown',{target,key:'ArrowUp',preventDefault(){}}));
