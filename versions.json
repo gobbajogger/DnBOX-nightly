@@ -5,36 +5,36 @@
   "latest": "nightly-94197fc8-dev",
   "versions": [
     {
-      "version": "nightly-8c92eaa1-consolidated-dev",
+      "version": "nightly-360887d6-combined-dev",
       "display_version": "0.0.31",
       "label": "TEST BUILD — DEVICE NOT TESTED",
       "status": "dev-checked",
       "config": "X0X_DEV_PADCAL=0",
       "hardware_tested": false,
       "test_build": true,
-      "source_commit": "8c92eaa1ea45924d7f121b9de7d7db2be8247b0f",
-      "source_tree": "45e6321b7e99c43173737cabb97be6b2b861be08",
-      "title": "DnBOX 0.0.31 — combined Nightly test build",
-      "description": "Combined Elite and Pro source build with Synth One controls and guarded update support. Install from a running DnBOX keyboard; the installer verifies fonts and preserves existing BREAK samples. Device testing is still required.",
-      "evidence_url": "https://github.com/gobbajogger/DnBOX/commit/8c92eaa1ea45924d7f121b9de7d7db2be8247b0f",
+      "source_commit": "360887d6ed20e288d152401b8ce2e122a53302ec",
+      "source_tree": "cfcaaddab71b0009733e52690e95dbc8c59bd674",
+      "title": "DnBOX 0.0.31 — combined Nightly test build (360887d6)",
+      "description": "Elite and Pro test build of firmware 360887d6 (integration f087d5ed): Synth One realtime and the DNR3 Remote data region. Firmware screen polish and Remote UX are not in this build. Install from a running DnBOX keyboard. Device testing is still required.",
+      "evidence_url": "https://github.com/gobbajogger/DnBOX/commit/360887d6ed20e288d152401b8ce2e122a53302ec",
       "models": {
         "elite": {
           "product": "SMK-37 Elite_900",
-          "sha256": "78618c1b42f97f42502b95a1a02399cc8ef96dc57c1ff12343e64b01cc59dc1b",
-          "size": 857761,
+          "sha256": "3be2748e4581aa9fdee48023e63d8aae00942ef2de01b142cbf385dec17f0532",
+          "size": 865953,
           "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
           "controller_size": 61552,
           "controller_strategy": "bundled",
-          "pkg": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/78618c1b42f97f42502b95a1a02399cc8ef96dc57c1ff12343e64b01cc59dc1b/DnBOX-0.0.31-SMK37-Elite.fwsc"
+          "pkg": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/3be2748e4581aa9fdee48023e63d8aae00942ef2de01b142cbf385dec17f0532/DnBOX-0.0.31-SMK37-Elite.fwsc"
         },
         "pro": {
           "product": "SMK-37 Pro_900",
-          "sha256": "1b70304dc4e1abc8dc99a91dc0c5dfb9c10ba7a4e0050cc9b1631109ec8c57d3",
-          "size": 857761,
+          "sha256": "4d4b567a01a190a3fcdc8fe922fc52180477b213c68154ea720a86ecef711345",
+          "size": 865953,
           "controller_sha256": "a334208b51f62bc7231ebb76a6de0dfa260033d7f7316e5b92053c540bc1d984",
           "controller_size": 61552,
           "controller_strategy": "bundled",
-          "pkg": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/1b70304dc4e1abc8dc99a91dc0c5dfb9c10ba7a4e0050cc9b1631109ec8c57d3/DnBOX-0.0.31-SMK37-Pro.fwsc"
+          "pkg": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/4d4b567a01a190a3fcdc8fe922fc52180477b213c68154ea720a86ecef711345/DnBOX-0.0.31-SMK37-Pro.fwsc"
         }
       }
     },
