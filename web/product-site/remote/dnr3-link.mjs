@@ -102,13 +102,13 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
       const request = nav?.requestMIDIAccess;
       if (typeof request !== 'function') { show(STATE.DISCONNECTED, 'Web MIDI isn’t available in this browser. Keep editing the Draft here, or open Remote in a browser with Web MIDI to connect.'); return; }
       const access = await request.call(nav, {sysex: true});
-      // macOS may expose a legacy MIDI endpoint name even when the USB product is DnBOX.
-      // A matched name is only a candidate; DNR3 HELLO and OPEN are still required.
-      const dnbox = p => p.state === 'connected' &&
-        (/\bDnBOX\b/i.test(p.name ?? '') || /^X0X(?: FM-1)?$/i.test((p.name ?? '').trim()));
-      const inputs = [...access.inputs.values()].filter(dnbox), outputs = [...access.outputs.values()].filter(dnbox);
-      if (inputs.length !== 1 || outputs.length !== 1 || inputs[0].name !== outputs[0].name) {
-        show(STATE.DISCONNECTED, inputs.length > 1 || outputs.length > 1 ? 'Connect just one DnBOX over USB, then try again.' : 'No DnBOX MIDI ports found. Connect it over USB, then try again.'); return;
+      // Host labels are cosmetic. Do not guess between ports; only DNR3 can admit a session.
+      const connected = p => p.state === 'connected';
+      const inputs = [...access.inputs.values()].filter(connected), outputs = [...access.outputs.values()].filter(connected);
+      if (inputs.length !== 1 || outputs.length !== 1) {
+        show(STATE.DISCONNECTED, inputs.length > 1 || outputs.length > 1
+          ? 'More than one MIDI input or output is available. Leave one pair connected, then try again.'
+          : 'No MIDI input and output pair found. Connect DnBOX over USB or Bluetooth MIDI, then try again.'); return;
       }
       const [input] = inputs, [output] = outputs;
       await input.open?.(); await output.open?.();
@@ -127,7 +127,7 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
       transport?.close(); transport = null; client = null; hello = null;
       const noReply = Boolean(opening && !opening.hello && error?.code === 'timeout');
       show(STATE.DISCONNECTED, noReply
-        ? 'DnBOX MIDI was detected, but DnBOX didn’t answer Remote. Edits stay in Draft. Check USB and use firmware that supports Remote, then try again.'
+        ? 'A MIDI pair was found, but the keyboard didn’t answer Remote. Edits stay in Draft. Check USB and use firmware that supports Remote, then try again.'
         : error?.code === 'unavailable' || /timeout/i.test(String(error?.message))
           ? 'DnBOX didn’t answer. Check the USB connection, then try again.'
           : 'Could not connect. Allow MIDI access in your browser and try again.', noReply);
