@@ -740,6 +740,7 @@ async def break_and_tape(page):
     await expect(page.locator('#roll-view')).to_be_visible()
     await page.locator('#connect').click()
     await expect(page.locator('#conn-state')).to_have_text('Disconnected')
+    await page.locator('#close-connection').click()
     await page.route('**/sample-contract.json', lambda route:route.fulfill(status=200,body='{}'))
     await page.locator('[data-engine="breaks"]').click()
     await expect(page.locator('#break-sequence')).to_contain_text('Starting break audio previews unavailable')
