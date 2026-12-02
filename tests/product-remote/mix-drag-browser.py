@@ -129,6 +129,7 @@ async def main():
             await expect(undo).to_be_enabled()
             assert await page.evaluate('liveMixPeer.level()') == second
             await undo.click()
+            await expect(level).to_be_enabled()
             await expect(undo).to_be_disabled()
             assert await page.evaluate('liveMixPeer.level()') == baseline
 
@@ -152,6 +153,7 @@ async def main():
             await expect(undo).to_be_enabled()
             assert await page.evaluate('liveMixPeer.writes.slice(-1)[0]') == [baseline, baseline + 2]
             await undo.click()
+            await expect(level).to_be_enabled()
             await expect(undo).to_be_disabled()
             assert await page.evaluate('liveMixPeer.level()') == baseline
 
