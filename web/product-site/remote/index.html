@@ -44,15 +44,32 @@
 <strong id="part-title" class="sr-only">Bass A</strong>
 <select id="part" class="part" aria-label="Part" tabindex="-1"><option value="drum909">909</option><option value="drum808">808</option><option value="breaks">BREAK</option><option value="chicago" selected>Bass A</option><option value="miami">Bass B</option></select>
 </div>
-<nav class="tabs" aria-label="Workspace">
+<div class="workspace-controls">
+<div id="sequence-quick-actions"></div>
+<nav class="tabs workspace-nav" aria-label="Workspace">
+<button id="workspace-picker" type="button" aria-controls="workspace-options" aria-expanded="false">
+<span id="workflow-name">Edit</span><strong id="workspace-name">Sequence</strong>
+<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+</button>
+<div id="workspace-options">
+<div class="workspace-group" role="group" aria-label="Perform">
+<span class="workflow-label" aria-hidden="true">Perform</span>
+<button class="tab" type="button" data-tab="1" data-view="patterns">Patterns</button>
+<button class="tab" type="button" data-tab="1" data-view="mix">Mix</button>
+</div>
+<div class="workspace-group" role="group" aria-label="Edit">
+<span class="workflow-label" aria-hidden="true">Edit</span>
 <button class="tab" type="button" data-tab="1" data-view="roll" aria-current="page">Sequence</button>
 <button class="tab" type="button" data-tab="1" data-view="sound">Sound</button>
-<button class="tab" type="button" data-tab="1" data-view="mix">Mix</button>
-<button class="tab" type="button" data-tab="1" data-view="patterns">Patterns</button>
-<button class="tab" type="button" data-tab="1" data-view="song">Song</button>
 <button class="tab" type="button" data-tab="1" data-view="locks">Motion</button>
+<button class="tab" type="button" data-tab="1" data-view="song">Song</button>
+</div>
+<div class="workspace-group" role="group" aria-label="Projects">
 <button class="tab" type="button" data-tab="1" data-view="files">Projects</button>
+</div>
+</div>
 </nav>
+</div>
 </div>
 <span id="context-title" hidden></span>
 <div id="mode-tools" hidden>
@@ -71,18 +88,18 @@
 </div>
 <aside id="connection-result" aria-labelledby="connection-heading" hidden><h2 id="connection-heading">Connection</h2><p id="connection-message" role="status"></p><button type="button" id="close-connection">Close</button></aside>
 </header>
-<main aria-describedby="edit-scope">
+<main id="workspace-main" tabindex="-1" aria-label="Sequence" aria-describedby="edit-scope">
 <p id="edit-scope" class="sr-only"></p>
 
 <nav id="drum-views" class="view-switch" aria-label="Drum editor" hidden></nav>
 <nav id="pattern-views" class="view-switch" aria-label="Patterns and song" hidden></nav>
-<nav id="synth-sequence-nav" aria-label="Bass sequence views" hidden>
+<div id="synth-sequence-home"><nav id="synth-sequence-nav" aria-label="Bass sequence views" hidden>
 <button id="open-synth-sequence" type="button" aria-controls="live-synth-sequence">ARP</button>
 <button id="return-bass-roll" type="button" aria-controls="roll-view" hidden>Roll</button>
-</nav>
+</nav></div>
 <section id="roll-view">
 <div class="roll-panel">
-<div class="roll-head"><span class="key-head"><button type="button" id="roll-actions" aria-label="Roll actions" aria-haspopup="dialog">Edit</button></span><div class="beat-ruler" id="beat-ruler" aria-hidden="true"></div></div>
+<div class="roll-head"><span class="key-head" id="roll-actions-home"><span aria-hidden="true">Pitch</span><button type="button" id="roll-actions" aria-label="Edit · Roll actions" aria-haspopup="dialog">Edit</button></span><div class="beat-ruler" id="beat-ruler" aria-hidden="true"></div></div>
 <div class="roll-body">
 <div id="pitch-rail" aria-hidden="true"></div>
 <p id="roll-shortcuts" class="sr-only">Click a note to select it, drag it to move it, drag its edge to change length. Double-click empty to add a note, double-click a note to delete it. Drag on empty selects the notes in that span. Open Roll actions for single-tap editing, zoom and pan. Page Up and Page Down select notes in time order. Arrow keys change pitch and time; Shift with Up or Down moves an octave, Shift with Left or Right changes length. Delete or Backspace removes the focused note.</p>
@@ -98,7 +115,6 @@
 </select>
 <div id="velocity" aria-label="Velocity"></div>
 </div>
-<div id="roll-motion" class="roll-motion" hidden></div>
 </div>
 <aside class="sound-panel" hidden><div class="glyph-card" id="glyph-card"></div><button type="button" id="open-sound" class="btn">Sound</button></aside>
 </section>
@@ -131,6 +147,13 @@
 <label>Pitch <select id="roll-add-pitch"></select></label>
 <button type="button" data-note-action="Add">Add note</button>
 </div>
+<div id="roll-lane-editor" class="roll-lane-editor" role="group" aria-label="Step lane" hidden>
+<label>Lane <select id="roll-lane-kind"></select></label>
+<label>Step <select id="roll-lane-step" aria-label="Lane step"></select></label>
+<label id="roll-lane-target-label" hidden>Target <select id="roll-lane-target"></select></label>
+<label>Value <select id="roll-lane-value"></select></label>
+<button type="button" id="roll-lane-apply">Set value</button>
+</div>
 <div class="roll-actions-grid">
 <button type="button" data-note-action="Delete">Delete note</button>
 <button type="button" data-note-action="ArrowLeft">Move earlier</button>
@@ -153,7 +176,9 @@
 <dialog id="motion-dialog" class="workspace-dialog" aria-labelledby="motion-title">
 <form id="motion-form" method="dialog">
 <h2 id="motion-title"></h2>
-<label class="motion-entry-label">Raw value <input id="motion-entry" type="number" min="0" max="127" step="1" required autofocus></label>
+<label class="motion-entry-label">Step <select id="motion-entry-step"></select></label>
+<label class="motion-entry-label">Waveform <select id="motion-wave" autofocus></select></label>
+<label class="motion-entry-label">Raw value <input id="motion-entry" type="number" min="0" max="127" step="1" required></label>
 <output id="motion-entry-value" for="motion-entry"></output>
 <div class="workspace-dialog-actions"><button type="button" id="motion-cancel">Cancel</button><button type="submit" value="set" class="workspace-primary">Set point</button></div>
 </form>

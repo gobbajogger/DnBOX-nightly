@@ -32,7 +32,8 @@
   }
  }
  const tabs=[...document.querySelectorAll('nav.tabs [data-tab]')],parts=[...document.querySelectorAll('.engine-list [data-engine]')];
- need(tabs.map(e=>e.dataset.view).join(',')==='roll,sound,mix,patterns,song,locks,files','Workspace order');
+ need(tabs.map(e=>e.dataset.view).join(',')==='patterns,mix,roll,sound,locks,song,files','Workflow workspace order');
+ need([...document.querySelectorAll('.workspace-group')].map(e=>e.getAttribute('aria-label')).join(',')==='Perform,Edit,Projects','Workflow groups');
  need(parts.map(e=>e.dataset.engine).join(',')==='drum909,drum808,breaks,chicago,miami','Track order');
  need(tabs.filter(e=>e.getAttribute('aria-current')==='page').length===1,'Exactly one selected workspace');
  need(parts.filter(e=>e.getAttribute('aria-pressed')==='true').length===1,'Exactly one selected track');
@@ -41,7 +42,14 @@
   const css=getComputedStyle(e);
   need(css.boxShadow.includes('inset'), 'Selected '+(e.dataset.view??e.dataset.engine)+' lacks a visible underline');
  }
- for(const e of [...tabs,...parts])readable(e,e.dataset.view??e.dataset.engine,true);
+ const picker=q('#workspace-picker');
+ if(picker?.getClientRects().length){
+  readable(picker,'Workspace chooser',true);
+  const bounds=picker.getBoundingClientRect();
+  need(bounds.width>=44&&bounds.height>=44,'Workspace chooser touch hit area');
+  need(q('#workspace-name')?.textContent===tabs.find(e=>e.getAttribute('aria-current')==='page')?.textContent,'Workspace chooser selection');
+ }else for(const e of tabs)readable(e,e.dataset.view,true);
+ for(const e of parts)readable(e,e.dataset.engine,true);
  const controls=['down','up','tap'].map(k=>[k,q('[data-tempo='+k+']')]);
  for(const [k,e] of controls){
   readable(e,'BPM '+k,true);

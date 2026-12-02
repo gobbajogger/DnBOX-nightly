@@ -40,7 +40,11 @@ export function laneText(kind,n,base=n.note){
 }
 // Firmware step defaults (fresh step): velocity 100, chance 100 %, pitch 0, pan centre.
 export function laneDefault(kind){return kind==='chance'?1:kind==='pitch'?0.5:kind==='pan'?fractionFromPan(PAN_CENTRE):(100-1)/126;}
-// Value at a pointer y inside the lane box (travel = height minus 20).
-export function laneP(y,top,height){const travel=Math.max(1,height-20);return clamp((top+height-10-y)/travel,0,1);}
+// Preserve the 10px insets on full-size lanes and leave continuous travel on short lanes.
+export function laneP(y,top,height){
+ const inset=Math.min(10,height/4);
+ const travel=Math.max(1,height-2*inset);
+ return clamp((top+height-inset-y)/travel,0,1);
+}
 // The fader rail sits 7px right of the onset x. Rail x = onset x + 7.
 export const RAIL_OFFSET=7;

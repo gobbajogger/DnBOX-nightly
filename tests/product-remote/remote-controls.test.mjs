@@ -73,19 +73,19 @@ test('no extra connection mode; unsupported Drum controls are explicitly Draft',
   assert.match(html, /id="conn-state"[^>]*>Draft</);
   assert.match(app, /data-drum-source="draft">Draft</);
   assert.doesNotMatch(app, /mountFirmwareLink|' · Draft|Simulator connected/);
-  assert.match(app, /function soundSourceBar\(\)\{return '';\}/);
+  assert.match(app, /remoteLink\?\.connected\(\)&&soundSlot\(\)>=0&&!nativeSoundMode\?'<p class="sound-owner">Draft<\/p>'/);
   assert.match(app, /function mixSourceBar\(\)\{return '';\}/);
   assert.match(app, /function connectionLabel\(\)\{return remoteLink\?\.connected\(\)\?'Live':'Draft';\}/);
 });
 
 test('drum tracks open the drum sequencer from the Sequence tab', () => {
   const app = readFileSync(new URL('app.mjs', remote), 'utf8');
-  const start = app.indexOf('const isDrumPart='), end = app.indexOf('function syncViewControls()', start);
+  const start = app.indexOf('const isDrumPart='), end = app.indexOf('const workspaceViews', start);
   assert.ok(start >= 0 && end > start);
   const choose = new Function('$', app.slice(start, end) + ';return sequenceView;');
   for (const [part, expected] of [['drum909', 'drums'], ['drum808', 'drums'], ['chicago', 'roll'], ['miami', 'roll'], ['breaks', 'roll']])
     assert.equal(choose(() => ({value: part}))(), expected, part);
-  assert.match(app, /b\.dataset\.view==='roll'&&b\.dataset\.tab\?sequenceView\(\):b\.dataset\.view/);
+  assert.match(app, /setView\(leaf==='roll'\?sequenceView\(\):leaf\)/);
   assert.match(app, /function drumPart\(\)\{const p=\$\('part'\)\?\.value;return p==='drum909'\|\|p==='drum808';\}/);
   assert.doesNotMatch(readFileSync(new URL('index.html', remote), 'utf8'), /data-view="drums"/, 'no separate Drums entry');
 });

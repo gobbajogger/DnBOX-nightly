@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The Remote's only link to a DnBOX: Web MIDI + DNR3 (REMOTE-FW-PROTOCOL.md v3.0).
-// Two states only: connected (HELLO and OPEN answered by the instrument) or disconnected.
-// Nothing is simulated: without a DNR3 answer the page stays disconnected and sends no edits.
+// HELLO and OPEN must be confirmed before the editor may send device edits.
 import {Dnr3Client, webMidiTransport} from './dnr3-client.mjs';
 import * as d from './dnr3.mjs';
 import {createDnr3MixProvider} from './dnr3-mix.mjs';
+import {clipCueBlock} from './dnr3-clips.mjs';
 import {createLiveScalarGesture} from './live-scalar-gesture.mjs';
 import {createChicagoSession} from './dnr3-chicago.mjs';
 import {createSynthSession} from "./dnr3-typed-synth.mjs";
@@ -87,7 +87,7 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
   let offPorts;
   let clientId = (globalThis.crypto?.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(Math.random()*0x10000000)) & 0x0FFFFFFF;
   const listeners = new Set(), notifications = new Set();
-  // Header word for the session: Live only when connected; otherwise Draft plus why Connect failed.
+  // Live is reserved for a confirmed session.
   function shortReason(note, noReply) {
     if (noReply) return 'no reply';
     if (/Web MIDI/.test(note)) return 'no Web MIDI';
@@ -97,17 +97,29 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
     if (/MIDI access blocked|Allow MIDI/.test(note)) return 'MIDI blocked';
     return 'not connected';
   }
-  function show(state, note = '', noReply = false, detail = note) {
-    noRemoteReply = noReply;
+  function render(state, note = '', noReply = false, detail = note) {
+    const live = state === STATE.CONNECTED;
+    const transition = state === 'connecting' ? 'Connecting…' : state === 'disconnecting' ? 'Disconnecting…' : '';
     // STATE reports active pattern IDs, not a device project title.
-    if (draftProjectLabel) draftProjectLabel.hidden = state === STATE.CONNECTED;
-    if (label) { label.textContent = state === STATE.CONNECTED ? 'Live' : note ? 'Draft · ' + shortReason(note, noReply) : 'Draft'; label.dataset.session = state; label.title = note; }
-    if (button) { button.textContent = state === STATE.CONNECTED ? 'Disconnect' : 'Connect'; button.setAttribute('aria-pressed', String(state === STATE.CONNECTED)); }
+    if (draftProjectLabel) draftProjectLabel.hidden = live;
+    if (label) { label.textContent = transition || (live ? 'Live' : note ? 'Draft · ' + shortReason(note, noReply) : 'Draft'); label.dataset.session = state; label.title = note; }
+    if (button) {
+      button.textContent = state === 'disconnecting' || live ? 'Disconnect' : 'Connect';
+      button.disabled = Boolean(transition);
+      button.setAttribute('aria-pressed', String(live));
+    }
     // A failed connect says why in the connection panel (dismissed with its Close button).
     const panel = $('connection-result'), message = $('connection-message');
-    if (panel && message) { message.textContent = state === STATE.CONNECTED ? '' : detail; panel.hidden = !(state !== STATE.CONNECTED && note); if(!panel.hidden)close?.focus?.(); }
+    if (panel && message) { message.textContent = live ? '' : detail; panel.hidden = live || !note || Boolean(transition); if(!panel.hidden)close?.focus?.(); }
+  }
+  function notifyState(state, note) {
     for (const cb of listeners) { try { cb(state, note); } catch {} }
     onChange(state, note);
+  }
+  function show(state, note = '', noReply = false, detail = note) {
+    noRemoteReply = noReply;
+    render(state, note, noReply, detail);
+    notifyState(state, note);
   }
   async function disconnect(note = '') {
     const c = client, t = transport;
@@ -115,14 +127,18 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
     client = null; transport = null; hello = null;
     offPorts?.(); offPorts = null;
     busy = true;
-    show(STATE.DISCONNECTED, note);
+    noRemoteReply = false;
+    render('disconnecting');
+    notifyState(STATE.DISCONNECTED, note);
     try { await c?.close(); } catch {}
     t?.close();
     busy = false;
+    render(STATE.DISCONNECTED, note);
   }
   async function connect() {
     if (busy || client) return;
     busy = true;
+    render('connecting');
     let opening = null, stage = 'access';
     try {
       const request = nav?.requestMIDIAccess;
@@ -256,14 +272,16 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
         onNotify(cb){notifications.add(cb);return ()=>notifications.delete(cb);}},groups);
     },
     readClips: () => readSession(c => c.state()),
-    confirmClip: (part,pat) => readSession(async c => {
+    confirmClip: (part,pat,{canSend}={}) => readSession(async c => {
       const before=await c.state();
       if(c!==client)throw Error('Connection changed');
-      if(before.clip_mode)return {blocked:true};
-      const reply=(await c.cue(part,pat)).fields;
+      const blocked=clipCueBlock(before);
+      if(blocked)return {blocked};
+      const reply=(await c.cue(part,pat,{retry:false,canSend:()=>c===client&&(!canSend||canSend())})).fields;
       if(reply.part!==part||reply.pat!==pat)throw Error('Wrong native pattern receipt');
       const state=await c.state();
-      return state.clip_mode?{blocked:true}:state;
+      const blockedAfter=clipCueBlock(state);
+      return blockedAfter?{blocked:blockedAfter}:state;
     }),
     synthSession(slot) { const own=client; return createSynthSession(own,slot,()=>client===own); },
     chicagoSession(slot,bindings) {

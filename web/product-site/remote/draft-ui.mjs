@@ -12,12 +12,33 @@ export function bindDraftFiles({document,window,codec,state,getContext,restoreCo
  const open=trigger=>{if(!active)return;opener=trigger;fileInput.click();};
  $('draft-open').onclick=event=>open(event.currentTarget);
  fileInput.oncancel=()=>{opener=null;};
- $('draft-save').onclick=()=>{if(!active)return;try{cancel();const text=codec.encode(codec.capture(state,getContext()));if(download)download(text);else{const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='DnBOX-local-draft-v1.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}status('Download requested. Keep the local draft file and reopen it to verify. Not a native project; not applied.');}catch(e){status(e.message);}};
- $('draft-file').onchange=async e=>{const own=++serial;clear();const f=e.target.files?.[0];e.target.value='';if(!f||!active)return;try{if(f.size>4*1024*1024)throw Error('Local draft exceeds 4 MiB.');const text=await f.text();if(own!==serial||!active)return;const doc=codec.decode(text);pending=doc;$('draft-preview').textContent=`${doc.notes.length} notes · ${doc.parameters.length} parameter entries · ${doc.motion.values.filter(v=>v!==null).length} Motion points · ${doc.song.length} song rows. Exact source identity matches. Replace current local draft? Undo/Redo and clipboard will reset; original source stays separate. Save current work first. No native apply, playback or connected state.`;$('draft-replace').disabled=false;if(!$('draft-dialog').open)$('draft-dialog').showModal();}catch(error){if(own!==serial||!active)return;clear();$('draft-preview').textContent=error.message;if(!$('draft-dialog').open)$('draft-dialog').showModal();status(error.message);}};
+ $('draft-save').onclick=()=>{if(!active)return;try{cancel();const text=codec.encode(codec.capture(state,getContext()));if(download)download(text);else{const url=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='DnBOX-local-draft-v2.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}status('Download requested. Keep the local draft file to reopen it.');}catch(e){status(e.message);}};
+ $('draft-file').onchange=async e=>{
+  const own=++serial;clear();
+  const file=e.target.files?.[0];e.target.value='';
+  if(!file||!active)return;
+  try{
+   if(file.size>4*1024*1024)throw Error('Local draft exceeds 4 MiB.');
+   const text=await file.text();
+   if(own!==serial||!active)return;
+   const doc=codec.decode(text),{local}=doc;
+   const parameters=doc.parameters.length+local.firmwareParameters.length+local.bassValues.reduce((count,slot)=>count+slot.length,0);
+   pending=doc;
+   $('draft-preview').textContent=`${doc.notes.length} notes · ${parameters} parameter entries · ${doc.song.length} song rows · ${local.tempo} BPM. Exact source identity matches. Replace the local draft? Undo, Redo and clipboard will reset.`;
+   $('draft-replace').disabled=false;
+   if(!dialog.open)dialog.showModal();
+  }catch(error){
+   if(own!==serial||!active)return;
+   clear();
+   $('draft-preview').textContent=error.message;
+   if(!dialog.open)dialog.showModal();
+   status(error.message);
+  }
+ };
  $('draft-cancel').onclick=closeAndFocus;
- $('draft-replace').onclick=()=>{if(!pending||!active)return;try{cancel();const context=installWorkspaceDraft(state,codec,pending);restoreContext(context);const trigger=dismiss();render();restoreFocus?.(trigger);status('Opened local draft. Undo/Redo and clipboard reset. Not connected or applied; keep your draft file.');}catch(e){status(e.message);}};
+ $('draft-replace').onclick=()=>{if(!pending||!active)return;try{cancel();const context=installWorkspaceDraft(state,codec,pending);restoreContext(context);const trigger=dismiss();render();restoreFocus?.(trigger);status('Opened local draft. Undo, Redo and clipboard reset.');}catch(e){status(e.message);}};
  window.addEventListener('pagehide',()=>{active=false;serial++;clear();opener=null;fileInput.value='';if(dialog.open)dismiss();});
  window.addEventListener('pageshow',()=>{active=true;});
- window.addEventListener('beforeunload',event=>{if(hasDraftChanges(state,codec)){event.preventDefault();event.returnValue='';}});
+ window.addEventListener('beforeunload',event=>{if(hasDraftChanges(state,codec,getContext)){event.preventDefault();event.returnValue='';}});
  return open;
 }

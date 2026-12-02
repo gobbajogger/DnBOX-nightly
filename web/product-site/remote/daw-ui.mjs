@@ -83,7 +83,8 @@ export function sectionsHtml(sections, current = 0) {
   return '<div class="fw-sections">' + sections.map((s, i) => '<section class="fw-section' + (i === current ? ' current' : '') + '" data-fw-section="' + i + '" aria-label="' + esc(s.n + ' ' + s.title) + '"><h3><b>' + s.n + '</b>' + esc(s.title) + '</h3><div class="fw-cards">' + s.cards.join('') + '</div></section>').join('') + '</div>';
 }
 export const HELP_ROWS = Object.freeze([
-  ['STEPS & CLIPS', 'Tap to toggle a step or clip.'],
+  ['PATTERNS', 'Tap a pad to choose a Draft target. Select Live Cue to launch patterns on a connected DnBOX.'],
+  ['STEPS', 'Tap to toggle a step. Open Voice steps for larger drum pads.'],
   ['SOUND & MIX', 'Drag the graphic or value to adjust it. Drag the fader rail for Level. Swipe elsewhere on a card to scroll. Tap an editable card or fader for precise adjustment.'],
   ['FINE ADJUST', 'Use Shift + drag or tap + and − in the precision editor.'],
   ['ROLL', 'Double-tap empty space to add a note or a note to delete it. Drag a note to move it or drag its edge to resize it. Open Roll actions for more controls.'],

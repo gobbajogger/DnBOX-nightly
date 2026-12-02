@@ -51,23 +51,18 @@ async def main():
             page.on('pageerror',lambda e:errors.append(str(e)))
             await page.add_init_script("navigator.requestMIDIAccess=()=>{throw Error('fixture not installed')}")
             await page.goto(layout.ORIGIN+'/remote/')
-            async def open_motion():
-                menu=page.locator('.overflow')
-                if not await menu.evaluate('e=>e.open'):
-                    await menu.locator('summary').click()
-                await page.locator('[data-view=locks]').click()
-                if await menu.evaluate('e=>e.open'):
-                    await menu.locator('summary').click()
             await page.locator('[data-engine=chicago]').click()
-            await open_motion()
+            await layout.open_workspace(page,'locks')
+            await expect(page.locator('[data-engine=chicago]')).to_have_attribute('aria-pressed','true')
             await expect(page.locator('#other-view h2')).to_have_text('Motion · MIAMI Wave · Draft')
+            await expect(page.locator('#motion-grid')).to_have_count(0)
             await page.evaluate("""async expected=>{
               const {installWasmWebMidi}=await import('/fixture/wasm-web-midi.mjs');
               window.fixture=await installWasmWebMidi(new URL('/fixture/',location.href),expected);
             }""",PIN)
             await page.locator('#connect').click()
-            await expect(page.locator('#conn-state')).to_have_text('Connected')
-            await expect(page.locator('#other-view h2')).to_have_text('Motion · MIAMI Carrier waveform · Firmware')
+            await expect(page.locator('#conn-state')).to_have_text('Live')
+            await expect(page.locator('#other-view h2')).to_have_text('Bass A · MIAMI · WAVE')
             await expect(page.locator('#firmware-motion button[data-live-motion-step]')).to_have_count(16)
             point=page.locator('[data-live-motion-step="5"]')
             await expect(point).to_be_enabled()
@@ -119,8 +114,10 @@ async def main():
 
             await page.locator('#connect').click()
             await page.locator('[data-engine=chicago]').click()
+            await expect(page.locator('#motion-grid')).to_have_count(0)
+            await page.locator('#other-view').get_by_role('button',name='Bass B',exact=True).click()
             await expect(page.locator('#motion-grid')).to_be_visible()
-            await expect(page.locator('#motion-grid button').nth(5)).to_have_text('--')
+            await expect(page.locator('#motion-grid button').nth(5)).to_have_accessible_name('Step 6, unset')
             await page.evaluate('fixture.close()')
             assert not errors,errors
             print('PASS native MIAMI Carrier Motion: exact CAS, native input polling, zero vs unset, play/REC interlocks, Draft isolation')

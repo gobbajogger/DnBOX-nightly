@@ -2,10 +2,17 @@
 """Drive the Remote page against the copied DNR2 C core. Not a device test."""
 import asyncio, hashlib, json, os, subprocess, tempfile, threading
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+import importlib.util
 from pathlib import Path
 from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
+
+navigation_spec = importlib.util.spec_from_file_location('remote_navigation', Path(__file__).with_name('funkybeats-browser.py'))
+navigation = importlib.util.module_from_spec(navigation_spec)
+navigation_spec.loader.exec_module(navigation)
+open_workspace = navigation.open_workspace
+
 SOURCE = ROOT / 'web/product-site'
 REF = ROOT / 'tests/product-remote/tests'
 CORE = '4f7fae3087e3477d8bf8a65f77c3189dddddd3e1d34b8c264b3b1017578f97d4'
@@ -124,7 +131,7 @@ async def main():
         await page.locator('[data-engine="breaks"]').click()
         await page.locator('[data-break-loop="0"]').select_option('personal-br1-zone1')
         await page.locator('[data-break-step="4"]').select_option('12')
-        await page.locator('[data-view="mix"]').click()
+        await open_workspace(page, 'mix')
         await page.locator('[data-mix-mode="fx"]').click()
         check(await page.locator('[data-mix-mode="fx"]').get_attribute('aria-pressed') == 'true', 'FX workspace selected before local Wear edit')
         await page.locator('button[data-mix-param-label="Tape Wear"]').press('ArrowRight')

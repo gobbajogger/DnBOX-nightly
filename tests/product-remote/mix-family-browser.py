@@ -18,12 +18,15 @@ async def main():
     for w,h in [(1440,900),(390,844),(844,390)]:
      context=await browser.new_context(viewport={'width':w,'height':h},has_touch=True);await context.route('**/*',core.serve);page=await context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
      await page.add_init_script('window.midiCalls=0;navigator.requestMIDIAccess=()=>{window.midiCalls++;throw Error("No device")}')
-     await page.goto(core.ORIGIN+'/remote/');await page.locator('[data-view="mix"]').click();await page.locator('.mixer .fwc.fader').first.wait_for()
+     await page.goto(core.ORIGIN+'/remote/');await core.open_workspace(page, 'mix');await page.locator('.mixer .fwc.fader').first.wait_for()
      before=await state(page)
      # One mixer: 5 part strips (LEVEL fader, PAN, REV, DLY) and a MASTER strip, plus REVERB/DELAY/MASTER sections.
      assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(w,'mix')
      assert await page.locator('.mixer .mix-strip:not(.master)').count()==5
      for target in await page.locator('.mixer [data-param]').all():assert (await target.bounding_box())['height']>=38,(w,await target.get_attribute('aria-label'))
+     for target in await page.locator('.master-cards [data-param], .mix-side [data-param], .mixer button.mix-name, [data-mix-edit-sound]').all():
+      box=await target.bounding_box()
+      assert min(box['width'],box['height'])>=44,(w,await target.get_attribute('aria-label'),box)
      pans=page.locator('.mixer [data-mix-param-label$=" PAN"] .fwc-label')
      await expect(pans).to_have_count(5)
      assert await pans.evaluate_all('''labels => labels.every(label => {
@@ -65,7 +68,14 @@ async def main():
      await page.locator('#draft-cancel').click();await expect(page.locator('#draft-dialog')).to_be_hidden()
      assert (await state(page))['parameters']==imported['parameters'];await core.load_draft(page,before)
      for part in ['drum909','drum808','chicago','miami','breaks']:
-      await page.locator('.mix-name[data-mix-part="'+part+'"]').click();await expect(page.locator('[data-view="sound"]').first).to_have_attribute('aria-current','page');await page.locator('[data-view="mix"]').click()
+      strip=page.locator(f'.mix-name[data-mix-part="{part}"]')
+      await strip.click();await expect(strip).to_have_attribute('aria-pressed','true')
+      await expect(page.locator('.tab[data-view="mix"]')).to_have_attribute('aria-current','page')
+      await page.locator('[data-mix-edit-sound]').click()
+      await expect(page.locator('.tab[data-view="sound"]')).to_have_attribute('aria-current','page')
+      await page.locator('[data-sound-return-mix]').click()
+      await expect(strip).to_have_attribute('aria-pressed','true')
+      await expect(strip).to_be_focused()
      assert not errors,errors;assert await page.evaluate('window.midiCalls')==0;print('MIX_FAMILY',w,h,'PASS',flush=True);await context.close()
    finally:await browser.close()
  print('MIX_FAMILY PASS actual shipped build,3sizes,5faders,10sends,master,Undo,5Soundroutes; no device')

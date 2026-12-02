@@ -1,7 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* DnBOX Remote DAW layout (approved map 2026-12-01): one transport, one track strip, first-class
-   tabs, pages that fit 844x390 / 390x844 / 1024x640 without scroll where the map says so.
-   Loaded after style.css; names, glyphs and colours stay the firmware's (LOOK.md). */
+/* Remote workspaces share the R22 transport, track strip and control styles. */
 body{grid-template-rows:auto minmax(0,1fr) 0}
 #status.status-message{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));height:auto;z-index:20;pointer-events:none;border:1px solid var(--line);border-radius:var(--r-panel);background:var(--panel)}
 .daw-top{--shell-inset:10px;position:relative;display:flex;flex-direction:column;gap:4px;padding:6px var(--shell-inset) 4px;border-bottom:1px solid var(--line)}
@@ -35,27 +33,43 @@ body{grid-template-rows:auto minmax(0,1fr) 0}
 .engine-list .engine .fw-lane{width:4px;height:16px;border-radius:2px;background:var(--engine);flex:none}
 .engine-list .engine[aria-pressed=true]{border-color:var(--engine);box-shadow:inset 0 -3px 0 var(--engine)}
 .engine-list .engine-name{font:500 10px/1 var(--font);color:var(--muted);letter-spacing:.03em}
-.strip-row .tabs{display:flex;gap:2px;height:32px;margin:0 0 0 auto;align-items:center;overflow-x:auto}
+.workspace-controls{display:flex;align-items:center;gap:4px;min-inline-size:0;margin-inline-start:auto}
+.strip-row .workspace-nav{position:relative;display:flex;height:auto;margin:0;padding:0;overflow:visible;align-items:center}
+#synth-sequence-home{display:contents}
+#roll-actions-home:has(#roll-actions) > span{display:none}
+#sequence-quick-actions{display:flex;gap:4px}
+body:has(#roll-view[hidden]) #sequence-quick-actions #roll-actions{display:none}
+#sequence-quick-actions #synth-sequence-nav{position:static;margin:0}
+#sequence-quick-actions #roll-actions,
+#sequence-quick-actions #synth-sequence-nav button{
+ min-inline-size:44px;inline-size:auto;min-block-size:44px;block-size:44px;padding-inline:7px;
+}
+#workspace-options,.workspace-group{display:flex;align-items:center;gap:2px}
+#workspace-options{gap:8px}
+.workspace-group + .workspace-group{border-inline-start:1px solid var(--line);padding-inline-start:8px}
+.workflow-label{padding-inline:4px 5px;color:var(--muted);font:700 11px/1 var(--font)}
+#workspace-picker{display:none}
 .strip-row .tab{height:32px;min-height:32px;padding:0 10px;border:0;border-radius:var(--r-control);background:none;color:var(--muted);font:700 12px/1 var(--font);white-space:nowrap;width:auto;min-width:0}
 .strip-row .tab[aria-current=page]{background:var(--control);color:var(--fg);box-shadow:inset 0 -2px 0 var(--part,var(--accent))}
+.workspace-nav button:focus-visible{outline:2px solid var(--fg);outline-offset:-2px}
+#workspace-main:focus{outline:none}
 main{padding:6px 10px 6px}
 #synth-sequence-nav{position:absolute;right:14px;z-index:4;margin-top:2px}
 #synth-sequence-nav button{min-height:24px;height:24px;padding:0 10px;font:700 11px/1 var(--font);border:1px solid var(--line);border-radius:6px;background:var(--control);color:var(--fg)}
-/* Motion: the labeled MIAMI WAVE automation lane under the Bass B roll (16 steps, value fill + wave name). */
-.roll-motion{display:grid;grid-template-columns:var(--key-w) minmax(0,1fr);height:44px;flex:none;border-top:1px solid var(--line);background:var(--bg)}
-.roll-motion[hidden]{display:none}
-.roll-motion .roll-motion-title{display:flex;flex-direction:column;justify-content:center;gap:1px;padding:0 3px;min-width:0;overflow:hidden;font:700 10px/1 var(--font);color:var(--part)}
-.roll-motion #motion-selection{display:grid;gap:2px;padding:0 2px;border:0;background:transparent;color:var(--part);text-align:left;line-height:1;min-height:20px}
+/* Draft MIAMI Wave automation uses the 16 steps and their encoded values. */
+.roll-motion{display:grid;grid-template-rows:44px 56px;grid-template-columns:minmax(0,1fr);border-top:1px solid var(--line);background:var(--bg)}
+.roll-motion .roll-motion-title{display:flex;align-items:center;gap:8px;color:var(--part)}
+.roll-motion #motion-selection{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 6px;border:0;background:transparent;color:var(--part);text-align:left;line-height:1}
 .roll-motion #motion-selection span{color:var(--fg);font:600 10px/1 var(--font);white-space:nowrap}
-.roll-motion #motion-clear{min-height:0;height:13px;padding:0 3px;font:700 8px/1 var(--font);width:max-content}
+.roll-motion #motion-clear{min-width:44px;min-height:44px;padding:0 10px;font:700 10px/1 var(--font)}
 .roll-motion #motion-grid{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));height:auto;min-width:0;border:0;background:none;outline-offset:-2px}
 .roll-motion #motion-grid button{position:relative;bottom:auto;width:auto;min-width:0;min-height:0;height:100%;padding:0;border:0;border-left:1px solid var(--grid-16,var(--line));pointer-events:auto;border-radius:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;overflow:hidden;font:600 8px/1 var(--font);color:var(--fg);background:linear-gradient(to top,rgba(70,205,255,.4) calc(var(--v)*100%),transparent 0)}
 .roll-motion #motion-grid button[aria-label$=', unset']{color:var(--muted)}
 .roll-motion #motion-grid button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent)}
 .roll-motion #motion-grid button b{font-size:7px;color:var(--muted);padding-top:2px}
 .roll-motion #motion-grid button span{padding-bottom:3px;font-weight:700;white-space:nowrap}
-/* Roll: one row height for Bass A and B; pitch-rail labels never clip; motion lane under the roll. */
-.roll-panel{grid-template-rows:16px minmax(0,1fr) var(--lane-h) auto}
+/* Roll: one row height for Bass A and B; keep pitch-rail labels visible. */
+.roll-panel{grid-template-rows:16px minmax(0,1fr) var(--lane-h)}
 #pitch-rail{overflow:hidden}
 #pitch-rail [data-key-note]{white-space:nowrap;overflow:visible;font-size:10px}
 /* Precision editing stages one value in a modal until Apply. */
@@ -105,6 +119,16 @@ main #parameter-inspector h2{margin:0 0 8px;font-size:16px}
 #other-view .voice-chips button[aria-pressed=true]{border-color:var(--part);color:var(--bg);background:var(--part)}
 #other-view .preset-note{font:700 10px/1 var(--font);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:3px 5px}
 /* Mix: five strips in strip order plus Master; FX beside (landscape) or below (portrait). */
+.mix-console{display:flex;flex-direction:column;gap:4px;min-height:100%}
+.mix-console .daw-mix{flex:1;height:auto}
+.mix-actions,.sound-actions{display:flex;justify-content:flex-end}
+.sound-actions{margin-bottom:4px;justify-content:flex-start}
+#other-view :is(.mix-actions,.sound-actions) button{min-height:44px;min-width:44px;padding:0 10px}
+#other-view .daw-mix .mix-strip:has(.mix-name[aria-pressed=true]){border-color:var(--part)}
+@media (pointer:coarse), (max-width:600px), (max-height:500px){
+ .mix-console .daw-mix .mix-strip:not(.master){grid-template-rows:44px minmax(76px,1fr) repeat(3,auto)}
+ #other-view .daw-mix button.mix-name{min-height:44px;height:44px}
+}
 .daw-mix{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px;height:100%;min-height:0}
 .daw-mix .mixer{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,2fr);gap:4px;min-height:0}
 .daw-mix .mix-strip{display:grid;grid-template-rows:26px minmax(76px,1fr) repeat(3,auto);gap:3px;min-width:0;padding:3px;border:1px solid var(--line);border-radius:var(--r-panel);background:rgba(16,26,31,.5)}
@@ -211,22 +235,51 @@ body[data-part=drum909] .daw-patterns [data-launch-label="0"],body[data-part=dru
 #other-view .daw-patterns .perform-cell[data-current=true]{font-weight:800}
 #other-view .daw-patterns .perform-cell[data-current=true]:not([aria-pressed=true]){box-shadow:inset 0 -2px var(--cell-part)}
 #other-view .daw-patterns .perform-cell:focus-visible{outline:2px solid var(--fg);outline-offset:-4px}
+#other-view .daw-patterns .patterns-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:4px;padding-bottom:4px}
+#other-view .daw-patterns .pattern-modes{display:flex;gap:4px}
+#other-view .daw-patterns .patterns-toolbar .pattern-banks{margin:0}
+#other-view .daw-patterns :is(.patterns-toolbar button,#pattern-recheck){min-height:44px;min-width:44px;padding:0 10px}
+#other-view .daw-patterns #patterns-song{margin-inline-start:auto}
+#other-view .daw-patterns #pattern-recheck{align-self:start}
+#other-view .daw-patterns .pattern-modes [aria-pressed=true]{border-color:var(--part,var(--accent));box-shadow:inset 0 -2px var(--part,var(--accent))}
+#other-view .daw-patterns .pattern-modes [aria-disabled=true]{color:var(--muted);opacity:.65;cursor:default}
+#other-view .daw-patterns .pattern-status{min-block-size:1.25em;margin:0 0 4px;color:var(--muted);font-size:12px;line-height:1.25}
+#other-view .daw-patterns .perform-cell[data-cue-pending=true]{outline:2px dotted var(--cell-part);outline-offset:-3px}
+#other-view .daw-patterns .perform-cell[data-cue-pending=true]:focus-visible{outline:2px solid var(--fg);outline-offset:-4px}
+#other-view .daw-patterns .perform-row-label:has(.off-bank-pattern){display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;gap:1px 3px}
+#other-view .daw-patterns .off-bank-pattern{grid-column:1/-1;font:700 9px/1 var(--font);font-variant-numeric:tabular-nums;color:var(--fg);white-space:nowrap}
+@media (orientation:portrait) and (max-width:600px){
+ #other-view .daw-patterns .patterns-toolbar .pattern-banks{order:1;flex-basis:100%}
+ #other-view .daw-patterns .patterns-toolbar .pattern-banks button{flex:1}
+}
 
 /* Song */
 .daw-song .song-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px}
 #other-view .daw-song h2{margin:0;font-size:16px}
 .daw-song .song-len{color:var(--muted);font-weight:700;font-size:12px;font-variant-numeric:tabular-nums}
 #other-view .daw-song #song-add{margin-left:auto}
-#other-view .daw-song .song-head button{min-height:36px;padding:0 8px}
+#other-view .daw-song h2 small{color:var(--muted);font-size:11px}
+#other-view .daw-song button{min-height:44px;min-width:44px;padding:0 8px}
+#other-view .daw-song button:disabled{opacity:.55}
+.song-composer{display:grid;gap:8px;padding:8px;margin-bottom:8px;border:1px solid var(--line-strong);border-radius:var(--r-panel);background:var(--panel)}
+.song-composer h3{margin:0;font-size:14px}
+.song-pickers{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;max-width:720px}
+#other-view .song-pickers label{display:grid;gap:3px;margin:0;color:var(--part,var(--fg));font-size:12px;font-weight:700}
+#other-view .song-pickers select{width:100%;min-width:0;min-height:44px;height:auto;padding:0 5px;color:var(--fg);background:var(--control);border:1px solid var(--line-strong);border-radius:var(--r-control)}
+.song-actions{display:flex;flex-wrap:wrap;gap:4px}
+#other-view .song-actions #song-save{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+.song-actions #song-remove{margin-inline-start:auto}
+@media (max-width:600px){.song-pickers{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .song-grid{width:100%;table-layout:fixed;border-spacing:2px;text-align:center}
 .song-cols th{height:24px;border-bottom:1px solid var(--line);color:var(--part,var(--muted));font-size:12px}
-.song-cols th:first-child{width:32px}
+.song-cols th:first-child{width:52px}
 .song-cols th:last-child{width:58px}
 .song-cell{height:34px;border-radius:var(--r-control);background:color-mix(in srgb,var(--part) 17%,var(--panel));border-left:2px solid var(--part);font-weight:700}
 .song-n{color:var(--muted);font-variant-numeric:tabular-nums}
-.song-row.playing .song-n{color:var(--bg);background:var(--accent);border-radius:var(--r-control)}
-#other-view .song-rep input{appearance:textfield;width:100%;min-width:0;min-height:34px;padding:0;text-align:center;font-variant-numeric:tabular-nums}
-#other-view .song-rep input::-webkit-inner-spin-button,#other-view .song-rep input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#other-view .song-n button{display:grid;place-content:center;gap:1px;width:100%;padding:0;font-variant-numeric:tabular-nums}
+.song-n button small{color:var(--muted);font-size:9px}
+#other-view .song-row.editing .song-n button{border-color:var(--accent)}
+.song-rep{font-variant-numeric:tabular-nums}
 .song-empty{height:40px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-control)}
 /* Projects */
 .daw-projects{display:grid;gap:10px;max-width:720px}
@@ -363,8 +416,6 @@ body[data-part=drum909] .daw-patterns [data-launch-label="0"],body[data-part=dru
  .engine-list .engine{justify-content:center;padding:0 2px;font-size:11px;flex-direction:column;gap:1px;height:34px}
  .engine-list .engine .fw-lane{width:18px;height:3px}
  .engine-list .engine-name{font-size:8px}
- .strip-row .tabs{margin:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px}
- .strip-row .tab{padding:0 1px;font-size:10.5px;text-align:center}
  main{padding:4px 6px}
  /* 8+8: each voice gets two rows of eight. */
  /* Step numbers in the cells, so 8+8 reads as steps 1-8 over 9-16. */
@@ -395,7 +446,7 @@ body[data-part=drum909] .daw-patterns [data-launch-label="0"],body[data-part=dru
  .fw-sections{grid-template-columns:1fr}
  #break-sequence .break-row{grid-template-columns:repeat(8,minmax(0,1fr))!important}
  /* Portrait keeps all five tracks visible across the screen. */
- #other-view .daw-patterns .perform-grid{grid-auto-flow:column;grid-template-columns:repeat(5,minmax(44px,1fr));grid-template-rows:24px repeat(16,44px);height:auto;min-width:0;max-height:none}
+ #other-view .daw-patterns .perform-grid{grid-auto-flow:column;grid-template-columns:repeat(5,minmax(44px,1fr));grid-template-rows:minmax(24px,auto) repeat(16,44px);height:auto;min-width:0;max-height:none}
  #other-view .daw-patterns [data-launch-label="0"],#other-view .daw-patterns [data-launch-part="0"]{grid-row:auto;grid-column:1}
  #other-view .daw-patterns [data-launch-label="1"],#other-view .daw-patterns [data-launch-part="1"]{grid-row:auto;grid-column:2}
  #other-view .daw-patterns [data-launch-label="4"],#other-view .daw-patterns [data-launch-part="4"]{grid-row:auto;grid-column:3}
@@ -403,10 +454,9 @@ body[data-part=drum909] .daw-patterns [data-launch-label="0"],body[data-part=dru
  #other-view .daw-patterns [data-launch-label="3"],#other-view .daw-patterns [data-launch-part="3"]{grid-row:auto;grid-column:5}
  #other-view .daw-patterns .perform-row-label{justify-content:center;position:sticky;top:0;z-index:1}
  #other-view .daw-patterns .perform-cell{font-size:10px!important}
- .song-cols th:first-child{width:28px}
+ .song-cols th:first-child{width:46px}
  .song-cols th:last-child{width:45px}
  .song-cols th{font-size:10px}
- #other-view .song-rep input{min-height:40px}
 }
 #changes{white-space:pre-line;max-height:55dvh;overflow:auto;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
 /* A note name never extends its note past the roll's right edge (it widened the roll by 22px at 844x390). */
@@ -628,6 +678,8 @@ body[data-part=drum909] .daw-patterns [data-launch-label="0"],body[data-part=dru
 .break-holds .break-chip{flex:1 1 0;min-width:0;touch-action:none;user-select:none;-webkit-user-select:none}
 .break-holds .break-chip.held,.break-holds .break-chip[aria-pressed=true]{background:var(--track);border-color:var(--track);color:var(--bg)}
 #break-sequence .break-gen{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+#break-sequence .break-generator-owner{display:none;margin:0 0 4px;color:var(--muted);font-size:var(--fs-sm)}
+body:has(#conn-state[data-session="connected"]) #break-sequence .break-generator-owner{display:block}
 #break-sequence .break-gen .fw-sections{--gap:8px;--cap:11;flex:1 1 auto;display:flex;flex-wrap:wrap;gap:var(--gap);align-content:stretch;align-items:stretch;padding-top:7px}
 #break-sequence .break-gen .fw-section{--u:1;position:relative;padding:9px 4px 4px;min-width:0;display:flex;flex-direction:column;flex:var(--u) var(--u) calc(var(--u) * (100% - (var(--cap) - 1) * var(--gap)) / var(--cap) + (var(--u) - 1) * var(--gap))}
 #break-sequence .break-gen .fw-section:has(> .fw-cards > .fwc:nth-child(3)){--u:3}
@@ -712,7 +764,6 @@ body[data-part=drum909] .daw-patterns [data-launch-label="0"],body[data-part=dru
    CLR a real target, and the lane lifted off the bottom edge. Values and lane contents unchanged (Draft). */
 .roll-motion{height:58px;padding-bottom:4px}
 .roll-motion .roll-motion-title{font-size:11px;gap:3px}
-.roll-motion #motion-clear{height:22px;min-width:36px;padding:0 6px;font-size:10px}
 .roll-motion #motion-grid button b{font-size:10px}
 .roll-motion #motion-grid button span{font-size:11px}
 /* LIST 7: at 1024x640 the leftover width goes to the strips + MASTER, not to REVERB; MASTER gets 3 columns. Order unchanged, glyphs unchanged. */
@@ -847,8 +898,8 @@ body[data-part=drum909] .daw-patterns [data-launch-label="0"],body[data-part=dru
 /* pass13 #34: Projects / Samples / Presets / MIDI exchange are a tab row above the project card they switch, with the
    current one marked (the earlier LIST 13 rule was overridden by the button rule after it), and the page uses the width. */
 #other-view .daw-projects{max-width:none}
-#other-view .daw-projects nav.destinations{order:-1;display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--line)}
-#other-view .daw-projects nav.destinations a{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border:0;border-radius:0;background:none;color:var(--muted);font-weight:700;text-decoration:none;box-shadow:none}
+#other-view .daw-projects nav.destinations{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--line)}
+#other-view .daw-projects nav.destinations a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:0;border-radius:0;background:none;color:var(--muted);font-weight:700;text-decoration:none;box-shadow:none}
 #other-view .daw-projects nav.destinations a[aria-current=page]{color:var(--fg);box-shadow:inset 0 -2px 0 var(--part,var(--accent))}
 /* The connection overlay sits below the complete shell and shares its safe-area gutters. */
 #connection-result{
@@ -918,6 +969,11 @@ body .roll-panel{grid-template-rows:26px minmax(0,1fr) var(--lane-h) auto}
 #break-sequence .break-pad.no-loop [data-break-slice]:not([aria-pressed=true]){border-style:dashed;background:none;color:var(--muted)}
 /* pass14 #17: the selected Mix strip is marked like Patterns: part-colour name with a part-colour underline. */
 #other-view .daw-mix .mix-name[aria-pressed=true]{color:var(--part);background:none;box-shadow:none;border-radius:0;text-decoration:underline 2px var(--part);text-underline-offset:4px}
+@media (pointer:coarse), (max-width:600px), (max-height:500px){
+ .mix-console .daw-mix :is(.master-cards,.mix-side .fw-cards){grid-auto-rows:minmax(44px,1fr)}
+ #other-view .mix-console .daw-mix .mix-strip.master .master-cards .fwc,
+ #other-view .mix-console .daw-mix .mix-side .fwc{min-height:44px;min-width:44px}
+}
 /* pass14 #5 at the short landscape pane: the drum lane box is 39px tall, so its value and switch chip share the second
    line (the box is wide there) instead of being squeezed under the name. */
 @media (orientation:landscape) and (max-height:500px){
@@ -1059,8 +1115,12 @@ body[data-screen=drums] #other-view .accent-row .seq-channel-name .voice-word{le
 .roll-place { display: flex; flex-wrap: wrap; align-items: end; gap: 4px; }
 .roll-place label { display: grid; flex: 1 1 60px; gap: 2px; }
 .roll-place button { flex: 2 0 auto; }
-.roll-actions-form button, .roll-place select {
+.roll-lane-editor { display: grid; grid-template-columns: repeat(auto-fit,minmax(94px,1fr)); align-items: end; gap: 4px; }
+.roll-lane-editor label { display: grid; gap: 2px; min-width: 0; }
+.roll-lane-editor[hidden], .roll-lane-editor label[hidden] { display: none; }
+.roll-actions-form button, .roll-actions-form select {
  min-height: 44px;
+ min-width: 0;
  padding: 0 8px;
  background: var(--control);
  color: var(--fg);
@@ -1153,18 +1213,6 @@ body[data-screen=drums] #other-view .accent-row .seq-channel-name .voice-word{le
  body[data-screen=roll] .roll-head .beat-ruler span {
   top: 2px;
  }
- body[data-screen=roll] .roll-motion {
-  height: var(--lane-h);
-  padding-bottom: 0;
- }
- body[data-screen=roll] .roll-motion-title {
-  flex-direction: row;
-  align-items: center;
-  padding: 0 2px;
-  gap: 2px;
- }
- body[data-screen=roll] #motion-selection span { font-size: 9px; }
- body[data-screen=roll] .roll-motion #motion-clear { height: 24px; min-width: 24px; padding: 0 2px; }
 }
 .roll-panel>.lane[hidden] { display: none; }
 
@@ -1230,8 +1278,13 @@ body:has(#conn-state[data-session="connected"]) .fwc[data-sound-control="draft"]
 .workspace-dialog-actions .workspace-primary:not(:disabled),
 #other-view .project-actions [data-project-action=save] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .motion-entry-label { display: inline-flex; align-items: center; gap: 8px; }
-#motion-entry { width: 76px; min-height: 44px; color: var(--fg); background: var(--control); border: 1px solid var(--line-strong); border-radius: var(--r-control); padding: 0 6px; }
+#motion-form :is(input, select) { min-height: 44px; color: var(--fg); background: var(--control); border: 1px solid var(--line-strong); border-radius: var(--r-control); padding: 0 6px; }
+#motion-entry { width: 76px; }
 #motion-entry-value { margin-left: 8px; color: var(--part); font-weight: 700; }
+.draft-motion h2 { margin: 0 0 8px; }
+#other-view .draft-motion [data-motion-route] { min-height: 44px; padding-inline: 10px; }
+#other-view #return-draft-roll { min-height: 30px; padding: 0 10px; }
+#other-view .sound-owner { margin: 0 0 4px; color: var(--muted); font-size: var(--fs-sm); }
 #other-view .project-actions button { min-height: 44px; padding-inline: 12px; }
 #other-view .project-summary { padding: 12px; margin-bottom: 0; }
 
@@ -1250,3 +1303,65 @@ body:has(#conn-state[data-session="connected"]) .fwc[data-sound-control="draft"]
 @media (max-width: 440px) {
  #firmware-motion .motion-live-grid { grid-template-columns: repeat(4, minmax(0,1fr)); }
 }
+
+/* Disclose the same grouped navigation on narrow screens and touch devices. */
+@media (max-width:1000px), (pointer:coarse) {
+ .strip-row .workspace-nav{z-index:11}
+ #workspace-picker{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  min-block-size:44px;min-inline-size:44px;padding:0 10px;
+  border:1px solid var(--line);border-radius:var(--r-control);
+  background:var(--control);color:var(--fg);font:700 13px/1 var(--font);
+ }
+ #workflow-name{color:var(--muted)}
+ #workspace-picker svg{inline-size:16px;block-size:16px}
+ #workspace-picker[aria-expanded="true"] svg{transform:rotate(180deg)}
+ #workspace-options{
+  position:absolute;inset-block-start:calc(100% + 4px);inset-inline-end:0;
+  display:none;align-items:stretch;gap:5px;box-sizing:border-box;
+  inline-size:min(344px,calc(100vw - 16px));
+  max-block-size:calc(100dvh - var(--workspace-bottom, 180px) - env(safe-area-inset-bottom) - 8px);
+  overflow:auto;overscroll-behavior:contain;
+  padding:5px;border:1px solid var(--line-strong);border-radius:var(--r-panel);
+  background:var(--panel);box-shadow:0 8px 24px #0009;
+ }
+ #workspace-picker[aria-expanded="true"] + #workspace-options{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);
+ }
+ .workspace-group{flex-direction:column;align-items:stretch;min-inline-size:0}
+ .workspace-group + .workspace-group{padding-inline-start:5px}
+ .workspace-group:last-child{padding-block-start:19px}
+ .workflow-label{block-size:17px;line-height:17px}
+ .strip-row .workspace-nav .tab{min-block-size:44px;padding-inline:4px;text-align:center}
+ .daw-top .transport-bar .btn,.daw-top .tempo-btn,.daw-top .engine-list .engine{
+  min-block-size:44px;min-inline-size:44px;
+ }
+ .daw-top .tempo-ctl .tempo-btn{min-inline-size:44px;flex:0 0 44px}
+ #other-view .voice-chips button,#other-view .sound-head select{min-block-size:44px;min-inline-size:44px}
+ .daw-top .tempo-value{display:grid;place-items:center;min-block-size:44px;min-inline-size:44px}
+ .daw-top .session-controls .connect{inline-size:auto;min-inline-size:74px}
+ .daw-top .conn-state{inline-size:clamp(60px,13vw,135px)}
+ .daw-top .transport-readouts{min-block-size:44px}
+}
+@media (orientation:portrait) and (max-width:600px) {
+ .workspace-controls{margin:0}
+ .strip-row .workspace-nav{flex:1}
+ #workspace-picker{inline-size:100%;justify-content:flex-start}
+ #workspace-picker svg{margin-inline-start:auto}
+ .daw-top .transport-bar>:is(.transport,.tempo-ctl){flex-shrink:0}
+}
+@media (max-width:360px) {
+ .daw-top .tempo-ctl [data-tempo="down"],.daw-top .tempo-ctl [data-tempo="up"]{display:none}
+ .daw-top .conn-state{flex:1;inline-size:auto}
+ .daw-top .transport-readouts{flex-wrap:wrap}
+ .daw-top .session-controls{flex:1 1 10rem;justify-content:flex-end}
+}
+@media (orientation:landscape) and (min-width:801px) and (max-height:500px) {
+ .daw-top{padding-block:0;gap:0}
+ .daw-top .tempo-ctl{padding-block:0;border-block:0}
+ main#workspace-main{padding-block:0}
+ body[data-screen="roll"] .roll-panel{--lane-h:22px;grid-template-rows:22px minmax(0,1fr) var(--lane-h) auto}
+ body[data-screen="roll"] .roll-head{min-block-size:22px;block-size:22px}
+ body[data-screen="roll"] .roll-head .beat-ruler span{top:3px}
+}
+.conn-state:is([data-session="connecting"],[data-session="disconnecting"]){color:var(--accent)}

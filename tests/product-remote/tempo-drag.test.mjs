@@ -81,3 +81,17 @@ test('legacy tempo sends a single edit on release and remains usable in Draft af
   assert.equal(api.value(),123);
   assert.deepEqual(acceptedWrites,[1270]);
 });
+
+test('restoring a draft tempo during a live session leaves the device tempo and edits intact', async () => {
+  const {api,display,acceptedWrites,disconnect}=fixture(true);
+  await tick();
+  api.restoreDraftValue(138.7);
+  assert.equal(api.draftValue(),138.7);
+  assert.equal(display.textContent,'124 BPM');
+  assert.deepEqual(acceptedWrites,[]);
+  api.set(123);
+  await tick();
+  assert.deepEqual(acceptedWrites,[1230]);
+  disconnect();
+  assert.equal(display.textContent,'138.7 BPM');
+});

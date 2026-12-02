@@ -64,7 +64,16 @@ try {
   await assert.rejects(client.tempo(next, {expect: next}), {statusName: 'CONFLICT'});
   assert.equal((await client.tempo(next, {expect: bpm})).fields.bpm_x10, next);
   assert.equal((await client.state()).bpm_x10, next);
-  console.log('PASS production DNR3 client through compiled firmware cable: mid-drag gain, final readback, guarded tempo');
+  assert.ok(hello.caps & CAP.CUE);
+  const part = 0;
+  const state = await client.state();
+  const pattern = (state.ppat[part] + 1) % 32;
+  const cue = await client.cue(part, pattern);
+  assert.equal(cue.fields.part, part);
+  assert.equal(cue.fields.pat, pattern);
+  const confirmed = await client.state();
+  assert.ok(confirmed.ppat[part] === pattern || confirmed.pcue[part] === pattern);
+  console.log('PASS production DNR3 client through compiled firmware cable: mid-drag gain, final readback, guarded tempo, pattern cue');
 } finally {
   await client.close();
   cable.stdin.end();

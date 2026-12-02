@@ -52,7 +52,7 @@ async def main():
             await page.add_init_script("navigator.requestMIDIAccess=()=>{throw Error('fixture not installed')}")
             await page.goto(layout.ORIGIN+'/remote/')
             await page.locator('[data-engine=chicago]').click()
-            await page.locator('[data-view=sound]').click()
+            await layout.open_workspace(page, 'sound')
             await page.evaluate("""async expected=>{
               const {installWasmWebMidi}=await import('/fixture/wasm-web-midi.mjs');
               window.fixture=await installWasmWebMidi(new URL('/fixture/',location.href),expected);

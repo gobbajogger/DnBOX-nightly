@@ -38,6 +38,14 @@ async def serve(route):
     mime = 'text/javascript' if path.suffix == '.mjs' else mimetypes.guess_type(path)[0] or 'application/octet-stream'
     await route.fulfill(status=200, content_type=mime, body=path.read_bytes())
 
+async def open_workspace(page, view, *, touch=False):
+    """Use the workspace chooser when the direct workspace links are folded."""
+    target = page.locator(f'nav.tabs [data-view="{view}"]')
+    chooser = page.locator('#workspace-picker')
+    if await chooser.is_visible() and not await target.is_visible():
+        await (chooser.tap() if touch else chooser.click())
+    await (target.tap() if touch else target.click())
+
 async def roll(page):
     note = page.locator('#roll-grid [data-note]').first
     identity = await note.get_attribute('data-note')
@@ -51,7 +59,7 @@ async def roll(page):
 async def sequencer(page):
     # DAW map: 909/808 Sequence is the step grid (no separate drums view in the overflow).
     await page.locator('[data-engine="drum909"]').click()
-    await page.locator('.tab[data-view="roll"]').click()
+    await open_workspace(page, 'roll')
     cells = page.locator('.funkybeats-sequencer [data-drum-note]')
     await expect(cells).to_have_count(176)
     cell = cells.first
@@ -62,7 +70,7 @@ async def sequencer(page):
     await expect(cells.first).to_have_attribute('aria-pressed', before)
 
 async def mixer(page):
-    await page.locator('[data-view="mix"]').click()
+    await open_workspace(page, 'mix')
     # DAW map: one mixer; part-coloured LEVEL faders are cards nudged with +/-.
     faders = page.locator('.mixer .fwc.fader')
     await expect(faders).to_have_count(5)
@@ -71,8 +79,8 @@ async def mixer(page):
     await slider.focus(); await slider.press('+')
     await expect(slider.locator('output')).not_to_have_text(before)
     after = await slider.locator('output').text_content()
-    await page.locator('[data-view="roll"]').click()
-    await page.locator('[data-view="mix"]').click()
+    await open_workspace(page, 'roll')
+    await open_workspace(page, 'mix')
     await expect(faders.first.locator('output')).to_have_text(after)
     await page.locator('#undo').click()
     await expect(faders.first.locator('output')).to_have_text(before)
@@ -96,13 +104,13 @@ async def mixer(page):
     await page.locator('#undo').click()
 
 async def launcher(page):
-    await page.locator('[data-view="patterns"]').click()
+    await open_workspace(page, 'patterns')
     await expect(page.locator('[data-launch-part]')).to_have_count(80)
     cell = page.locator('[data-launch-part="0"][data-pattern="1"]')
     await cell.click()
     await expect(cell).to_have_attribute('aria-pressed', 'true')
-    await page.locator('[data-view="roll"]').click()
-    await page.locator('[data-view="patterns"]').click()
+    await open_workspace(page, 'roll')
+    await open_workspace(page, 'patterns')
     await expect(cell).to_have_attribute('aria-pressed', 'true')
     await expect(page.locator('[data-launch-part="0"][aria-pressed="true"]')).to_have_count(1)
     # LIST 8 / 9, app.mjs wiring: assigned cells carry the Song part colour per launcher row; the current mark follows
@@ -122,7 +130,7 @@ async def launcher(page):
 
 async def synth(page):
     await page.locator('[data-engine="chicago"]').click()
-    await page.locator('[data-view="sound"]').click()
+    await open_workspace(page, 'sound')
     # DAW map: Sound controls are label + glyph + value + unit cards; + nudges, Undo restores.
     slider = page.locator('#other-view .fwc[data-param]').first
     await expect(slider).to_be_visible()
@@ -356,19 +364,12 @@ async def tap_at_center(page, control):
     await page.touchscreen.tap(x, y)
 
 
-async def tap_tab(page, control):
-    # The view tab strip scrolls sideways on the narrowest phones (320 px); bring the tab in, then tap its centre.
-    await control.scroll_into_view_if_needed()
-    await tap_at_center(page, control)
-
-
 async def reachable_navigation(page):
     # DAW map: no overflow menu; Save / Open / Review are reachable once, on Projects, at every phone size.
     await expect(page.locator('.overflow')).to_have_count(0)
-    projects = page.locator('.tab[data-view="files"]')
     for width, height in [(844,390), (667,375), (320,568)]:
         await page.set_viewport_size({'width':width, 'height':height})
-        await tap_tab(page, projects)
+        await open_workspace(page, 'files', touch=True)
         for name in ('Download draft', 'Open draft', 'Review changes'):
             await expect(page.locator('#other-view').get_by_role('button', name=name, exact=True)).to_be_in_viewport(ratio=1)
         review = page.locator('#other-view').get_by_role('button', name='Review changes', exact=True)
@@ -378,14 +379,51 @@ async def reachable_navigation(page):
         await expect(page.locator('#review-dialog')).to_be_hidden()
         await expect(review).to_be_focused()
 
-        await tap_tab(page, page.locator('.tab[data-view="song"]'))
+        await open_workspace(page, 'song', touch=True)
         await expect(page.locator('#song-add')).to_be_visible()
-        await tap_tab(page, page.locator('.tab[data-view="patterns"]'))
+        await page.locator('#song-patterns').tap()
+        await expect(page.get_by_role('button', name='Draft Targets')).to_be_focused()
         await expect(page.locator('[data-launch-part]')).to_have_count(80)
+        await page.get_by_role('button', name='P17–P32').tap()
+        target=page.locator('[data-launch-part="0"][data-pattern="18"]')
+        bounds=await target.bounding_box()
+        assert min(bounds['height'],bounds['width']) >= 44, bounds
+        await target.tap()
+        await page.get_by_role('button', name='P1–P16').tap()
+        await expect(page.get_by_label('P19 Draft target, other bank')).to_be_visible()
+        await page.locator('#patterns-song').tap()
+        await expect(page.locator('#song-add')).to_be_focused()
+        await page.locator('#song-add').tap()
+        for control in await page.locator('.song-head button, .song-composer select, .song-actions button').all():
+            bounds=await control.bounding_box()
+            assert min(bounds['height'],bounds['width']) >= 44, (width, height, await control.evaluate('e=>e.outerHTML'), bounds)
+        pick=page.locator('[data-song-pick="0"]')
+        await expect(pick).to_be_focused()
+        await expect(pick).to_have_value('18')
+        await expect(page.locator('[data-song-pick="1"]')).to_have_value('0')
+        await expect(page.locator('[data-song-pick="repeats"]')).to_have_value('1')
+        await page.locator('[data-song-pick="repeats"]').select_option('8')
+        await page.locator('#song-save').tap()
+        await expect(page.locator('[data-song-edit="0"]')).to_be_focused()
+        await expect(page.locator('.song-rep')).to_have_text('8')
+        await page.locator('#song-add').tap()
+        await pick.select_option('30')
+        await page.locator('#song-save').tap()
+        await page.locator('[data-song-edit="1"]').tap()
+        await page.get_by_role('button', name='Move up').tap()
+        await expect(page.get_by_role('heading', name='Edit row 1')).to_be_visible()
+        await expect(page.locator('#song-save')).to_be_focused()
+        await expect(pick).to_have_value('30')
+        await page.get_by_role('button', name='Remove row').tap()
+        await expect(page.locator('[data-song-edit="0"]')).to_be_focused()
+        for _ in range(4):
+            await page.locator('#song-undo').tap()
+        await expect(page.get_by_text('No song rows')).to_be_visible()
+        await expect(page.locator('#song-add')).to_be_focused()
 
         for kit in ['909','808']:
             await tap_at_center(page, page.get_by_role('button', name=kit, exact=True))
-            await tap_tab(page, page.get_by_role('button', name='Sequence', exact=True))
+            await open_workspace(page, 'roll', touch=True)
             await expect(page.locator('[data-drum-note]')).to_have_count(176)
             # DAW map: no 909/808 Notes piano roll; the 11x16 step grid is the drum editor.
             await expect(page.get_by_role('button', name='Notes', exact=True)).to_have_count(0)
@@ -413,7 +451,7 @@ async def keyboard_note_navigation(page):
     await expect(terminal).to_be_focused()
     await expect(terminal).to_be_in_viewport()
     await page.get_by_role('button',name='Roll actions').press('Enter')
-    await expect(page.get_by_role('combobox',name='Step')).to_have_value('16')
+    await expect(page.get_by_role('combobox',name='Step',exact=True)).to_have_value('16')
     await page.keyboard.press('Escape')
     await terminal.focus()
     await page.keyboard.press('PageDown')
@@ -436,7 +474,7 @@ async def keyboard_note_navigation(page):
 
 async def redraw_keyboard_focus(page):
     await page.get_by_role('button', name='909', exact=True).click()
-    await page.get_by_role('button', name='Sequence', exact=True).click()
+    await open_workspace(page, 'roll')
     cell = page.locator('[data-drum-note]').last
     before = await cell.get_attribute('aria-pressed')
     await cell.focus()
@@ -459,7 +497,7 @@ async def redraw_keyboard_focus(page):
     await expect(snare.locator('xpath=ancestor::*[contains(@class,"seq-row")][1]')).to_have_class(re.compile(r'\bsel\b'))
 
     await page.locator('[data-engine="chicago"]').click()
-    await page.locator('.tab[data-view="sound"]').click()
+    await open_workspace(page, 'sound')
     bank = page.get_by_role('combobox', name='Engine')
     await bank.focus()
     await bank.select_option('JUNO')
@@ -468,9 +506,9 @@ async def redraw_keyboard_focus(page):
 
 
 async def motion_keyboard_selection(page):
-    # DAW map: Motion is the labeled MIAMI WAVE lane under the Bass B roll (one transport Undo).
-    await page.locator('.tab[data-view="locks"]').click()
-    await expect(page.locator('#roll-view')).to_be_visible()
+    await open_workspace(page, 'locks')
+    await expect(page.locator('[data-engine="chicago"]')).to_have_attribute('aria-pressed', 'true')
+    await page.locator('#other-view').get_by_role('button', name='Bass B', exact=True).press('Enter')
     await expect(page.locator('[data-engine="miami"]')).to_have_attribute('aria-pressed', 'true')
     lane = page.locator('#roll-motion')
     await expect(lane).to_contain_text('WAVE')
@@ -487,33 +525,34 @@ async def motion_keyboard_selection(page):
 
 
 async def song_arrangement_table(page):
-    await page.locator('.tab[data-view="patterns"]').click()
+    await open_workspace(page, 'patterns')
     for part, pattern in enumerate([2, 4, 6, 8, 10]):
         await page.locator(f'[data-launch-part="{part}"][data-pattern="{pattern}"]').click()
-    await page.locator('.tab[data-view="song"]').click()
+    await open_workspace(page, 'song')
     table = page.get_by_role('table', name='Arrangement')
     await expect(table.get_by_role('columnheader')).to_have_text(
         ['Row', '909', '808', 'BREAK', 'Bass A', 'Bass B', 'Repeats'])
     add = page.get_by_role('button', name='Add row')
-    await add.click()
-    await add.click()
+    save = page.get_by_role('button', name='Save row')
+    for _ in range(2):
+        await add.press('Enter')
+        await save.press('Enter')
     row = table.get_by_role('row').nth(1)
-    await expect(row.get_by_role('cell')).to_have_text(['P3', 'P5', 'P11', 'P7', 'P9', ''])
-    repeat = table.get_by_role('spinbutton', name='Row 1 repeats')
-    await repeat.fill('4')
-    await repeat.press('Enter')
-    await expect(repeat).to_be_focused()
-    await expect(repeat).to_have_value('4')
-    await expect(page.locator('.song-len')).to_have_text('2 rows · 5 bars', ignore_case=True)
-    await repeat.press('ArrowUp')
-    await repeat.press('Enter')
-    await expect(repeat).to_be_focused()
-    await expect(page.locator('.song-len')).to_have_text('2 rows · 6 bars', ignore_case=True)
+    await expect(row.get_by_role('cell')).to_have_text(['P3', 'P5', 'P11', 'P7', 'P9', '1'])
+    edit = page.get_by_role('button', name='Edit row 1')
+    repeat = page.get_by_role('combobox', name='Repeats')
+    for value, total in [('4', '5'), ('5', '6')]:
+        await edit.press('Enter')
+        await repeat.select_option(value)
+        await save.press('Enter')
+        await expect(edit).to_be_focused()
+        await expect(row.locator('.song-rep')).to_have_text(value)
+        await expect(page.locator('.song-len')).to_have_text(f'2 rows · {total} bars', ignore_case=True)
 
 
 async def desktop_pattern_overview(page):
     await page.set_viewport_size({'width': 1440, 'height': 900})
-    await page.locator('.tab[data-view="patterns"]').click()
+    await open_workspace(page, 'patterns')
     await expect(page.locator('[data-launch-part]')).to_have_count(160)
     await expect(page.get_by_role('group', name='Pattern bank')).to_have_count(0)
     pad = page.get_by_role('button', name='909 P17, not loaded', exact=True)
@@ -525,7 +564,8 @@ async def desktop_pattern_overview(page):
 
 
 async def motion_precision_entry(page):
-    await page.locator('.tab[data-view="locks"]').click()
+    await open_workspace(page, 'locks')
+    await page.locator('#other-view').get_by_role('button', name='Bass B', exact=True).tap()
     step = page.locator('#motion-grid [data-motion-step="5"]')
     await step.tap()
     dialog = page.get_by_role('dialog', name='MIAMI WAVE · Step 6')
@@ -562,7 +602,7 @@ async def motion_precision_entry(page):
 
 
 async def project_action_labels(page):
-    await page.locator('.tab[data-view="files"]').click()
+    await open_workspace(page, 'files')
     await expect(page.get_by_role('button', name='Download draft')).to_be_enabled()
     await expect(page.get_by_role('button', name='Open draft')).to_be_enabled()
     review = page.get_by_role('button', name='Review changes')
@@ -650,7 +690,7 @@ async def step_roll(page):
 async def step_drums(page):
     for kit in ['909','808']:
         await page.locator('[data-engine="drum'+kit+'"]').click()
-        await page.get_by_role('button', name='Sequence', exact=True).click()
+        await open_workspace(page, 'roll')
         cells = page.locator('#drum-lane [data-lane-step]')
         await expect(cells).to_have_count(16)
         if kit=='808':
@@ -715,7 +755,7 @@ async def thin_step_lanes(page):
 
 async def full_envelopes(page):
     # DAW map: the envelope is a numbered firmware section of four label + glyph + value + unit cards.
-    await page.locator('[data-view="sound"]').click()
+    await open_workspace(page, 'sound')
     root = page.locator('#other-view .fw-section', has=page.locator('h3', has_text='ENVELOPE'))
     buttons = root.locator('.fwc[data-param]')
     for part in ['chicago','miami']:
@@ -762,7 +802,7 @@ async def break_and_tape(page):
     await expect(page.locator('[data-break-step="15"]')).to_have_attribute('data-value','0')
     await page.locator('#redo').click()
     await expect(page.locator('[data-break-step="15"]')).to_have_attribute('data-value','32')
-    await page.locator('[data-view="mix"]').click()  # DAW map: FX are always visible beside the mixer
+    await open_workspace(page, 'mix')  # DAW map: FX are always visible beside the mixer
     wear = page.locator('button[data-mix-param-label="Tape Wear"]')
     await expect(wear.locator('output')).to_have_text('50%')
     painted = await wear.locator('canvas').evaluate('el => el.toDataURL()')
@@ -777,7 +817,7 @@ async def break_and_tape(page):
     assert {'id':'catalog/1551', 'value':127} in state['parameters']
     await load_draft(page, state)
     await expect(wear.locator('output')).to_have_text('100%')
-    await page.locator('[data-view="roll"]').click()
+    await open_workspace(page, 'roll')
     await expect(page.locator('[data-break-step="15"]')).to_have_attribute('data-value','32')
     broken = dict(state, breakSequence=dict(state['breakSequence'],loops=['unknown-loop',None]))
     await page.locator('#draft-file').set_input_files({'name':'bad.json','mimeType':'application/json','buffer':json.dumps(broken).encode()})
@@ -787,7 +827,7 @@ async def break_and_tape(page):
     del old['breakSequence']
     old['notes'].append(dict(id='draft998', track='breaks', note=60, velocity=100, channel=0, start=0, end=500, sourceOrder=None, pulse=False))
     await load_draft(page, old)
-    await page.locator('[data-view="roll"]').click()
+    await open_workspace(page, 'roll')
     await expect(page.locator('[data-break-step="15"]')).to_have_attribute('data-value','0')
     await expect(page.locator('[data-break-loop="0"][data-break-value=""]')).to_have_attribute('aria-pressed','true')
     assert not await page.locator('#roll-view').is_visible()
@@ -816,10 +856,10 @@ async def draft_arp_navigation(page):
     for width, height in [(844,390), (390,844), (1024,640)]:
         await page.set_viewport_size({'width':width, 'height':height})
         await page.locator('[data-engine="chicago"]').click()
-        await page.locator('.tab[data-view="sound"]').click()
+        await open_workspace(page, 'sound')
         for engine in ['CHICAGO', 'SUPERJ6', 'SYNTH ONE']:
             await page.locator('#sound-bank').select_option(label=engine)
-            await page.locator('.tab[data-view="roll"]').click()
+            await open_workspace(page, 'roll')
             arp = page.locator('#open-synth-sequence')
             await expect(arp).to_be_visible()
             await expect(arp).to_have_attribute('aria-controls', 'other-view')
@@ -831,10 +871,11 @@ async def draft_arp_navigation(page):
             await expect(card).to_be_focused()
             await expect(card).to_be_in_viewport()
             await expect(page.locator('#live-synth-sequence')).to_be_hidden()
-            await page.locator('.tab[data-view="roll"]').click()
-            await page.locator('.tab[data-view="sound"]').click()
+            await page.locator('#return-draft-roll').press('Enter')
+            await expect(arp).to_be_focused()
+            await open_workspace(page, 'sound')
         await page.locator('#sound-bank').select_option(label='MIAMI')
-        await page.locator('.tab[data-view="roll"]').click()
+        await open_workspace(page, 'roll')
         await expect(page.locator('#open-synth-sequence')).to_be_hidden()
         await page.locator('#open-synth-sequence').evaluate('el => el.click()')
         await expect(page.locator('#roll-view')).to_be_visible()
@@ -858,7 +899,9 @@ async def connection_notice_layout(page):
         await page.evaluate('document.fonts.ready.then(() => true)')
         before = await geometry()
         if (width, height) == (844, 390):
-            assert before[0]['height'] <= 82, before[0]
+            # The approved touch header uses two 44px rows plus the separator.
+            assert all(row['height'] == 44 for row in before[1:3]), before
+            assert before[0]['height'] == 89, before[0]
             assert before[1]['y'] + before[1]['height'] <= before[2]['y'], before
         await button.press('Enter')
         await expect(panel).to_be_visible()
@@ -890,7 +933,7 @@ async def connection_notice_layout(page):
     await page.locator('body').evaluate("e => { e.style.paddingInline = '48px'; }")
     before = await geometry()
     help_box = await page.locator('#open-help').bounding_box()
-    assert before[0]['height'] <= 82 and help_box['x'] + help_box['width'] <= 844 - 48, (before[0], help_box)
+    assert before[0]['height'] == 89 and help_box['x'] + help_box['width'] <= 844 - 48, (before[0], help_box)
     await button.click()
     bounds = await panel.bounding_box()
     assert 48 <= bounds['x'] and bounds['x'] + bounds['width'] <= 844 - 48, bounds
@@ -957,16 +1000,16 @@ async def sound_surface_layout(page):
         await page.set_viewport_size({'width':width,'height':height})
         for part,track in [(0,'drum909'),(1,'drum808')]:
             await page.locator(f'[data-engine="{track}"]').click()
-            await page.locator('.tab[data-view="sound"]').click()
+            await open_workspace(page, 'sound')
             for voice in range(11):
                 await page.locator(f'[data-sound-voice="{voice}"]').click()
                 await verify(expected(part,voice))
         await page.locator('[data-engine="breaks"]').click()
-        await page.locator('.tab[data-view="sound"]').click()
+        await open_workspace(page, 'sound')
         await verify(expected(4,0))
     await page.set_viewport_size({'width':844,'height':390})
     await page.locator('[data-engine="drum909"]').click()
-    await page.locator('.tab[data-view="sound"]').click()
+    await open_workspace(page, 'sound')
     await page.locator('[data-sound-voice="5"]').click()
     await verify(expected(0,5))
     tune=page.locator('.daw-sound .fw-section').first
@@ -979,11 +1022,17 @@ async def sequence_surface_routing(page):
         await page.set_viewport_size({'width':width,'height':height})
         for track in ['drum909','drum808','breaks','chicago','miami']:
             await page.locator(f'[data-engine="{track}"]').click()
-            await page.locator('.tab[data-view="roll"]').click()
+            await open_workspace(page, 'roll')
             roll=page.locator('#roll-view')
             if track in ('chicago','miami'):
                 await expect(roll).to_be_visible()
                 await expect(page.locator('#roll-grid')).to_be_visible()
+                if (width, height) == (844, 390):
+                    visible_rows = await page.locator('#roll-scroll').evaluate("""roll => {
+                        const row = parseFloat(getComputedStyle(roll).getPropertyValue('--row'));
+                        return Math.floor((roll.scrollTop + roll.clientHeight) / row) - Math.ceil(roll.scrollTop / row);
+                    }""")
+                    assert visible_rows >= 16, (track, visible_rows)
             else:
                 await expect(roll).to_be_hidden()
                 if track=='breaks':
@@ -1005,7 +1054,7 @@ async def touch_workspaces(page):
     await page.locator('#undo').tap()
     assert (await draft_state(page))['notes']==before
     await roll_actions.press('Enter')
-    await roll_dialog.get_by_role('combobox',name='Step').select_option('6')
+    await roll_dialog.get_by_role('combobox',name='Step',exact=True).select_option('6')
     await roll_dialog.get_by_role('combobox',name='Pitch').select_option('84')
     await roll_dialog.get_by_role('button',name='Add note').press('Enter')
     added=page.get_by_role('button',name=re.compile(r'^C6, velocity'))
@@ -1042,8 +1091,7 @@ async def touch_workspaces(page):
     await page.set_viewport_size({'width':844,'height':390})
     await page.keyboard.press('4')
     await expect(page.locator('#roll-view')).to_be_visible()
-    patterns = page.locator('[data-tab][data-view=patterns]')
-    await patterns.click()
+    await open_workspace(page, 'patterns')
     await expect(page.locator('[data-launch-part]')).to_have_count(80)
     await expect(page.locator('[data-launch-part][data-pattern="31"]')).to_have_count(0)
     await page.get_by_role('button', name='P17–P32', exact=True).click()
@@ -1061,9 +1109,9 @@ async def touch_workspaces(page):
     await expect(pad).to_have_attribute('aria-pressed','true')
     assert await launcher.evaluate('e=>e.scrollTop')==old_scroll
     await page.locator('[data-engine=miami]').click()
-    await page.locator('[data-tab][data-view=sound]').click()
+    await open_workspace(page, 'sound')
     await page.locator('#sound-bank').select_option(label='CHICAGO')
-    await page.locator('[data-tab][data-view=locks]').click()
+    await open_workspace(page, 'locks')
     await expect(page.locator('#roll-motion')).to_be_hidden()
 
 

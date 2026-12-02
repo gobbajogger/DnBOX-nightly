@@ -48,7 +48,7 @@ async def cases():
       await page.evaluate("document.documentElement.style.removeProperty('--r-panel')")
       print('R22_PANEL', width, height, name, json.dumps(original), flush=True)
 
-     await page.locator('[data-view="mix"]').click()
+     await core.open_workspace(page, 'mix')
      # One mixer (DAW map): part + MASTER strips and the REVERB/DELAY/MASTER sections.
      await panels('mix', '.daw-mix .mix-strip,.daw-mix .fw-section')
      await page.locator('#connect').click()

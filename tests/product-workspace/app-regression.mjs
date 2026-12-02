@@ -4,7 +4,7 @@ const base=new URL('../../web/product-site/remote/',import.meta.url);
 // Deterministic source-event shim only. No DOM engine, browser, server or rendering.
 class E{constructor(id=''){this.id=id;this.handlers={};this.dataset={};this.style={setProperty(){}};this.innerHTML='';this.textContent='';this.value='';this.scrollLeft=0;this.scrollTop=0;this.clientHeight=300;this.captures=new Set();this.classList={toggle:()=>false};this.attrs={};}addEventListener(k,f){const prior=this.handlers[k];this.handlers[k]=prior?e=>{prior(e);f(e)}:f;}removeEventListener(k){delete this.handlers[k];}setPointerCapture(id){this.captures.add(id);}hasPointerCapture(id){return this.captures.has(id);}releasePointerCapture(id){this.captures.delete(id);}setAttribute(k,v){this.attrs[k]=v;}removeAttribute(k){delete this.attrs[k];}getBoundingClientRect(){return{left:0,top:0,width:100,height:100};}closest(s){if(s==='button')return this;return (s==='[data-note]'&&this.dataset.note)||(s==='[data-select]'&&this.dataset.select)||(s==='[data-lane-step]'&&this.dataset.laneStep!==undefined)||(s==='[data-param]'&&this.dataset.param)?this:null;}focus(){document.activeElement=this;}showModal(){}querySelector(s){const match=s.match(/data-(note|select)="([^"]+)"/);if(match){const n=new E();n.dataset[match[1]]=match[2];return n;}if(s==='span')return(this.span??=new E());return null;}}
 const nodes=new Map(),views=['roll','drums','locks','sound','mix','patterns','song','files'].map(view=>{const e=new E();e.dataset.view=view;return e;}),modes=['select','move','draw','length','pan'].map(mode=>{const e=new E();e.dataset.mode=mode;return e;});
-globalThis.document={activeElement:null,getElementById:id=>{if(!nodes.has(id))nodes.set(id,new E(id));return nodes.get(id);},querySelectorAll:s=>s==='[data-view]'?views:s==='[data-mode]'?modes:[],querySelector:()=>new E(),addEventListener(){}};globalThis.window={addEventListener(){}};globalThis.fetch=async path=>({ok:true,text:async()=>fs.readFileSync(new URL(path,base),'utf8'),json:async()=>JSON.parse(fs.readFileSync(new URL(path,base),'utf8'))});
+globalThis.document={activeElement:null,getElementById:id=>{if(!nodes.has(id))nodes.set(id,new E(id));return nodes.get(id);},querySelectorAll:s=>s==='[data-view]'?views:s==='[data-mode]'?modes:[],querySelector:()=>new E(),addEventListener(){}};globalThis.window={addEventListener(){}};globalThis.fetch=async path=>new Response(fs.readFileSync(new URL(path,base)));
 const $=document.getElementById;$('zoom').value='1';$('lane-kind').value='velocity';$('part').value='chicago';$('part').selectedOptions=[{textContent:'Bass A Chicago'}];await import(new URL('app.mjs',base));
 // Repro 1: existing focus A, pointer selects B, repaint restores A, keyboard edits A.
 const a=new E();a.dataset.note='n1';document.activeElement=a;const b=new E();b.dataset.note='n5';const down={button:0,pointerId:1,clientX:0,clientY:0,target:b,preventDefault(){}};$('roll-scroll').handlers.pointerdown(down);$('roll-scroll').handlers.pointerup(down);
@@ -31,8 +31,39 @@ views.find(e=>e.dataset.view==='mix').onclick();const surface=new E();surface.da
 $('other-view').handlers.pointerdown(paramDown);$('other-view').handlers.pointermove({...paramDown,clientX:14});$('other-view').handlers.pointerup({...paramDown,clientX:14});assert.equal($('parameter-value').value,53);$('undo').onclick();assert.equal($('parameter-value').value,41);
 $('other-view').handlers.pointerdown(paramDown);$('other-view').handlers.pointermove({...paramDown,clientY:30});$('other-view').handlers.pointercancel(paramDown);assert.equal($('parameter-value').value,41);console.log('PASS actual-app Drive raw41→53, Undo41, cancel41');
 
-views.find(e=>e.dataset.view==='patterns').onclick();for(let i=0;i<5;i++){const b=new E();b.dataset={launchPart:String(i),pattern:String(i)};$('other-view').handlers.click({target:b});}views.find(e=>e.dataset.view==='song').onclick();const add=new E('song-add');$('other-view').handlers.click({target:add});assert.match($('other-view').innerHTML,/class="song-cell"[^>]*>P5<\/td>/);$('other-view').handlers.change({target:{dataset:{songRow:'0'},value:'8'}});views.find(e=>e.dataset.view==='song').onclick();assert.match($('other-view').innerHTML,/value="8"/);console.log('PASS actual-app five launch selections→song row→8 repeats');
-views.find(e=>e.dataset.view==='locks').onclick();const mg=$('motion-grid'),me={button:0,pointerId:9,clientX:1,clientY:100,preventDefault(){}};mg.onpointerdown(me);for(let i=1;i<6;i++)mg.onpointermove({...me,clientX:i*6.25+1,clientY:100-i*15});mg.onpointerup({...me,clientX:5*6.25+1,clientY:25});assert.match(mg.innerHTML,/Step 6, 95/);$('undo').onclick();assert.doesNotMatch(mg.innerHTML,/Step 6, 95/);$('redo').onclick();assert.match(mg.innerHTML,/Step 6, 95/);console.log('PASS actual-app six motion points→Undo empty→Redo');
+const clickView=(id,dataset={})=>{$('other-view').handlers.click({target:Object.assign(new E(id),{dataset})});};
+const changeSong=(key,value)=>{$('other-view').handlers.change({target:{dataset:{songPick:key},value}});};
+views.find(e=>e.dataset.view==='patterns').onclick();
+clickView('',{launchPart:'0',pattern:'31'});
+clickView('patterns-song');
+clickView('song-add');
+assert.match($('other-view').innerHTML,/<option value="31" selected>P32<\/option>/);
+assert.equal(($('other-view').innerHTML.match(/<option value="0" selected>P1<\/option>/g)||[]).length,4);
+assert.match($('other-view').innerHTML,/<option value="1" selected>1<\/option>/);
+assert.doesNotMatch($('other-view').innerHTML,/class="song-cell"/);
+changeSong('1','4');
+changeSong('repeats','8');
+clickView('song-save');
+assert.match($('other-view').innerHTML,/class="song-cell"[^>]*>P32<\/td>/);
+assert.match($('other-view').innerHTML,/class="song-cell"[^>]*>P5<\/td>/);
+assert.match($('other-view').innerHTML,/class="song-rep">8<\/td>/);
+clickView('',{songEdit:'0'});changeSong('0','5');clickView('song-save');
+assert.match($('other-view').innerHTML,/class="song-cell"[^>]*>P6<\/td>/);
+clickView('song-add');clickView('song-save');clickView('',{songEdit:'1'});clickView('',{songMove:'-1'});
+assert.match($('other-view').innerHTML,/<h3[^>]*>Edit row 1<\/h3>/);
+clickView('song-remove');assert.doesNotMatch($('other-view').innerHTML,/class="song-n"[^>]*>[\s\S]*data-song-edit="1"/);
+clickView('song-undo');assert.match($('other-view').innerHTML,/data-song-edit="1"/);
+clickView('song-patterns');assert.match($('other-view').innerHTML,/data-clip-source="draft"/);
+assert.match($('other-view').innerHTML,/data-pattern="31"[^>]*data-clip-state="selected"/);
+console.log('PASS actual-app Patterns ↔ Song, composer defaults, edit, reorder, remove and local Undo');
+views.find(e=>e.dataset.view==='mix').onclick();
+clickView('',{mixPart:'breaks'});
+assert.match($('other-view').innerHTML,/data-mix-part="breaks" aria-pressed="true"/);
+assert.match($('other-view').innerHTML,/data-mix-edit-sound/);
+clickView('',{mixEditSound:''});assert.match($('other-view').innerHTML,/<h2>BREAK<\/h2>/);
+clickView('',{soundReturnMix:''});assert.match($('other-view').innerHTML,/data-mix-part="breaks" aria-pressed="true"/);
+console.log('PASS actual-app distinct Mix selection and Sound edit with selected strip restored');
+$('part').value='miami';$('part').onchange();views.find(e=>e.dataset.view==='locks').onclick();const mg=$('motion-grid'),me={button:0,pointerId:9,clientX:1,clientY:100,preventDefault(){}};mg.onpointerdown(me);for(let i=1;i<6;i++)mg.onpointermove({...me,clientX:i*6.25+1,clientY:100-i*15});mg.onpointerup({...me,clientX:5*6.25+1,clientY:25});assert.match(mg.innerHTML,/Step 6, 95/);$('undo').onclick();assert.doesNotMatch(mg.innerHTML,/Step 6, 95/);$('redo').onclick();assert.match(mg.innerHTML,/Step 6, 95/);console.log('PASS actual-app six motion points→Undo empty→Redo');
 $('part').value='drum909';$('part').selectedOptions=[{textContent:'909'}];views.find(e=>e.dataset.view==='drums').onclick();const toggle=new E('drum-edit');$('other-view').handlers.click({target:toggle});const hit=new E();hit.dataset={drumNote:'36',drumStart:'0',drumTrack:'drum909'};$('other-view').handlers.click({target:hit});assert.doesNotMatch($('other-view').innerHTML,/KICK step 1 velocity/);$('undo').onclick();assert.match($('other-view').innerHTML,/KICK step 1 velocity 88/);console.log('PASS actual-app explicit drum toggle→Undo');
 $('part').value='chicago';$('part').selectedOptions=[{textContent:'Bass A Chicago'}];$('part').onchange();views.find(e=>e.dataset.view==='roll').onclick();$('inspector').handlers.change({target:{id:'chance-value',value:'1:2',dataset:{}}});assert.match($('inspector').innerHTML,/option selected>1:2/);$('undo').onclick();assert.doesNotMatch($('inspector').innerHTML,/option selected>1:2/);console.log('PASS actual-app exact conditional1:2→Undo unset');
 

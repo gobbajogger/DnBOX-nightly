@@ -173,3 +173,33 @@ connection overflow, portrait PAN labels, focused Motion steps, modal history,
 and focus restoration when device readback retires an edit. Exact-head test
 results are recorded on #216. Physical Elite and Pro USB/audio timing remains
 open alongside the existing lane qualification items.
+
+## 2026-12-02 Remote DAW workflows
+
+This source branch follows draft #216 at `423dad2a`. The approved entry is
+Edit → Sequence. Perform groups Patterns and Mix, Edit contains Sequence,
+Sound, Motion and Song, and Projects holds Draft files and links to the device
+tools. The shared R22 transport and track strip stay visible. Hash navigation
+keeps editor context and closes a staged dialog when Back leaves its workspace.
+
+- Compact controls include full-size Notes, ARP and tempo actions. Sequence
+  keeps sixteen visible pitch rows at 844×390, with a usable thin lane and
+  exact value entry for all four Draft lane parameters. Motion has its own
+  track-scoped workspace and a 16-step precision picker.
+- Patterns starts in Draft Targets and requires an explicit Live Cue
+  selection. Firmware readback supplies active and queued states. Pad geometry
+  stays fixed while a cue is pending or confirmed. Hardware Song playback and
+  Controller Clip Mode block the browser's cue preflight. Changes to Clip Mode
+  after the last STATE read remain a firmware-side timing boundary.
+- Draft version 2 preserves the added local controls and validates the bytes
+  of the catalog and preset inputs it uses. Version 1 files retain their
+  original source checks. Replacement clears the previous Draft's content
+  without applying file values to the instrument.
+
+Focused verification covers six browser sizes, actual Draft file downloads and
+picker replacement, paired firmware host readback, guarded Mix and tempo,
+pattern cues, and Live session retirement. The independent visual review
+compared the seven workspaces with #216, the owner reference and 240×240
+firmware fixtures. Physical Elite and Pro USB and audio timing remain open.
+The umbrella tests reproduce the installer continuity and BREAK preview
+fixture failures on #216.

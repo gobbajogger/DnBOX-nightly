@@ -10,6 +10,7 @@ class Node {
  getBoundingClientRect(){return{left:0,top:0,width:100,height:100}}
  closest(s){if(s==='button')return this;const m=s.match(/^\[data-(note|select|param|edge)\]$/);return m&&this.dataset[m[1]]!==undefined?this:null}
  append(...nodes){this.children.push(...nodes)}
+ contains(node){return this===node||this.children.some(child=>child.contains(node));}
  insertBefore(node,before){this.children.splice(this.children.indexOf(before),0,node);node.parentNode=this;}
  replaceChildren(...nodes){this.children=nodes}
  querySelectorAll(selectors){
@@ -30,7 +31,7 @@ const views=['roll','drums','locks','sound','mix','patterns','song','files'].map
 const documentListeners={};
 globalThis.document={activeElement:null,getElementById:get,createElement:tag=>new Node('',tag),querySelectorAll:s=>s==='[data-view]'?views:s==='[data-mode]'?modes:[],querySelector:()=>new Node(),addEventListener(t,f){(documentListeners[t]??=[]).push(f)}};
 const windowListeners={};globalThis.window={addEventListener(t,f){(windowListeners[t]??=[]).push(f)}};
-globalThis.fetch=async p=>({ok:true,text:async()=>fs.readFileSync(new URL(p,base),'utf8'),json:async()=>JSON.parse(fs.readFileSync(new URL(p,base),'utf8'))});
+globalThis.fetch=async p=>new Response(fs.readFileSync(new URL(p,base)));
 get('zoom').value='1';get('lane-kind').value='velocity';get('part').value='chicago';get('part').selectedOptions=[{textContent:'Bass A Chicago'}];
 const app=await import(new URL('app.mjs?correctionProbe='+(bootId++),base));
 const view=v=>views.find(x=>x.dataset.view===v).onclick();
@@ -42,7 +43,7 @@ const event=(target,pointerId=1,extra={})=>({target,pointerId,button:0,clientX:0
 function review(x){x.press('review');return x.get('changes').textContent}
 function drive(x,id=8,dx=14){x.view('mix');const controls=JSON.parse(fs.readFileSync(new URL('components.json',base),'utf8')).screens.find(s=>s.path.endsWith('/mix-master.svg')).controls;const target=Object.assign(new Node(),{dataset:{param:'current-state-and-reference/mix-master.svg|1:4:0:2',paramOccurrence:String(controls.findIndex(c=>c.identity==='1:4:0:2'))}});x.get('other-view').emit('pointerdown',event(target,id));const before=Number(x.get('parameter-value').value);x.get('other-view').emit('pointermove',event(target,id,{clientX:dx}));x.get('other-view').emit('pointerup',event(target,id,{clientX:dx}));return{before,after:Number(x.get('parameter-value').value),target}}
 function motion(x,id=9){x.view('locks');const n=x.get('motion-grid'),e=event(n,id,{clientX:10,clientY:50});n.onpointerdown(e);n.onpointerup(e)}
-function song(x){x.view('patterns');for(let p=0;p<5;p++){const t=Object.assign(new Node(),{dataset:{launchPart:String(p),pattern:String(p+1)}});x.get('other-view').emit('click',{target:t})}x.view('song');x.get('other-view').emit('click',{target:new Node('song-add')})}
+function song(x){x.view('patterns');for(let p=0;p<5;p++){const t=Object.assign(new Node(),{dataset:{launchPart:String(p),pattern:String(p+1)}});x.get('other-view').emit('click',{target:t})}x.view('song');for(const id of ['song-add','song-save'])x.get('other-view').emit('click',{target:new Node(id)});}
 let failed=0;async function check(id,run){try{await run(await boot());console.log('PASS '+id)}catch(e){failed++;console.error('FAIL '+id+'\n'+e.stack)}}
 
 const soundData=JSON.parse(fs.readFileSync(new URL('source-sounds.json',base),'utf8'));

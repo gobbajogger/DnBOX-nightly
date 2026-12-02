@@ -61,7 +61,7 @@ async def open_view(page, view):
     if view in MENU_VIEWS:
         if not await page.locator('.overflow').evaluate('e=>e.open'):
             await page.locator('.overflow summary').click()
-    await page.locator(f'[data-view="{view}"]').first.click()
+    await fb.open_workspace(page, view)
     if view == 'roll' and await page.locator('[data-drum-view="roll"]').is_visible():
         await page.locator('[data-drum-view="roll"]').click()
     if await page.locator('.overflow').count() and await page.locator('.overflow').evaluate('e=>e.open'):
@@ -202,7 +202,7 @@ async def walk(browser, size):
 
     await fresh(ENGINES[0], VIEWS[0])
     # DAW map: Open lives on Projects (no overflow menu).
-    await page.locator('.tab[data-view="files"]').click()
+    await fb.open_workspace(page, 'files')
     await open_draft_picker(page, page.locator('[data-project-action="open"]'))
 
     unbound, checked, seen, current, tested, allowed = [], 1, set(), set(), set(), []

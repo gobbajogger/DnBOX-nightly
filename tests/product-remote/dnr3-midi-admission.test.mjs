@@ -16,6 +16,25 @@ function fixture(nav) {
   return {get, link};
 }
 
+test('a pending MIDI request has one disabled Connect control and an explicit state', async () => {
+  let rejectAccess, count = 0;
+  const nav = {requestMIDIAccess() {
+    count++;
+    return new Promise((resolve, reject) => { rejectAccess = reject; });
+  }};
+  const {link, get} = fixture(nav);
+  const pending = link.connect();
+  assert.equal(get('conn-state').textContent, 'Connecting…');
+  assert.equal(get('connect').disabled, true);
+  assert.equal(link.connected(), false);
+  await link.connect();
+  assert.equal(count, 1);
+  rejectAccess(new DOMException('Denied', 'NotAllowedError'));
+  await pending;
+  assert.equal(get('conn-state').textContent, 'Draft · MIDI blocked');
+  assert.equal(get('connect').disabled, false);
+});
+
 for (const denied of [false, true]) {
   test(denied ? 'denied Web MIDI SysEx remains in Draft' : 'absent Web MIDI remains in Draft', async () => {
     const requests = [];

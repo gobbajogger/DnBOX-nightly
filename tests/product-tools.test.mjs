@@ -9,7 +9,7 @@ test('Tools describes the Remote as connected control, without draft or emulator
  assert.doesNotMatch(page,/Start emulator|Mix → Emulator|keep working in Draft/);
  assert.match(page,/href="\.\.\/remote\/">Open Remote/);
  const remote=read('remote/index.html');
- assert.match(remote,/aria-label="Roll actions"/);
+ assert.match(remote,/aria-label="Edit · Roll actions"/);
  assert.match(remote,/data-view="files">Projects/);
  assert.match(remote,/id="draft-actions" hidden/);
  assert.doesNotMatch(remote,/aria-label="More actions"|emulator-start|emulator-stop/);

@@ -75,7 +75,7 @@ export function renderFunkyBeatsDrums({kit='909',notes,endSample,steps=16,accent
 }
 
 // Actual upstream performance grid, using firmware cue state when attached.
-export function renderFunkyBeatsLauncher({parts,targets,firmware=null,busy=false,patternCount=32,partColors=[],current=null,bank=null,displayOrder=[0,1,2,3,4]}){
+export function renderFunkyBeatsLauncher({parts,targets,firmware=null,busy=false,pending=null,patternCount=32,partColors=[],current=null,bank=null,displayOrder=[0,1,2,3,4]}){
  if(!Array.isArray(parts)||parts.length!==5||!Array.isArray(targets)||targets.length!==5||patternCount!==32||targets.some(v=>v!==null&&(!Number.isInteger(v)||v<0||v>=patternCount)))throw Error('Invalid local launch selection');
  const colors=['#ff9628','#ff4840','#82f05a','#46cdff','#d678ff'];
  const channels=parts.map((name,i)=>({name:String(name),type:i<2?'drum':'synth',color:colors[i]}));
@@ -91,19 +91,33 @@ export function renderFunkyBeatsLauncher({parts,targets,firmware=null,busy=false
  for(const ch of displayOrder){
   labels[ch].dataset.launchLabel=ch;
   if(partColors[ch])labels[ch].children[0].style.backgroundColor=partColors[ch];
-  for(let p=start;p<end;p++){
-  const cell=ui.performCells[ch][p];cell.dataset.launchPart=ch;cell.textContent='P'+(p+1);cell.setAttribute('type','button');if(partColors[ch])cell.style['--cell-part']=partColors[ch];if(Number.isInteger(current?.[ch])&&current[ch]===p)cell.dataset.current='true';
-  const playing=firmware?.ppat?.[ch]===p, pending=firmware?.pcue?.[ch]===p;
-  if(busy)cell.setAttribute('aria-disabled','true');
-  if(firmware){cell.dataset.firmwarePattern=pending?'queued':playing?'active':'inactive';cell.setAttribute('aria-pressed',String(playing||pending));}
-  else{
-   const selected=targets[ch]===p;
-   cell.setAttribute('aria-pressed',String(selected));
-   if(selected)cell.dataset.clipState='selected';
+  if(bank!==null){
+   const markers=firmware?[[firmware.ppat[ch],'active',' Active'],[firmware.pcue[ch],'queued',' Queued'],[pending?.part===ch?pending.pat:null,'confirming',' Wait']]:[[targets[ch],'Draft target','']];
+   for(const [pat,state,suffix] of markers){
+    if(!Number.isInteger(pat)||pat<0||pat>=patternCount||(pat>=start&&pat<end))continue;
+    const marker=new Element('span');marker.className='off-bank-pattern';
+    marker.setAttribute('role','note');
+    marker.setAttribute('aria-label',`P${pat+1} ${state}, other bank`);
+    marker.setAttribute('title',`P${pat+1} ${state} · other bank`);
+    marker.textContent=`P${pat+1}${suffix}`;
+    labels[ch].appendChild(marker);
+   }
   }
-  if(pending||playing){const state=new Element('span');state.className='cue-state';state.setAttribute('aria-hidden','true');state.textContent=pending?'QUEUED':'ACTIVE';cell.appendChild(state);}
-  cell.setAttribute('aria-label',parts[ch]+' P'+(p+1)+', '+(pending?'queued':playing?'active':firmware?'not active':targets[ch]===p?'selected in Draft, not loaded':'not loaded'));
- }
+  for(let p=start;p<end;p++){
+   const cell=ui.performCells[ch][p];cell.dataset.launchPart=ch;cell.textContent='P'+(p+1);cell.setAttribute('type','button');if(partColors[ch])cell.style['--cell-part']=partColors[ch];if(Number.isInteger(current?.[ch])&&current[ch]===p)cell.dataset.current='true';
+   const active=firmware?.ppat?.[ch]===p,queued=firmware?.pcue?.[ch]===p,confirming=pending?.part===ch&&pending.pat===p;
+   if(busy)cell.setAttribute('aria-disabled','true');
+   if(firmware){cell.dataset.firmwarePattern=queued?'queued':active?'active':'inactive';cell.setAttribute('aria-pressed',String(active||queued));}
+   else{
+    const selected=targets[ch]===p;
+    cell.setAttribute('aria-pressed',String(selected));
+    if(selected)cell.dataset.clipState='selected';
+   }
+   if(confirming)cell.dataset.cuePending='true';
+   if(active||queued||confirming){const state=new Element('span');state.className='cue-state';state.setAttribute('aria-hidden','true');state.textContent=confirming?'WAIT':queued?'QUEUED':'ACTIVE';cell.appendChild(state);}
+   const label=firmware?([confirming?'confirming':'',active?'active':'',queued?'queued':''].filter(Boolean).join(', ')||'inactive'):targets[ch]===p?'selected in Draft, not loaded':'not loaded';
+   cell.setAttribute('aria-label',`${parts[ch]} P${p+1}, ${label}`);
+  }
  }
  return '<div class="launch-scroll funkybeats-launcher" data-upstream="809e1e78">'+serialize(grid)+'</div>';
 }

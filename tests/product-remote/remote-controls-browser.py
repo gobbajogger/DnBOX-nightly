@@ -10,12 +10,19 @@ import asyncio, re
 import mimetypes
 import subprocess
 import tempfile
+import importlib.util
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 from playwright.async_api import async_playwright, expect
 DRAFT_LABEL=re.compile(r'^Draft( · .+)?$')  # DAW map: Draft / Live connection label
 
 ROOT = Path(__file__).resolve().parents[2]
+
+navigation_spec = importlib.util.spec_from_file_location('remote_navigation', Path(__file__).with_name('funkybeats-browser.py'))
+navigation = importlib.util.module_from_spec(navigation_spec)
+navigation_spec.loader.exec_module(navigation)
+open_workspace = navigation.open_workspace
+
 SOURCE = None
 ORIGIN = 'https://dnbox.test'
 SIZES = [(390, 844), (844, 390), (1024, 640), (1440, 900)]
@@ -37,14 +44,30 @@ async def serve(route):
 MOCK = r"""
 window.__dnr3Sent = [];
 window.__dnr3Replies = [];
-window.__installDnbox = async (answer) => {
+window.__installDnbox = async (answer, {patternCue = false, motion = false, breakSteps = false} = {}) => {
   const d = await import('/remote/dnr3.mjs');
   const listeners = new Set();
   let bpmX10 = 1250;
+  const ppat = Array(5).fill(0), pcue = Array(5).fill(127);
+  const motionPoints = [Array(16).fill(255), Array(16).fill(255)];
+  if (motion) { ppat[2] = 3; ppat[3] = 7; motionPoints[1][5] = 0; }
+  const caps = (patternCue ? d.CAP.CUE | d.CAP.WATCH : 0) |
+    (motion ? d.CAP.MOTION_MIAMI_CARRIER : 0) | (breakSteps ? d.CAP.STEP : 0);
   const input = {name: 'DnBOX',state: 'connected', addEventListener: (t, f) => listeners.add(f), removeEventListener: (t, f) => listeners.delete(f), open: async () => {}};
-  const reply = (op, seq, fields) => { const frame = d.encodeReply(op, seq, d.STATUS.OK, 1, fields); setTimeout(() => {
-    window.__dnr3Replies.push({op, fields}); listeners.forEach(f => f({data: frame}));
-  }, 1); };
+  let revision = 1;
+  const reply = (op, seq, fields) => { const frame = d.encodeReply(op, seq, d.STATUS.OK, revision, fields);
+    const send = () => { window.__dnr3Replies.push({op, fields}); listeners.forEach(f => f({data: frame})); };
+    if (op === d.OP.CUE && window.__holdCueReply) { window.__releaseCueReply = send; return; }
+    if (op === d.OP.STATE && window.__holdCuePreflight) {
+      window.__holdCuePreflight = false; window.__releaseCuePreflight = send; return;
+    }
+    setTimeout(send, 1);
+  };
+  window.__commitCue = part => {
+    ppat[part] = pcue[part]; pcue[part] = 127;
+    const frame = d.encodeNotify(++revision, d.NOTIFY_KIND.PATTERN, {ppat, pcue});
+    listeners.forEach(f => f({data: frame}));
+  };
   const output = {name: 'DnBOX',state: 'connected', open: async () => {}, send(bytes) {
     const b = Uint8Array.from(bytes);
     if (b[0] !== 0xF0) { window.__dnr3Sent.push({midi: Array.from(b)}); return; }
@@ -52,15 +75,25 @@ window.__installDnbox = async (answer) => {
     if (!answer) return;
     const f = r.fields;
     if (r.op === d.OP.TEMPO) bpmX10 = f.bpm_x10;
+    if (r.op === d.OP.CUE && patternCue && !window.__rejectCue) pcue[f.part] = f.pat;
+    if (r.op === d.OP.MOTION_SET && motion && f.pat === ppat[f.voice + 2] &&
+        motionPoints[f.voice]?.[f.step] === f.expect) {
+      motionPoints[f.voice][f.step] = f.value;
+      reply(r.op, r.seq, {value: f.value});
+      return;
+    }
     const out = {
-      [d.OP.HELLO]: {proto: 3, minor: 0, fw_commit: Array(20).fill(0), board: 1, caps: 0, npat: 32, nsteps: 64, ntracks: 11, ndrum: 11, clip_mode: 0, clk_src: 0, watch_max_hz: 30},
+      [d.OP.HELLO]: {proto: 3, minor: 0, fw_commit: Array(20).fill(0), board: 1, caps, npat: 32, nsteps: 64, ntracks: 11, ndrum: 11, clip_mode: 0, clk_src: 0, watch_max_hz: 30},
       [d.OP.OPEN]: {epoch: 1, lease_ms: 5000}, [d.OP.KEEPALIVE]: {}, [d.OP.CLOSE]: {},
+      [d.OP.WATCH]: {mask: f.mask}, [d.OP.CUE]: {part: f.part, pat: f.pat, ppat, pcue},
+      [d.OP.MOTION_GET]: motion && f.pat === ppat[f.voice + 2] ? {points: motionPoints[f.voice]} : undefined,
+      [d.OP.STEP_GET]: breakSteps && f.part === 4 ? {part: f.part, pat: f.pat, step: f.step, record: {on: 0, slice: 0}} : undefined,
       [d.OP.STEP_SET]: {part: f.part, pat: f.pat, step: f.step, record: f.record, pattern_crc: 0},
       [d.OP.PARAM_SET]: {kind: f.kind, a: f.a, b: f.b, c: f.c, value: f.value},
       [d.OP.PART_SET]: {part: f.part, pat: f.pat, field: f.field, value: f.value},
       [d.OP.TEMPO]: {bpm_x10: bpmX10},
-      [d.OP.STATE]: {playing: 0, clk_src: 0, clip_mode: 0, send_notes: 0, bpm_x10: bpmX10,
-        ppat: Array(5).fill(0), pcue: Array(5).fill(127), mute: 0, vmute: 0, part_off: 0, song_on: 0,
+      [d.OP.STATE]: {playing: Number(!!window.__playHardwareSong), clk_src: 0, clip_mode: 0, send_notes: 0, bpm_x10: bpmX10,
+        ppat, pcue, mute: 0, vmute: 0, part_off: 0, song_on: Number(!!window.__playHardwareSong),
         song_pos: 0, ch: [0, 1, 2, 3, 4], step_pos: Array(5).fill(127), pattern_crc: Array(32).fill(0)}}[r.op];
     if (out) reply(r.op, r.seq, out);
   }};
@@ -68,13 +101,15 @@ window.__installDnbox = async (answer) => {
 };
 """
 
-async def open_remote(browser, w, h):
+async def open_remote(browser, w, h, midi_timeout=None):
     context = await browser.new_context(viewport={'width': w, 'height': h}, has_touch=True)
     await context.route('**/*', serve)
     page = await context.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     await page.add_init_script('navigator.requestMIDIAccess=()=>{throw Error("no device in this test")};' + MOCK)
+    if midi_timeout:
+        await page.add_init_script(f'window.__DNBOX_MIDI_TIMEOUT = {midi_timeout}')
     await page.goto(ORIGIN + '/remote/')
     await expect(page.locator('#conn-state')).to_have_text(DRAFT_LABEL)
     return context, page, errors
@@ -212,7 +247,7 @@ async def keybed(page, w, h):
 
 async def reset_knob(page, w, h):
     await page.locator('[data-engine="chicago"]').click()
-    await page.locator('.tab[data-view="sound"]').click()
+    await open_workspace(page, 'sound')
     # DAW map: Sound controls are cards (label + glyph + value + unit); Enter opens precision controls, including Reset.
     knob = page.locator('#other-view .fwc[data-param]').first
     await expect(knob).to_be_visible()
@@ -235,13 +270,13 @@ async def reset_knob(page, w, h):
     await page.wait_for_function("s=>Math.abs(parseFloat(document.querySelector('#other-view .fwc[data-param]').style.getPropertyValue('--v'))-s)<1e-4", arg=start)
     # Step lanes: double-click (mouse) and double-tap (touch) reset the step to the default velocity 100.
     await page.locator('[data-engine="drum909"]').click()
-    await page.locator('.tab[data-view="roll"]').click()
+    await open_workspace(page, 'roll')
     lane = page.locator('#drum-lane [data-lane-step="0"]')
     await expect(lane).to_have_attribute('aria-label', 'Step 1, 1 notes, velocity 88')
     await lane.dblclick()
     await expect(page.locator('#drum-lane [data-lane-step="0"]')).to_have_attribute('aria-label', 'Step 1, 1 notes, velocity 100')
     await page.locator('[data-engine="chicago"]').click()
-    await page.locator('.tab[data-view="roll"]').click()
+    await open_workspace(page, 'roll')
     step = page.locator('#velocity [data-lane-step]').first
     await step.tap(); await step.tap()
     await expect(page.locator('#velocity [data-lane-step]').first).to_contain_text('100')
@@ -328,6 +363,84 @@ async def connection(page, w, h):
     await expect(page.locator('#tempo')).to_have_text('126 BPM')
     await expect(page.locator('#tempo-state')).to_have_text('Device')
 
+async def pattern_modes(page, w, h):
+    await open_workspace(page, 'patterns', touch=True)
+    live=page.get_by_role('button', name='Live Cue', exact=True)
+    draft=page.get_by_role('button', name='Draft Targets', exact=True)
+    pad=lambda part, pattern:page.locator(f'[data-launch-part="{part}"][data-pattern="{pattern}"]')
+    cues=lambda:page.evaluate('window.__dnr3Sent.filter(r=>r.op===0x24).map(r=>r.fields.pat)')
+    await page.evaluate('window.__installDnbox(true)')
+    await page.locator('#connect').tap()
+    await expect(page.locator('[data-clip-source=unsupported]')).to_be_visible()
+    await expect(live).to_be_disabled()
+    await pad(0,2).tap()
+    await expect(pad(0,2)).to_have_attribute('aria-pressed','true')
+    assert await cues()==[]
+    await page.locator('#connect').tap()
+    await expect(page.locator('#conn-state')).to_have_text(DRAFT_LABEL)
+    await page.evaluate('window.__installDnbox(true, {patternCue:true})')
+    await page.locator('#connect').tap()
+    await expect(live).to_be_enabled()
+    await expect(draft).to_have_attribute('aria-pressed','true')
+    await pad(1,4).tap()
+    await live.tap()
+    assert await cues()==[]
+    await page.get_by_role('button',name='P17–P32').tap()
+    await expect(page.get_by_label('P1 active, other bank').first).to_be_visible()
+    await page.evaluate('window.__holdCueReply = true')
+    target=pad(0,19)
+    await target.scroll_into_view_if_needed()
+    stationary = await target.bounding_box()
+    await target.tap()
+    await expect(target).to_have_attribute('data-cue-pending','true')
+    await expect(target).to_have_attribute('data-firmware-pattern','inactive')
+    assert await target.bounding_box() == stationary, 'Pending feedback moved a Live cue pad'
+    await page.wait_for_function('Boolean(window.__releaseCueReply)')
+    await page.evaluate('window.__holdCueReply = false; window.__releaseCueReply()')
+    await expect(target).to_have_attribute('data-firmware-pattern','queued')
+    assert await target.bounding_box() == stationary, 'Queued feedback moved a Live cue pad'
+    assert await cues()==[19]
+    await page.get_by_role('button',name='P1–P16').tap()
+    await expect(page.get_by_label('P20 queued, other bank')).to_be_visible()
+    await page.evaluate('window.__commitCue(0)')
+    await expect(page.get_by_label('P20 active, other bank')).to_be_visible()
+
+    await page.evaluate('window.__holdCuePreflight = true')
+    await pad(0,3).tap()
+    await page.wait_for_function('Boolean(window.__releaseCuePreflight)')
+    await page.locator('#patterns-song').tap()
+    await page.evaluate('window.__releaseCuePreflight()')
+    await page.locator('#song-add').tap()
+    await expect(page.locator('[data-song-pick="0"]')).to_have_value('2')
+    await expect(page.locator('[data-song-pick="1"]')).to_have_value('4')
+    await page.locator('#song-save').tap()
+    await page.locator('#song-patterns').tap()
+    await expect(draft).to_have_attribute('aria-pressed','true')
+    await expect(draft).to_be_focused()
+    await expect(pad(0,2)).to_have_attribute('aria-pressed','true')
+    assert await cues()==[19]
+
+    await page.evaluate('window.__rejectCue = true')
+    await live.tap()
+    await pad(0,3).tap()
+    await expect(page.get_by_text('Pattern was not confirmed.')).to_be_visible()
+    await expect(draft).to_have_attribute('aria-pressed','true')
+    await expect(pad(0,2)).to_have_attribute('aria-pressed','true')
+    assert await cues()==[19,3]
+
+    await live.tap()
+    await page.evaluate('window.__playHardwareSong = true')
+    await pad(0,5).tap()
+    await expect(page.get_by_text('Hardware Song playing.', exact=False)).to_be_visible()
+    await expect(draft).to_have_attribute('aria-pressed','true')
+    await expect(live).to_be_disabled()
+    await expect(pad(0,2)).to_have_attribute('aria-pressed','true')
+    assert await cues()==[19,3], 'Hardware Song became active before CUE preflight'
+    await page.evaluate('window.__playHardwareSong = false')
+    await page.get_by_role('button',name='Retry Live Cue').tap()
+    await expect(live).to_be_enabled()
+    await expect(draft).to_have_attribute('aria-pressed','true')
+
 async def draft_motion_feedback(page, w, h):
     # Draft shows local touch feedback. Firmware position and voice feedback need Live.
     await page.locator('[data-engine="drum909"]').click()
@@ -349,7 +462,7 @@ async def draft_motion_feedback(page, w, h):
 async def preset_banks(page, w, h):
     # SuperJ6 / Synth One: bank selector, then that bank's presets in the original order with real names.
     await page.locator('[data-engine="miami"]').click()
-    await page.locator('.tab[data-view="sound"]').click()
+    await open_workspace(page, 'sound')
     await page.locator('#sound-bank').select_option('JUNO')
     await expect(page.locator('#sound-preset-bank option')).to_have_count(13)
     await page.locator('#sound-preset-bank').select_option('3')
@@ -378,7 +491,7 @@ TYPED_SEQUENCE_MOCK = MOCK.replace(
     function ours(q) { return ctl[q.b] === id(q); }
     function isArp(q) { return arp[q.b] === id(q); }
     """).replace(
-    'caps: 0, npat', 'caps: d.CAP.PARAM|d.CAP.WATCH|d.CAP.BASS_BANK_GUARD|d.CAP.TYPED_SYNTH|d.CAP.SYNTH_OWNER, npat'
+    'board: 1, caps, npat', 'board: 1, caps: caps|d.CAP.PARAM|d.CAP.WATCH|d.CAP.BASS_BANK_GUARD|d.CAP.TYPED_SYNTH|d.CAP.SYNTH_OWNER, npat'
 ).replace(
     '    const out = {', """    if (r.op === d.OP.SYNTH_OWNER) {
       if (f.slot === 1 && window.__observeBassBOwner) {
@@ -487,8 +600,8 @@ async def main():
             n = 0
             try:
                 for w, h in SIZES:
-                    for case in (drums_default, pages_and_params, accent_row, break_screen, tempo, keybed, reset_knob, midi_unavailable_and_denied, connection, draft_motion_feedback, preset_banks, first_load_draft_arp, adjacent_arp_steps):
-                        context, page, errors = await open_remote(browser, w, h)
+                    for case in (drums_default, pages_and_params, accent_row, break_screen, tempo, keybed, reset_knob, midi_unavailable_and_denied, connection, pattern_modes, draft_motion_feedback, preset_banks, first_load_draft_arp, adjacent_arp_steps):
+                        context, page, errors = await open_remote(browser, w, h, midi_timeout=2000 if case is pattern_modes else None)
                         await case(page, w, h)
                         assert not errors, errors
                         await context.close(); n += 1

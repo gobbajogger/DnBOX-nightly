@@ -17,7 +17,7 @@ async def touch_card(browser):
         await page.route('**/*', mix.layout.serve)
         await page.goto(mix.layout.ORIGIN + '/remote/')
         await page.locator('[data-engine=chicago]').tap()
-        await page.locator('[data-tab][data-view=sound]').tap()
+        await mix.layout.open_workspace(page, 'sound', touch=True)
         card = page.locator('.daw-sound .fwc[data-param]').first
         label = card.locator('.fwc-label')
         region = card.locator('[data-scalar-drag].glyph')
@@ -66,7 +66,7 @@ async def main():
             await page.goto(mix.layout.ORIGIN + '/remote/')
             await page.evaluate(mix.PEER)
             await page.locator('[data-engine=drum909]').click()
-            await page.locator('[data-tab][data-view=sound]').click()
+            await mix.layout.open_workspace(page, 'sound')
             await page.locator('#connect').click()
             await expect(page.locator('#conn-state')).to_have_text('Live')
             control = page.locator('[data-sound-control=live][data-param$="1:0:0:0"]').first

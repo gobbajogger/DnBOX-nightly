@@ -66,7 +66,7 @@ async def stop(page):
 
 async def select_source(page, voice):
     await page.locator('[data-engine="'+('chicago' if voice == 0 else 'miami')+'"]').click()
-    await page.locator('[data-view="sound"]').click()
+    await core.open_workspace(page, 'sound')
     await page.locator('[data-sound-source="emulator"]').click()
     await expect(page.locator(control(voice, 0))).to_be_enabled()
 
@@ -176,7 +176,7 @@ async def cases(origin, meta):
                     authored = []
                     for part, bank in [('chicago', 'JUNO'), ('miami', 'CHICAGO')]:
                         await page.locator('[data-engine="'+part+'"]').click()
-                        await page.locator('[data-view="sound"]').click()
+                        await core.open_workspace(page, 'sound')
                         await page.locator('#sound-bank').select_option(bank)
                         parameter = page.locator('.source-sound-list button[data-param]').first
                         identity = await parameter.get_attribute('data-param')
@@ -191,7 +191,7 @@ async def cases(origin, meta):
                         assert float(await field.input_value()) == changed
                         authored.append({'id': identity, 'value': changed, 'before': value, 'part': part, 'bank': bank})
                     await page.locator('[data-engine="chicago"]').click()
-                    await page.locator('[data-view="roll"]').click()
+                    await core.open_workspace(page, 'roll')
                     note = page.locator('#roll-grid [data-note]').first
                     note_id = await note.get_attribute('data-note')
                     before_note = await note.get_attribute('aria-label')
@@ -210,7 +210,7 @@ async def cases(origin, meta):
                             # Refuse Bass A's actual boot engine (Miami), preserving
                             # native choice and Draft selection until panel input.
                             await page.locator('[data-engine="chicago"]').click()
-                            await page.locator('[data-view="sound"]').click()
+                            await core.open_workspace(page, 'sound')
                             refused = await page.evaluate('soundErrors.length')
                             await page.locator('[data-sound-source="emulator"]').click()
                             await page.wait_for_function('n=>soundErrors.length>n', arg=refused)
@@ -334,7 +334,7 @@ async def cases(origin, meta):
                         if retirement == 'source':
                             await page.locator('[data-sound-source="draft"]').click()
                         elif retirement == 'view':
-                            await page.locator('[data-view="roll"]').click()
+                            await core.open_workspace(page, 'roll')
                         else:
                             await stop(page)
                             await page.locator('[data-sound-source="draft"]').click()
@@ -358,7 +358,7 @@ async def cases(origin, meta):
                             await turn(page, 0, -1)
                             await turn(page, 3, -1)
                         await page.locator('[data-engine="chicago"]').click()
-                        await page.locator('[data-view="sound"]').click()
+                        await core.open_workspace(page, 'sound')
                         await page.evaluate('nativeContext.suspend()')
                         requests = await page.evaluate('soundRequests.length')
                         await page.locator('[data-sound-source="emulator"]').click()
@@ -368,7 +368,7 @@ async def cases(origin, meta):
                         if retirement == 'source':
                             await page.locator('[data-sound-source="draft"]').click()
                         elif retirement == 'view':
-                            await page.locator('[data-view="roll"]').click()
+                            await core.open_workspace(page, 'roll')
                         else:
                             await stop(page)
                             await page.locator('[data-sound-source="draft"]').click()
@@ -394,7 +394,7 @@ async def cases(origin, meta):
                     # is a valid no-write refusal; an old voice0 reply is never an
                     # admission for the current voice1 UI.
                     await page.locator('[data-engine="chicago"]').click()
-                    await page.locator('[data-view="sound"]').click()
+                    await core.open_workspace(page, 'sound')
                     await page.evaluate('nativeContext.suspend()')
                     await page.locator('[data-sound-source="emulator"]').click()
                     retired_read = await page.evaluate('soundRequests.at(-1)')
@@ -443,7 +443,7 @@ async def cases(origin, meta):
                     await stop(page)
                     await page.locator('[data-sound-source="draft"]').click()
                     await page.locator('[data-engine="chicago"]').click()
-                    await page.locator('[data-view="roll"]').click()
+                    await core.open_workspace(page, 'roll')
                     await expect(page.locator('[data-note="'+note_id+'"]')).to_have_attribute('aria-label', edited_note)
                     assert await draft_bytes(page) == draft, 'Native source changed exported Draft bytes'
                     await page.locator('#undo').click()
@@ -458,7 +458,7 @@ async def cases(origin, meta):
                             expected = change['before'] if direction == 'undo' else change['value']
                             draft_values[change['id']] = expected
                             await page.locator('[data-engine="'+change['part']+'"]').click()
-                            await page.locator('[data-view="sound"]').click()
+                            await core.open_workspace(page, 'sound')
                             await expect(page.locator('[data-sound-source="draft"]')).to_have_attribute('aria-pressed', 'true')
                             await expect(page.locator('#sound-bank')).to_have_value(change['bank'])
                             await page.locator('[data-param="'+change['id']+'"]').press('Enter')
@@ -471,7 +471,7 @@ async def cases(origin, meta):
                                 assert parameters[identity] == value
                     await page.locator('#redo').click()
                     await page.locator('[data-engine="chicago"]').click()
-                    await page.locator('[data-view="roll"]').click()
+                    await core.open_workspace(page, 'roll')
                     await expect(page.locator('[data-note="'+note_id+'"]')).to_have_attribute('aria-label', edited_note)
                     assert await draft_bytes(page) == draft, 'Draft Sound Undo/Redo did not restore exact authored bytes'
                     assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth')

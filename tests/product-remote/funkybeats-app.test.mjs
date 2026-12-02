@@ -18,7 +18,7 @@ const views=['roll','drums','locks','sound','mix','patterns','song','files'].map
 const documentListeners={};
 globalThis.document={activeElement:null,getElementById:get,querySelectorAll:s=>s==='[data-view]'?views:s==='[data-mode]'?modes:[],querySelector:()=>new Node(),addEventListener(t,f){(documentListeners[t]??=[]).push(f)}};
 const windowListeners={};globalThis.window={addEventListener(t,f){(windowListeners[t]??=[]).push(f)}};
-globalThis.fetch=async p=>({ok:true,text:async()=>fs.readFileSync(new URL(p,base),'utf8'),json:async()=>JSON.parse(fs.readFileSync(new URL(p,base),'utf8'))});
+globalThis.fetch=async p=>new Response(fs.readFileSync(new URL(p,base)));
 get('zoom').value='1';get('lane-kind').value='velocity';get('part').value='chicago';get('part').selectedOptions=[{textContent:'Bass A Chicago'}];
 await import(new URL('app.mjs?correctionProbe='+(bootId++),base));
 const view=v=>views.find(x=>x.dataset.view===v).onclick();

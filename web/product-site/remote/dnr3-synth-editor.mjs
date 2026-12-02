@@ -57,7 +57,7 @@ export function renderSynthEditor(state,section='sound'){
    }else content=group(controls,state.busy,engine.toLowerCase());
  }
  const caption=state.busy?'Verifying firmware readback…':controls.length?controls.length+' controls confirmed':'No controls for this view were reported by this firmware.';
- return '<section data-synth-editor="'+section+'" data-sound-source="firmware"><h2>'+label+' · '+engine+slot+'</h2><p role="status">'+esc(caption)+'</p>'+
+ return '<section data-synth-editor="'+section+'" data-sound-source="firmware"><h2>'+label+' · '+engine+slot+' · Live</h2><p role="status">'+esc(caption)+'</p>'+
    (state.typed&&state.ownerGuard===false?'<p>Read only: this firmware cannot confirm which synth owns an edit.</p>':'')+
    (state.message?'<p role="status">'+esc(state.message)+'</p>':'')+
    (state.typed&&controls.length?'<p>Controls reported by this firmware. Numeric values are device detents.</p>':'')+

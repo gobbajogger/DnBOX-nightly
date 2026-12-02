@@ -73,7 +73,11 @@ def main():
                     for part in ['drum909', 'drum808', 'chicago', 'miami']:
                         page.locator('#part').select_option(part)
                         for view in ['roll', 'sound', 'mix']:
-                            page.locator('nav.tabs [data-view="'+view+'"]').click()
+                            tab = page.locator('nav.tabs [data-view="'+view+'"]')
+                            chooser = page.locator('#workspace-picker')
+                            if chooser.is_visible() and not tab.is_visible():
+                                chooser.click()
+                            tab.click()
                             page.evaluate('document.fonts.ready')
                             result = gate.collect_structural(page)
                             report['actualSources'].append({'source': label, 'status': 'RUN', 'viewport': [w, h], 'part': part, 'view': view, 'exit': 0 if result['accepted'] else 1, 'result': result})

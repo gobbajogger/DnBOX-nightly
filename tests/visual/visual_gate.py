@@ -155,6 +155,9 @@ def current_header_actions(page):
     """Exercise the actual header, not an aria-current-only inspection."""
     for view in ('sound', 'mix', 'patterns', 'song', 'locks', 'files', 'roll'):
         tab = page.locator(f'nav.tabs [data-view="{view}"]')
+        chooser = page.locator('#workspace-picker')
+        if chooser.is_visible() and not tab.is_visible():
+            chooser.click()
         tab.click()
         if tab.get_attribute('aria-current') != 'page':
             raise AssertionError(f'{view} navigation did not select its workspace')

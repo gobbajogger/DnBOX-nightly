@@ -5,6 +5,23 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {TRACKS,LAUNCH_PART_IDS,launchColors,currentPatterns} from '../../web/product-site/remote/daw-ui.mjs';
 import {renderFunkyBeatsLauncher} from '../../web/product-site/remote/funkybeats-view.mjs';
+
+test('A compact Live bank shows off-bank confirmations and marks an unconfirmed cue separately',()=>{
+  const html=renderFunkyBeatsLauncher({parts:PARTS,targets:[7,null,null,null,null],bank:0,
+    firmware:{ppat:[18,0,0,0,0],pcue:[20,127,127,127,127]},pending:{part:0,pat:3},busy:true});
+  assert.match(html,/aria-label="P19 active, other bank"[^>]*>P19 Active</);
+  assert.match(html,/aria-label="P21 queued, other bank"[^>]*>P21 Queued</);
+  assert.match(html,/aria-label="909 P4, confirming"[^>]*>P4<span[^>]*>WAIT</);
+  assert.doesNotMatch(html,/aria-label="909 P4, queued/);
+  assert.doesNotMatch(html,/selected in Draft/);
+  assert.equal((html.match(/data-launch-part=/g)||[]).length,80);
+});
+
+test('A compact Draft bank shows a stored off-bank target beside its track',()=>{
+  const html=renderFunkyBeatsLauncher({parts:PARTS,targets:[31,null,null,null,null],bank:0});
+  assert.match(html,/aria-label="P32 Draft target, other bank"[^>]*>P32</);
+  assert.doesNotMatch(html,/active, other bank|queued, other bank/);
+});
 import {PARTS} from '../../web/product-site/remote/workspace.mjs';
 const SONG={drum909:'#ff9628',drum808:'#ff4840',breaks:'#d678ff',chicago:'#82f05a',miami:'#46cdff'};
 test('assigned colours are the Song part colours in launcher row order, none undefined',()=>{

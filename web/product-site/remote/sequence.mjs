@@ -17,12 +17,31 @@ export class SequenceDraft extends RollDraft{
  toggleHit(track,note,start){if(!['drum909','drum808'].includes(track)||!Number.isInteger(start)||start<0||start>=this.endSample)throw Error('Invalid drum step');const found=this._notes.find(n=>n.track===track&&n.note===note&&n.start===start);if(found){this.selectIds([found.id]);this.deleteSelected();return null;}const id=this.add({track,note,start,end:start+1,velocity:100,channel:9});const n=this._notes.find(n=>n.id===id);n.end=start;n.pulse=true;return id;}
  changes(){const ids=new Set([...this.original.map(n=>n.id),...this._notes.map(n=>n.id)]);return [...ids].flatMap(id=>{const before=this.original.find(n=>n.id===id)??null,after=this._notes.find(n=>n.id===id)??null;return JSON.stringify(before)===JSON.stringify(after)?[]:[{id,track:(after??before).track,before:structuredClone(before),after:structuredClone(after),status:'local-draft'}];});}
 }
+export const ARRANGEMENT_ROW_LIMIT=1024;
 export class Arrangement{
  constructor(){this.rows=[];this.history=[];this.future=[];}
  save(next){this.history.push(structuredClone(this.rows));this.future=[];this.rows=next;}
  check(row){if(!Array.isArray(row.patterns)||row.patterns.length!==5||row.patterns.some(n=>!Number.isInteger(n)||n<0||n>31)||!Number.isInteger(row.repeats)||row.repeats<1||row.repeats>8)throw Error('Invalid song row');return row;}
- add(patterns,repeats=1){this.save([...this.rows,this.check({patterns:[...patterns],repeats})]);}
+ add(patterns,repeats=1){
+  if(this.rows.length>=ARRANGEMENT_ROW_LIMIT)throw RangeError('Song has 1024 rows');
+  this.save([...this.rows,this.check({patterns:[...patterns],repeats})]);
+ }
  update(i,patch){if(!this.rows[i]||Object.keys(patch).some(k=>!['patterns','repeats'].includes(k)))throw Error('Invalid song row');const row=this.check({...structuredClone(this.rows[i]),...structuredClone(patch)});this.save(this.rows.map((r,j)=>i===j?row:r));}
+ remove(index){
+  this.checkIndex(index);
+  this.save(this.rows.filter((_,i)=>i!==index));
+ }
+ move(from,to){
+  this.checkIndex(from);
+  this.checkIndex(to);
+  if(from===to)return;
+  const rows=[...this.rows], [row]=rows.splice(from,1);
+  rows.splice(to,0,row);
+  this.save(rows);
+ }
+ checkIndex(index){
+  if(!Number.isInteger(index)||index<0||index>=this.rows.length)throw RangeError('Invalid song row');
+ }
  undo(){if(!this.history.length)return;this.future.push(this.rows);this.rows=this.history.pop();}
  redo(){if(!this.future.length)return;this.history.push(this.rows);this.rows=this.future.pop();}
 }

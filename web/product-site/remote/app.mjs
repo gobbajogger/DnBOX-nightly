@@ -15,19 +15,22 @@ import{mixerDisplay}from'./mixer-format.mjs';
 import{continuousMixGroup}from'./dnr3-mix.mjs';
 import{waveDisplay}from'./wave-display.mjs';
 import{verticalGrid}from'./grid.mjs';import{createPlayhead,tempoFrom,STEPS_PER_BAR,STEPS_PER_BEAT}from'./playhead.mjs';
-import{WorkspaceDraftFile}from'./draft-file.mjs';
+import{WorkspaceDraftFile,workspaceDraftChanges}from'./draft-file.mjs';
+import{readDraftSource,V1_DRAFT_SOURCES}from'./draft-identity.mjs';
+import{FIRMWARE_ENGINES_SHA256,PRESET_BANKS_SHA256}from'./bass-engines.mjs';
+import{FIRMWARE_LABELS_SHA256}from'./firmware-labels.mjs';
 import{bindDraftFiles}from'./draft-ui.mjs';
 import{SourceSounds}from'./sound.mjs';
 import{WorkspaceTimeline}from'./timeline.mjs';
 import{sourceFrame}from'./frame.mjs';
 import{MotionDraft}from'./motion.mjs';
-import{renderLiveMotion,bindLiveMotion}from'./dnr3-motion.mjs';
+import{renderLiveMotion,bindLiveMotion,motionWaveOptions}from'./dnr3-motion.mjs';
 import{createLiveClips}from'./dnr3-clips.mjs';
 import{createChicagoView}from'./dnr3-chicago.mjs';
 import{createPartSoundControls}from'./dnr3-sound-controls.mjs';
 import{renderSynthEditor}from'./dnr3-synth-editor.mjs';
 import{createSynthView}from'./dnr3-typed-synth.mjs';
-import{SequenceDraft,chanceDomain,chanceFromDrag,Arrangement}from'./sequence.mjs';
+import{SequenceDraft,chanceDomain,chanceFromDrag,Arrangement,ARRANGEMENT_ROW_LIMIT}from'./sequence.mjs';
 import{ParameterGesture}from'./parameter.mjs';
 import{PARTS,DESTINATIONS,LaunchSelection,bindRollPointers,liveRollAdmit}from'./workspace.mjs';
 import{groupsFromCatalog}from'./model.mjs';import{RollDraft,RollGesture,pointAt}from'./roll.mjs';
@@ -37,10 +40,14 @@ import{CAP,NOTIFY_KIND}from'./dnr3.mjs';
 import{TRACKS,trackOf,launchColors,currentPatterns,VOICE_NAMES,unitText,soundRows,refLabel,card as fwCard,stateCard,sectionsHtml,helpHtml,moveFocus,roleGlyph,firmwareGlyph}from'./daw-ui.mjs';import{publicName}from'./bass-engines.mjs';import{startingBreakName,STARTING_BREAK_NAMES}from'../starting-break-names.mjs';
 import{mountBassRoll}from'./dnr3-bass-roll.mjs';
 import{mountDnr3Link,paramEdit,prefFromId,bassParamPref}from'./dnr3-link.mjs';import{mountTempoControl}from'./tempo-control.mjs';import{mountResetGesture,applyRangeReset}from'./reset-gesture.mjs';import{mountKeybedScroll}from'./keybed-scroll.mjs';import{laneDefault}from'./lane.mjs';import{padOn,padOff}from'./midi-out.mjs';import{renderDrumNav,renderDrumParams,drumOptions,optionDefaults,formatOption,PAGE_STEPS}from'./drum-options.mjs';import{engineOptions,presetSelect,firmwareOnlyBank,firmwareSoundControls,FIRMWARE_ENGINES,bankValues,presetBanksFor,presetFirmwareIndex}from'./bass-engines.mjs';
-import{LANE_KINDS,LANE_WORDS,nextLane,chanceFromLane,panFromLane,velocityFromLane,pitchOffsetFromLane,laneFraction,laneText,laneP,RAIL_OFFSET,CHANCE_SPLIT}from'./lane.mjs';
+import{LANE_KINDS,LANE_WORDS,PITCH_RANGE,nextLane,chanceFromLane,panFromLane,velocityFromLane,pitchOffsetFromLane,laneFraction,laneText,laneP,RAIL_OFFSET,CHANCE_SPLIT}from'./lane.mjs';
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const sourceFiles=['trace','catalog','components','source-sounds'],sourceIdentity={};
-const[trace,catalog,components,soundSource]=await Promise.all(sourceFiles.map(async p=>{const r=await fetch(p+'.json');if(!r.ok)throw Error('Example unavailable');const text=await r.text();sourceIdentity[p]=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),v=>v.toString(16).padStart(2,'0')).join('');return JSON.parse(text);}));
+const draftSources=await Promise.all(V1_DRAFT_SOURCES.map(readDraftSource));
+const [trace,catalog,components,soundSource]=draftSources.map(source=>source.data);
+const sourceIdentity={
+ ...Object.fromEntries(V1_DRAFT_SOURCES.map((name,index)=>[name,draftSources[index].sha256])),
+ 'firmware-labels':FIRMWARE_LABELS_SHA256,'firmware-engines':FIRMWARE_ENGINES_SHA256,'preset-banks':PRESET_BANKS_SHA256,
+};
 // Names and value text as the instrument's screen shows them (firmware-labels.json).
 for(const screen of components.screens)for(const c of screen.controls){const n=firmwareName(c.identity),v=firmwareValue(c.identity,Number(c.context.raw));if(n)c.context.name=n;if(v!==null)c.context.display=v;}
 function fwIdentity(id){const t=String(id).split('|').pop().split(':');return t.length===5?t.slice(0,4).join(':'):id;}
@@ -133,10 +140,11 @@ function editorHistory(){
   if(confirmedChicago?.phase==='ready'||confirmedChicago?.phase==='loading')return 'chicago';
  }
  if(view==='roll'&&synthSequenceOpen)return 'device';
+ if(view==='roll'&&$('part').value==='breaks'&&breakView==='slices'&&breakGeneratorParam(activeParameter))return 'draft';
  if((view==='roll'&&$('roll-view')?.dataset.bassRollSource==='firmware')||
     (view==='roll'&&$('part')?.value==='breaks'&&breakView==='slices'&&breakSteps.mode()==='firmware')||
     (view==='drums'&&supportsDrumPages(remoteLink.drumClient()))||
-    (view==='patterns'&&clipView?.source!=='draft')||view==='locks')return 'device';
+    (view==='patterns'&&clipView?.mode==='live')||view==='locks')return 'device';
  return 'draft';
 }
 function syncEditScope(){
@@ -152,8 +160,9 @@ function syncEditScope(){
 }
 function syncHistory(){
  const h=editorHistory(),native=h==='part-sound'?{canUndo:partSound.canUndo()}:h==='chicago'?confirmedChicago:h==='mix'||h==='emulator'?nativeEditState():null;
- for(const id of ['undo','motion-undo','song-undo'])if($(id))$(id).disabled=h==='draft'?!timeline.canUndo:!native?.canUndo;
- for(const id of ['redo','motion-redo','song-redo'])if($(id))$(id).disabled=h!=='draft'||!timeline.canRedo;
+ for(const id of ['undo','motion-undo'])if($(id))$(id).disabled=h==='draft'?!timeline.canUndo:!native?.canUndo;
+ for(const id of ['redo','motion-redo'])if($(id))$(id).disabled=h!=='draft'||!timeline.canRedo;
+ if($('song-undo'))$('song-undo').disabled=timeline.past.at(-1)?.label!=='Song';
  syncEditScope();
 }
 function status(message){$('status').className=message?'status-message':'sr-only';const chicago=view==='sound'&&remoteLink?.connected()&&confirmedChicago?.phase==='ready';const native=chicago||nativeEditing();const ns=chicago?confirmedChicago:native?nativeEditState():null;const source=view==='mix'||chicago?'Firmware':'Emulator';$('status').textContent=message??(native?(ns?.phase==='ready'?(view==='mix'?'Mix':'Sound')+' · '+source:ns?.phase==='busy'?'Updating '+source.toLowerCase():source+' controls unavailable'):null)??connectionLabel();syncHistory();}
@@ -249,6 +258,55 @@ const rollActions=$('roll-actions-dialog');
 if(rollActions){
  const opener=$('roll-actions');
  const stepField=$('roll-add-step'), pitchField=$('roll-add-pitch');
+ const laneEditor=$('roll-lane-editor'),lanePick=$('roll-lane-kind'),laneStep=$('roll-lane-step');
+ const laneTargetLabel=$('roll-lane-target-label'),laneTarget=$('roll-lane-target');
+ const laneValue=$('roll-lane-value'),applyLane=$('roll-lane-apply');
+ const detents={
+  velocity:Array.from({length:127},(_,i)=>i+1),
+  chance:chanceDomain,
+  pitch:Array.from({length:2*PITCH_RANGE+1},(_,i)=>i-PITCH_RANGE),
+  pan:Array.from({length:101},(_,i)=>panFromLane(i/100)),
+ };
+ const laneGroups=()=>stepGroups(notes(),trace.endSample);
+ const targetGroup=()=>{
+  const group=laneGroups()[Number(laneStep.value)];
+  if(!group||laneTargetLabel.hidden)return group;
+  const target=group.notes.find(note=>note.id===laneTarget.value);
+  return target?{step:group.step,notes:[target]}:group;
+ };
+ const checkLaneValue=()=>{applyLane.disabled=laneValue.disabled||laneValue.value==='';};
+ function paintLaneValue(){
+  const kind=lanePick.value,group=targetGroup(),targets=group?.notes??[];
+  const readouts=new Set(targets.map(note=>laneText(kind,note,laneBase(note))));
+  const label=readouts.size===1?[...readouts][0]:null;
+  laneValue.innerHTML='<option value="">Choose value</option>'+(detents[kind]??[]).map(value=>{
+   const text=kind==='pan'?formatPan(value):kind==='pitch'?(value>0?'+':'')+value+'st':String(value);
+   return `<option value="${value}"${text===label?' selected':''}>${text}</option>`;
+  }).join('');
+  laneValue.disabled=!targets.length;
+  checkLaneValue();
+ }
+ function paintLaneTargets(){
+  const targets=laneGroups()[Number(laneStep.value)]?.notes??[];
+  laneTargetLabel.hidden=targets.length<2||!['velocity','chance'].includes(lanePick.value);
+  laneTarget.innerHTML='<option value="">All notes</option>'+targets.map(note=>
+   `<option value="${esc(note.id)}">${name(note.note)}</option>`).join('');
+  paintLaneValue();
+ }
+ lanePick.onchange=laneStep.onchange=paintLaneTargets;
+ laneTarget.onchange=paintLaneValue;
+ laneValue.onchange=checkLaneValue;
+ applyLane.onclick=()=>{
+  const kind=lanePick.value,group=targetGroup();
+  if(liveRoll()||!group?.notes.length||applyLane.disabled)return;
+  const value=kind==='chance'?laneValue.value:Number(laneValue.value);
+  rollBinding.cancel();cancelStepLane();
+  for(const note of group.notes)laneBases.set(note.id,laneBases.get(note.id)??note.note);
+  $('lane-kind').value=kind;
+  selected=group.notes[0].id;
+  laneGesture.setValue(group,kind,value);
+  rollActions.close();
+ };
  stepField.innerHTML=Array.from({length:16},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');
  pitchField.innerHTML=Array.from({length:128},(_,i)=>`<option value="${i}">${name(i)}</option>`).join('');
  opener.onclick=()=>{
@@ -256,6 +314,16 @@ if(rollActions){
   const cursor=(!live&&gesture.insert)||{sample:note?.start??0,note:note?.note??48};
   stepField.value=String(Math.min(16,gesture.stepOf(cursor.sample)+1));
   pitchField.value=String(cursor.note);
+  laneEditor.hidden=live;
+  if(!live){
+   const kinds=LANE_KINDS.filter(kind=>kind!=='chance'||$('part').value!=='breaks');
+   lanePick.innerHTML=kinds.map(kind=>`<option value="${kind}">${LANE_WORDS[kind]}</option>`).join('');
+   lanePick.value=kinds.includes(laneKind())?laneKind():kinds[0];
+   const groups=laneGroups(),at=groups.find(group=>group.notes.some(target=>target.id===note?.id));
+   laneStep.innerHTML=groups.map(group=>`<option value="${group.step}"${group.notes.length?'':' disabled'}>${group.step+1}</option>`).join('');
+   laneStep.value=String(at?.step??groups.find(group=>group.notes.length)?.step??'');
+   paintLaneTargets();
+  }
   rollActions.querySelectorAll('[data-note-action]:not([data-note-action="Add"])').forEach(button=>{
    button.disabled=live||!note||(button.hasAttribute('data-resize')&&!!note.pulse);
   });
@@ -361,7 +429,9 @@ const nativeEditing=()=>view==='mix'&&nativeMixMode||view==='sound'&&nativeSound
 const nativeEditState=()=>view==='mix'?nativeMix.snapshot():nativeSound()?.snapshot();
 function retireNativeSound(){++nativeSoundGeneration;nativeSoundRetry=null;nativeSoundMode=false;for(const state of nativeSounds)state.close();}
 function nativeSoundDisplay(id){const row=nativeSound()?.snapshot().displays.get(soundKey(id));return row?row.display+(row.unit?' '+row.unit:''):'—';}
-function soundSourceBar(){return '';}
+function soundSourceBar(){
+ return remoteLink?.connected()&&soundSlot()>=0&&!nativeSoundMode?'<p class="sound-owner">Draft</p>':'';
+}
 async function chooseSoundSource(source){cancelParameters();retireNativeSound();if(source==='draft'){other();return;}const endpoint=localInstrument.controlEndpoint(),voice=soundSlot();nativeSoundMode=true;const generation=nativeSoundGeneration;if(!endpoint||voice<0||typeof nativeSoundFactory!=='function'){other();return;}try{await nativeSounds[voice].connect(nativeSoundFactory({...endpoint,voice}));}catch{if(generation===nativeSoundGeneration&&view==='sound'&&nativeSoundMode)status('Emulator Sound unavailable');}}
 function runSoundAction(operation){const generation=nativeSoundGeneration,state=nativeSound();nativeSoundRetry=null;const action=operation.kind==='undo'?state.undo():state.change(operation.key,operation.value);void action.catch(error=>{if(generation!==nativeSoundGeneration||view!=='sound'||!nativeSoundMode||nativeSound()!==state)return;if(error?.code==='busy'&&error.noWrite===true){nativeSoundRetry=operation;other();status('Emulator busy · Retry '+(operation.kind==='undo'?'Undo':'edit'));}else status('Emulator Sound unavailable');});}
 function nativeSoundControls(){const state=nativeSound()?.snapshot();if(!state||!['ready','busy'].includes(state.phase))return '<p role="status">Emulator Sound unavailable</p>';const slot=soundSlot(),rows=sourceSounds.controls('CHICAGO',slot).filter(c=>soundKey(c.id));let section='';return '<h2>CHICAGO · '+(slot?'B':'A')+' · Emulator</h2>'+(nativeSoundRetry?'<button type="button" data-sound-retry>Retry '+(nativeSoundRetry.kind==='undo'?'Undo':'edit')+'</button>':'')+'<div class="source-sound-list">'+rows.map(c=>{const heading=c.sourceSection!==section?'<h3>'+esc(c.sourceSection)+'</h3>'+(envelopeRows(c)?envelopeGraph('CHICAGO',slot,rows.filter(envelopeRows)):''):'';section=c.sourceSection;const value=state.values.get(soundKey(c.id));return heading+renderTypedFunkyBeatsParameter({id:c.id,label:c.label,value,min:c.min,max:c.max,step:1,display:nativeSoundDisplay(c.id),enabled:state.phase==='ready',engine:'chicago'});}).join('')+'</div>';}
@@ -403,15 +473,46 @@ function wearPanel() {
  const value = runtimeMixValue(wearId,parameterDraft.get(wearId) ?? 64);
  return '<section class="mix-panel"><h3>Tape</h3><div class="encoder-grid"><button type="button" class="parameter encoder" data-param="'+wearId+'" data-mix-param-label="Tape Wear" aria-label="Tape Wear '+wearDisplay(value)+'"><span class="glyph" data-glyph-fn="TAPE" data-glyph-engine="mixer" data-glyph-value="'+wearGlyph(value)+'"></span><output data-param-value="'+wearId+'">'+wearDisplay(value)+'</output><span>Wear</span></button></div></section>';
 }
+function captureDraftChanges(){
+ return workspaceDraftChanges(draftCodec.capture(draftState,draftContext()),draftCodec);
+}
 function changeLines(){
- const lines=model.changes().map(c=>{const describe=n=>n?`${name(n.note)}, velocity ${n.velocity}, start ${n.start}, end ${n.end}, chance ${n.chance??'not set'}${n.pulse?', pulse':''}`:'deleted';return `Notes · ${c.track}: ${c.before?describe(c.before):'new'} → ${describe(c.after)}`;});
- for(const[id,value]of parameterDraft){const base=parameterBaseline.get(id);if(base&&value!==base.value){const identity=parameterIdentity.get(id)??base;const shown=v=>isPanLabel(identity.label)?formatPan(v):v;lines.push(`Parameter · ${identity.context?identity.context+' · ':''}${identity.label}: ${shown(base.value)} → ${shown(value)}`);}}
- for(const[id,value]of fwDraft){const q=firmwareParam(id.slice(4));const base=Math.min(q?.max??0,Math.max(0,q?.default??0));if(q&&value!==base){const identity=parameterIdentity.get(id);lines.push(`Parameter · ${identity?.context?identity.context+' · ':''}${identity?.label??q.name}: ${fwText(id,q.name,base)} → ${fwText(id,q.name,value)}`);}}
- if(JSON.stringify(breakSequence)!==JSON.stringify(emptyBreakSequence()))lines.push('BREAK · '+breakSequence.rate+' · '+breakSequence.slices.filter(Boolean).length+' assigned slices · loops '+breakSequence.loops.map(id=>id??'NO LOOP').join(' / '));
- motion.values.forEach((value,i)=>{if(value!==null)lines.push(`Motion · MIAMI Wave · Step ${i+1}: unset → ${value} raw`);});
- TRACKS.forEach(t=>{const pattern=launch.targets[t.index];if(pattern!==null)lines.push(`Launch · ${t.label}: P${pattern+1}`);});
- soundBanks.forEach((bank,i)=>{const base=defaultSoundBanks[i];if(bank!==base)lines.push(`Sound bank · ${PARTS[i+2]}: ${base} → ${bank}`);});
- arrangement.rows.forEach((r,i)=>lines.push(`Song row ${i+1}: ${TRACKS.map(t=>'P'+(r.patterns[t.index]+1)).join(' / ')} · ${r.repeats} repeat${r.repeats===1?'':'s'}`));return lines.map(l=>l.replace(/\bJUNO\b/g,'SUPERJ6'));
+ const noteText=n=>`${name(n.note)}, velocity ${n.velocity}, start ${n.start}, end ${n.end}, chance ${n.chance??'not set'}${n.pan===undefined?'':', pan '+formatPan(n.pan)}${n.pitchOffset===undefined?'':', pitch offset '+n.pitchOffset}${n.pulse?', pulse':''}`;
+ const changes=captureDraftChanges();
+ const trackRank=part=>TRACKS.findIndex(track=>track.index===part);
+ changes.sort((a,b)=>a.type==='launch'&&b.type==='launch'?trackRank(a.part)-trackRank(b.part):0);
+ return changes.map(change=>{
+  const {type,before,value,step,slot,kit,spec}=change;
+  switch(type){
+   case 'note':return `Notes · ${(change.after??before).track}: ${before?noteText(before):'new'} → ${change.after?noteText(change.after):'deleted'}`;
+   case 'noteOrder':return 'Notes · Order changed';
+   case 'parameter':
+   case 'firmwareParameter':{
+    const identity=type==='firmwareParameter'?spec:parameterIdentity.get(change.id)??spec;
+    const shown=v=>type==='firmwareParameter'?fwText(change.id,identity.label,v):isPanLabel(identity.label)?formatPan(v):v;
+    const oldText=shown(spec.value),newText=shown(value);
+    if(oldText===newText)return 'Parameter · '+identity.context+' · '+identity.label+': '+oldText+' (raw '+spec.value+') → '+newText+' (raw '+value+')';
+    return `Parameter · ${identity.context?identity.context+' · ':''}${identity.label}: ${shown(spec.value)} → ${shown(value)}`;
+   }
+   case 'break':return `BREAK · ${value.rate} · ${value.slices.filter(Boolean).length} assigned slices · loops ${value.loops.map(id=>id??'NO LOOP').join(' / ')}`;
+   case 'motion':return `Motion · MIAMI Wave · Step ${step+1}: unset → ${value} raw`;
+   case 'launch':return `Launch · ${TRACKS.find(t=>t.index===change.part).label}: P${value+1}`;
+   case 'bank':return `Sound bank · ${PARTS[slot+2]}: ${publicName(before)} → ${publicName(value)}`;
+   case 'preset':return `Preset · ${PARTS[slot+2]}: ${change.name}`;
+   case 'bassValue':{
+    const shown=v=>firmwareValue(change.id,v,spec.engine)??v;
+    return `Sound · ${PARTS[slot+2]} · ${spec.engine} · ${spec.name}: ${shown(spec.default)} → ${shown(value)}`;
+   }
+   case 'accent':return `Accent · ${kit} · Step ${step+1}`;
+   case 'hit':return `Step ${step+1} · ${kit} ${VOICE_NAMES[kit][change.voice]}`;
+   case 'drumOption':{
+    const {option}=change,shown=v=>formatOption(option,v,kit==='808'?1:0);
+    return `${kit??(option.scope==='pattern'?'All parts':'Global')} · ${option.label}: ${shown(option.default)} → ${shown(value)}`;
+   }
+   case 'tempo':return `Tempo · ${before} → ${value} BPM`;
+   case 'song':return `Song row ${change.index+1}: ${TRACKS.map(t=>'P'+(value.patterns[t.index]+1)).join(' / ')} · ${value.repeats} repeat${value.repeats===1?'':'s'}`;
+  }
+ }).map(line=>line.replace(/\bJUNO\b/g,'SUPERJ6'));
 }
 // Commands call each existing model's own undo/redo, not an intermediate after snapshot.
 const pushNotes=model.push.bind(model);model.push=before=>{const changed=pushNotes(before);if(changed)timeline.record({label:'Notes',undo:()=>model.undo(),redo:()=>model.redo()});return changed;};
@@ -429,7 +530,46 @@ function recordParameter(c){
   if(partSound.current(c.id)||partSound.preview(c.id,c.after,true))settlePartSound();
   return;
  }sendParameter(c);if(view==='sound'&&nativeSoundMode){const key=soundKey(c.id),state=nativeSound()?.snapshot();if(key&&state?.phase==='ready'&&c.after!==state.values.get(key))runSoundAction({kind:'change',key,value:c.after});return;}if(view==='mix'&&nativeMixMode&&runtimeMixKey(c.id)){if(nativeMix.snapshot().phase==='ready'&&c.after!==nativeMix.snapshot().values.get(runtimeMixKey(c.id)))nativeMixAction(nativeMix.change(runtimeMixKey(c.id),c.after),'Firmware Mix edit not confirmed');return;}restoreMixPreview(c.id);if(c.before===c.after)return;const group=mixAliasIndex.byId.get(c.id);if(group){const edit=mixChange(group,parameterDraft,c.after);edit.redo();timeline.record({label:c.label||'Mix',undo:edit.undo,redo:edit.redo});return;}const source=findSpec(c.id),identity={label:c.label||source.label,context:c.context||source.context};parameterIdentity.set(c.id,identity);draftSet(c.id,c.after);timeline.record({label:[identity.context,identity.label].filter(Boolean).join(' · '),undo:()=>draftSet(c.id,c.before),redo:()=>draftSet(c.id,c.after)});}
-function performHistory(redo=false){if(view==='roll'&&liveRoll())return;const h=editorHistory();if(h==='device')return;if(h==='part-sound'){if(!redo)void partSound.undo().then(restored=>{if(!restored&&view==='sound')status('Sound Undo not confirmed');});return;}rollBinding.cancel();cancelParameters();if(view==='sound'&&remoteLink?.connected()&&confirmedChicago?.phase==='ready'){if(!redo&&confirmedChicago.canUndo)void chicagoView.undo();return;}if(h==='chicago')return;if(view==='sound'&&nativeSoundMode){if(!redo&&nativeSound()?.snapshot().canUndo)runSoundAction({kind:'undo'});return;}if(view==='mix'&&nativeMixMode){if(!redo&&nativeMix.snapshot().canUndo)nativeMixAction(nativeMix.undo(),'Firmware Mix Undo not confirmed');return;}const label=redo?timeline.redo():timeline.undo();paintNotes();if(view!=='roll')other();else if($('motion-grid'))motionPaint();if(view==='roll'&&$('break-sequence')&&!$('break-sequence').hidden)breakEditor?.refreshGenerator?.();if(['mix','sound','drums'].includes(view)&&activeParameter&&$('other-view').innerHTML.includes('data-param="'+esc(activeParameter)+'"')){const c=findSpec(activeParameter);if(c)showParameter(c.id,c.value);}status(label?`${redo?'Redo':'Undo'} ${label} · ${connectionLabel()}`:undefined);}
+function performHistory(redo=false){
+ if(view==='roll'&&liveRoll())return;
+ const h=editorHistory();
+ if(h==='device')return;
+ if(h==='part-sound'){
+  if(!redo)void partSound.undo().then(restored=>{if(!restored&&view==='sound')status('Sound Undo not confirmed');});
+  return;
+ }
+ rollBinding.cancel();cancelParameters();
+ if(view==='sound'&&remoteLink?.connected()&&confirmedChicago?.phase==='ready'){
+  if(!redo&&confirmedChicago.canUndo)void chicagoView.undo();
+  return;
+ }
+ if(h==='chicago')return;
+ if(view==='sound'&&nativeSoundMode){
+  if(!redo&&nativeSound()?.snapshot().canUndo)runSoundAction({kind:'undo'});
+  return;
+ }
+ if(view==='mix'&&nativeMixMode){
+  if(!redo&&nativeMix.snapshot().canUndo)nativeMixAction(nativeMix.undo(),'Firmware Mix Undo not confirmed');
+  return;
+ }
+ const label=redo?timeline.redo():timeline.undo();
+ const composerIndex=label==='Song'?songComposer?.index:undefined;
+ if(composerIndex!==undefined)songComposer=null;
+ paintNotes();
+ if(view==='locks')motionPaint();
+ else if(view!=='roll')other();
+ if(view==='song'&&composerIndex!==undefined)focusSongRow(composerIndex===null?null:Math.min(composerIndex,arrangement.rows.length-1));
+ const breakRoot=$('break-sequence');
+ if(view==='roll'&&breakRoot&&!breakRoot.hidden){
+  const focus=breakRoot.contains?.(document.activeElement)?editorFocus():null;
+  breakEditor?.refreshGenerator();
+  if(focus)breakRoot.querySelector(focus)?.focus({preventScroll:true});
+ }
+ if(['mix','sound','drums'].includes(view)&&activeParameter&&$('other-view').innerHTML.includes('data-param="'+esc(activeParameter)+'"')){
+  const spec=findSpec(activeParameter);if(spec)showParameter(spec.id,spec.value);
+ }
+ status(label?`${redo?'Redo':'Undo'} ${label} · Draft`:undefined);
+}
 function cards(list){return'<div class="source-controls">'+list.map(c=>`<div class="parameter"><span>${esc(c.voiceLabel?c.voiceLabel+' · '+c.label:c.label)}</span><output aria-label="${esc(c.label)}, not connected">—</output></div>`).join('')+'</div>';}
 function voiceSelector(kit){const voices=components.screens.filter(s=>s.successor?.recomposedDrum&&s.path.includes('/'+kit+'-voice-'));return'<label>Sound voice <select id="sound-voice">'+voices.map(s=>{const v=s.successor.sourceVoice;return'<option value="'+v.voice+'"'+(v.voice===drumVoice?' selected':'')+'>'+esc(v.nativeName)+'</option>';}).join('')+'</select></label>';}
 const nativePreview=new Map(),soundInputIntent=new WeakMap();
@@ -458,7 +598,7 @@ function chicagoSoundSection(){
  if(confirmedChicago.phase!=='ready')return '<p role="status">'+esc(confirmedChicago.message??'Reading active Chicago sound…')+'</p>';
  const rows=sourceSounds.controls('CHICAGO',soundSlot()),confirmed=new Map(confirmedChicago.rows.map(row=>[row.id,row]));
  let section=null;
- return '<h2>Sound · CHICAGO · Firmware</h2><p>Use the instrument to change the active engine and preset.</p><div class="source-sound-list" data-sound-source="firmware">'+rows.map(info=>{
+ return '<h2>Sound · CHICAGO · Live</h2><p>Use the instrument to change the active engine and preset.</p><div class="source-sound-list" data-sound-source="firmware">'+rows.map(info=>{
   const value=confirmed.get(info.id);if(!value)return '';
   const heading=info.sourceSection!==section, prefix=heading?(section===null?'':'</div>')+'<h3>'+esc(info.sourceSection)+'</h3><div class="encoder-grid">':'';
   if(heading)section=info.sourceSection;
@@ -502,30 +642,37 @@ function editorFocus(){
   return `[data-param="${escape(d.param)}"]`+(d.paramOccurrence!==undefined?`[data-param-occurrence="${escape(d.paramOccurrence)}"]`:'');
  }
  if(d.patternBank!==undefined)return `[data-pattern-bank="${d.patternBank}"]`;
+ if(d.patternMode!==undefined)return `[data-pattern-mode="${d.patternMode}"]`;
  if(d.launchPart!==undefined)return `[data-launch-part="${d.launchPart}"][data-pattern="${d.pattern}"]`;
- if(d.songRow!==undefined)return `[data-song-row="${d.songRow}"]`;
+ if(d.songEdit!==undefined)return `[data-song-edit="${d.songEdit}"]`;
+ if(d.songPick!==undefined)return `[data-song-pick="${d.songPick}"]`;
+ if(d.songMove!==undefined)return `[data-song-move="${d.songMove}"]`;
+ if(d.mixPart!==undefined)return `[data-mix-part="${d.mixPart}"]`;
+ if(d.mixEditSound!==undefined)return '[data-mix-edit-sound]';
+ if(d.soundReturnMix!==undefined)return '[data-sound-return-mix]';
  if(d.voiceSteps!==undefined)return '[data-voice-steps]';
  if(d.drumParams!==undefined)return '[data-drum-params]';
  if(d.drumPage!==undefined)return `[data-drum-page="${d.drumPage}"]`;
  if(d.selectVoice!==undefined)return `[data-select-voice="${d.selectVoice}"]`;
+ if(d.soundVoice!==undefined)return `[data-sound-voice="${d.soundVoice}"]`;
  if(d.drumVelocity!==undefined)return `[data-drum-velocity="${d.drumVelocity}"]`;
  if(d.firmwareStep!==undefined)return `[data-firmware-track="${d.firmwareTrack}"][data-firmware-step="${d.firmwareStep}"]`;
  if(d.drumStep!==undefined)return `[data-drum-track="${d.drumTrack}"][data-drum-note="${d.drumNote}"][data-drum-step="${d.drumStep}"]`;
  if(d.laneStep!==undefined)return `[data-lane-step="${d.laneStep}"]`;
  if(d.laneCycle!==undefined)return '[data-lane-cycle]';
- if(['sound-bank','sound-voice','song-add'].includes(active.id))return '#'+active.id;
+ if(['sound-bank','sound-preset-bank','sound-preset','sound-voice','return-draft-roll','patterns-song','pattern-recheck','song-patterns','song-add','song-save','song-cancel','song-remove','song-undo'].includes(active.id))return '#'+active.id;
  return null;
 }
 // ---- DAW pages (approved map 2026-12-01): numbered firmware rows, one mixer, session clips. ----
-let soundSection=0;const soundSectionCount=()=>$('other-view')?.querySelectorAll?.('[data-fw-section]').length??0;
+let soundSection=0,soundJump=null,draftArpPart=null;
 const kitOf=part=>part==='drum909'?'909':part==='drum808'?'808':null;
 /* Some firmware rows read one fixed percentage at every raw step (e.g. Synth One OSC BALANCE 50 %): the glyph shows that value, not the raw step. */
 function flatPct(id){if(!String(id).startsWith('fwd/'))return null;const vals=firmwareParam(String(id).slice(4))?.values;if(!vals?.length||new Set(vals).size!==1)return null;const m=/^(\d+(?:\.\d+)?)\s*%$/.exec(String(vals[0]).trim());return m?Math.min(1,Number(m[1])/100):null;}
-function fwdCard(ref,{engine,glyphEngine='chicago',part,sel,title='',kick=false,drum=false}={}){
+function fwdCard(ref,{engine,glyphEngine='chicago',part,sel,title='',kick=false,drum=false,precision=false}={}){
  const id='fwd/'+ref,q=findSpec(id);if(!q)return '';
  const label=refLabel(ref,engine,{part,sel})??q.label;parameterIdentity.set(id,{label,context:title||'Draft'});
  const text=fwText(id,label,q.value);
- return fwCard({id,label,glyph:cardGlyph(label,{kick,ref,drum,engine:glyphEngine}),engine:glyphEngine,frac:flatPct(id)??q.value/(q.max||1),text,draftOnly:partSound.value(id)===undefined,title,scope:partSoundScope(id),attrs:partSoundAttr(id)+' data-mix-param-label="'+esc((title?title+' ':'')+label)+'"'});
+ return fwCard({id,label,glyph:cardGlyph(label,{kick,ref,drum,engine:glyphEngine}),engine:glyphEngine,frac:flatPct(id)??q.value/(q.max||1),text,draftOnly:partSound.value(id)===undefined,title,scope:partSoundScope(id),attrs:partSoundAttr(id)+' data-mix-param-label="'+esc((title?title+' ':'')+label)+'"'+(precision?' aria-haspopup="dialog"':'')});
 }
 // Firmware ui_drum_voice.inc: KICK (voice 0, both kits) draws ATTACK as the beater (baseline + click bar), not the ramp.
 // A drum 2..4-way switch (TYPE TOM/CONGA, RIM/CLAVE, CLAP/MARACAS) draws one pip per position (ui_drum_voice.inc).
@@ -551,11 +698,12 @@ function loopGlyph(id){const ids=Object.keys(STARTING_BREAK_NAMES);return glyphS
 // BREAK Sequence generator (fw-ux ui.c V_SEQ breaks: GROOVE, RETRIG, then MORE = PHRASE, A LENGTH, B LENGTH).
 // SEQUENCE's RATE is the Rate row above. These are the Draft's own firmware controls (fwd/10:0:0:n), Draft only.
 let breakGenSection=0;
+const breakGeneratorParam=id=>id?.startsWith('fwd/10:0:0:');
 function breakGeneratorHtml(){
  setGlyphContext({brkPhrase:Number(findSpec('fwd/10:0:0:8')?.value??0)});
- const rows=soundRows('SEQ',4).filter(r=>r.title!=='SEQUENCE').map((r,i)=>({...r,n:i+1,cards:r.refs.map(ref=>fwdCard(ref,{glyphEngine:'breaks',title:'BREAK'})).filter(Boolean)}));
+ const rows=soundRows('SEQ',4).filter(r=>r.title!=='SEQUENCE').map((r,i)=>({...r,n:i+1,cards:r.refs.map(ref=>fwdCard(ref,{glyphEngine:'breaks',title:'BREAK',precision:true})).filter(Boolean)}));
  breakGenSection=Math.max(0,Math.min(rows.length-1,breakGenSection));
- return '<div class="daw-sound break-gen" style="--part:'+(trackOf('breaks')?.color??'#c77dff')+'">'+sectionsHtml(rows,breakGenSection)+'</div>';
+ return '<div class="daw-sound break-gen" role="group" aria-label="Draft generator" style="--part:'+(trackOf('breaks')?.color??'#c77dff')+'"><p class="break-generator-owner">Draft generator</p>'+sectionsHtml(rows,breakGenSection)+'</div>';
 }
 // FILL's pips light only while PHRASE is on: a PHRASE edit repaints FILL.
 function syncBreakFill(id,value){if(id!=='fwd/10:0:0:8')return;setGlyphContext({brkPhrase:Number(value)});for(const b of document.querySelectorAll('[data-param="fwd/10:0:0:3"]'))for(const g of b.querySelectorAll('[data-glyph-fn]')){const a=g.glyphAnimator;if(a)a.draw?.(a.value);}}
@@ -572,7 +720,8 @@ function dawSoundHtml(part){
   sections=soundRows('PART',t.index,{sel:drumVoice}).map(r=>({...r,cards:r.refs.map(ref=>catalogCard(screen,ref,{label:refLabel(ref,null,{part:t.index,sel:drumVoice}),glyphEngine:'drum'+kit,title,kick:drumVoice===0,drum:true})??fwdCard(ref,{glyphEngine:'drum'+kit,part:t.index,sel:drumVoice,title,kick:drumVoice===0,drum:true}))}));
  }else if(slot>=0){
   const bank=soundBanks[slot],engine=publicName(bank),rows=firmwareOnlyBank(bank)?[]:sourceSounds.controls(bank,slot),glyphEngine=bank.toLowerCase(),title=t.label+' '+engine;
-  head='<div class="sound-head"><h2>'+esc(t.label)+' <small>'+esc(engine)+'</small></h2><label class="fw-sound-pick">'+esc(firmwareName('41:0:0:0')??'ENGINE')+' <select id="sound-bank" aria-label="Engine">'+engineOptions(bank)+'</select></label>'+presetSelect(slot,bank,bassPresets[slot],bassPick[slot])+'</div>';
+  const back=draftArpPart===part?'<button id="return-draft-roll" type="button" aria-controls="roll-view">Roll</button>':'';
+  head='<div class="sound-head"><h2>'+esc(t.label)+' <small>'+esc(engine)+'</small></h2>'+back+'<label class="fw-sound-pick">'+esc(firmwareName('41:0:0:0')??'ENGINE')+' <select id="sound-bank" aria-label="Engine">'+engineOptions(bank)+'</select></label>'+presetSelect(slot,bank,bassPresets[slot],bassPick[slot])+'</div>';
   const pages=[...soundRows('PART',t.index,{engine}),...soundRows('SEQ',t.index,{engine}).filter(r=>/^ARP/.test(r.title))];
   sections=pages.map((r,i)=>({...r,n:i+1,cards:r.refs.map(ref=>{const id=ref.split('@')[0],c=rows.find(c=>fwIdentity(c.id)===id);return c?sourceCard(c,{label:refLabel(ref,engine),glyphEngine,title}):fwdCard(ref,{engine,glyphEngine,title});})}));
  }else{
@@ -588,6 +737,7 @@ function dawSoundHtml(part){
  const layout=kit?(clean.length===3&&clean[0].cards.length===1&&clean[1].cards.length===1&&clean[2].cards.length===2?'drum-rimshot':'drum'):slot<0?'break':'';
  return '<div class="daw-sound"'+(layout?' data-sound-layout="'+layout+'"':'')+' style="--part:'+(t?.color??'#82f05a')+'">'+head+sectionsHtml(clean,soundSection)+'</div>';
 }
+let mixReturnPart=null;
 function dawMixHtml(){
  const rev=components.screens.find(x=>x.path.endsWith('/fx-reverb-direct.svg')),del=components.screens.find(x=>x.path.endsWith('/fx-delay-direct.svg')),master=components.screens.find(x=>x.path.endsWith('/mix-master.svg'));
  const strips=TRACKS.map(t=>{const i=t.index,title=t.label;
@@ -607,55 +757,149 @@ function songLength(){
  const rows=arrangement.rows,bars=rows.reduce((sum,row)=>sum+row.repeats,0);
  return `${rows.length} ${rows.length===1?'row':'rows'} · ${bars} ${bars===1?'bar':'bars'}`;
 }
+let songComposer=null;
+function songComposerHtml(){
+ if(!songComposer)return '';
+ const {index,patterns,repeats}=songComposer;
+ const options=(size,min,selected,prefix='')=>Array.from({length:size},(_,i)=>{
+  const value=i+min;
+  return `<option value="${value}"${value===selected?' selected':''}>${prefix}${i+1}</option>`;
+ }).join('');
+ return `<section class="song-composer" aria-labelledby="song-composer-title">
+  <h3 id="song-composer-title">${index===null?'New row':`Edit row ${index+1}`}</h3>
+  <div class="song-pickers">${TRACKS.map(t=>`<label style="--part:${t.color}">${esc(t.label)} <select data-song-pick="${t.index}">${options(32,0,patterns[t.index],'P')}</select></label>`).join('')}
+   <label>Repeats <select data-song-pick="repeats">${options(8,1,repeats)}</select></label></div>
+  <div class="song-actions">
+   <button type="button" id="song-save">Save row</button><button type="button" id="song-cancel">Cancel</button>
+   ${index===null?'':`<button type="button" data-song-move="-1" ${index===0?'disabled':''}>Move up</button>
+    <button type="button" data-song-move="1" ${index===arrangement.rows.length-1?'disabled':''}>Move down</button>
+    <button type="button" id="song-remove">Remove row</button>`}</div></section>`;
+}
 function dawSongHtml(){
- const rows=arrangement.rows,assigned=launch.targets.filter(Number.isInteger).length;
+ const rows=arrangement.rows;
  const tracks=TRACKS.map(t=>`<th scope="col" style="--part:${t.color}">${esc(t.label)}</th>`).join('');
  const body=rows.map((r,i)=>{
   const clips=TRACKS.map(t=>{
    const p=r.patterns[t.index];
    return `<td class="song-cell" style="--part:${t.color}">${Number.isInteger(p)?'P'+(p+1):'OFF'}</td>`;
   }).join('');
-  return `<tr class="song-row${i===songRow?' playing':''}"><th scope="row" class="song-n">${i+1}</th>${clips}
-   <td class="song-rep"><input type="number" aria-label="Row ${i+1} repeats" data-song-row="${i}" min="1" max="8" required value="${r.repeats}"></td></tr>`;
+  const editing=songComposer?.index===i;
+  return `<tr class="song-row${editing?' editing':''}"><th scope="row" class="song-n"><button type="button" data-song-edit="${i}" aria-label="Edit row ${i+1}" aria-expanded="${editing}">${i+1}<small>Edit</small></button></th>${clips}
+   <td class="song-rep">${r.repeats}</td></tr>`;
  }).join('');
- return `<div class="daw-song"><div class="song-head"><h2>Song</h2><output class="song-len">${songLength()}</output>
-  ${assigned<TRACKS.length?`<button type="button" id="song-patterns">Patterns <span>${assigned}/${TRACKS.length}</span></button>`:''}
-  <button type="button" id="song-add"${assigned<TRACKS.length?' disabled':''}>Add row</button></div>
+ return `<div class="daw-song"><div class="song-head"><h2>Song <small>Draft</small></h2><output class="song-len">${songLength()}</output>
+  <button type="button" id="song-patterns">Patterns</button>
+  <button type="button" id="song-undo"${timeline.past.at(-1)?.label==='Song'?'':' disabled'}>Undo Song</button>
+  <button type="button" id="song-add"${rows.length>=ARRANGEMENT_ROW_LIMIT?' disabled aria-label="Song row limit reached"':''}>Add row</button></div>
+  ${songComposerHtml()}
   <table class="song-grid" aria-label="Arrangement"><thead><tr class="song-cols"><th scope="col">Row</th>${tracks}<th scope="col">Repeats</th></tr></thead>
   <tbody>${body||'<tr><td class="song-empty" colspan="7">No song rows</td></tr>'}</tbody></table></div>`;
 }
-var songRow=-1;
+function focusSongRow(index){
+ const root=$('other-view'),row=root.querySelector(`[data-song-edit="${index}"]`);
+ (row??root.querySelector('#song-add'))?.focus();
+}
+function openSongComposer(index=null){
+ const row=index===null?null:arrangement.rows[index];
+ if(index===null?arrangement.rows.length>=ARRANGEMENT_ROW_LIMIT:!row)return;
+ songComposer={index,patterns:row?[...row.patterns]:launch.targets.map(pattern=>pattern??0),repeats:row?.repeats??1};
+ other();$('other-view').querySelector('[data-song-pick]')?.focus();
+}
+function closeSongComposer(index){songComposer=null;other();focusSongRow(index);}
+function changeSongPicker(input){
+ if(!songComposer)return;
+ const key=input.dataset.songPick,value=Number(input.value);
+ if(!Number.isInteger(value)||input.value==='')return;
+ if(key==='repeats'){
+  if(value>=1&&value<=8)songComposer.repeats=value;
+  return;
+ }
+ const part=Number(key);
+ if(Number.isInteger(part)&&part>=0&&part<TRACKS.length&&value>=0&&value<32)songComposer.patterns[part]=value;
+}
+function handleSongAction(button){
+ const {songEdit,songMove}=button.dataset;
+ if(button.id==='song-patterns'){
+  navigateWorkspace('patterns');$('other-view').querySelector('[data-pattern-mode="draft"]')?.focus();
+ }else if(button.id==='song-add'||songEdit!==undefined){
+  openSongComposer(songEdit===undefined?null:Number(songEdit));
+ }else if(button.id==='song-undo'&&timeline.past.at(-1)?.label==='Song'){
+  const index=songComposer?.index??arrangement.rows.length-1;
+  performHistory();
+  const undo=$('song-undo');
+  if(undo&&!undo.disabled)undo.focus({preventScroll:true});
+  else focusSongRow(Math.min(index,arrangement.rows.length-1));
+ }else if(songComposer){
+  const {index,patterns,repeats}=songComposer;
+  if(button.id==='song-save'){
+   if(index===null)arrangement.add(patterns,repeats);
+   else arrangement.update(index,{patterns,repeats});
+   closeSongComposer(index??arrangement.rows.length-1);
+  }else if(button.id==='song-cancel'){
+   closeSongComposer(index);
+  }else if(index!==null&&button.id==='song-remove'){
+   arrangement.remove(index);closeSongComposer(Math.min(index,arrangement.rows.length-1));
+  }else if(index!==null&&songMove!==undefined){
+   const offset=Number(songMove),next=index+offset;
+   if(Math.abs(offset)!==1||next<0||next>=arrangement.rows.length)return;
+   arrangement.move(index,next);songComposer.index=next;
+   other();
+   const move=$('other-view').querySelector(`[data-song-move="${offset}"]:enabled`);
+   (move??$('other-view').querySelector('#song-save'))?.focus({preventScroll:true});
+  }
+ }
+}
 function dawProjectsHtml(){
- return '<div class="daw-projects"><section class="project-summary"><h2>'+esc($('draft-project-label')?.textContent||'Project')+'</h2><p>'+model.notes.length+' notes · '+(parameterDraft.size+fwDraft.size)+' sound edits · '+arrangement.rows.length+(arrangement.rows.length===1?' song row':' song rows')+'</p><div class="project-actions"><button type="button" data-project-action="save">Download draft</button><button type="button" data-project-action="open">Open draft</button><button type="button" data-project-action="review" aria-haspopup="dialog">Review changes</button></div></section><nav class="destinations" aria-label="Destinations">'+DESTINATIONS.map(([n,url])=>'<a href="'+esc(url)+'">'+esc(n==='Projects'?'Device Projects':n)+'</a>').join('')+'</nav></div>';
+ let summary='Review unavailable';
+ try{
+  const count=captureDraftChanges().length;
+  summary=model.notes.length+' notes · '+(count?count+(count===1?' change':' changes'):'No changes');
+ }catch{/* Keep the file picker and review feedback available. */}
+ return '<div class="daw-projects"><section class="project-summary"><h2>'+esc($('draft-project-label')?.textContent||'Project')+'</h2><p>Local draft · '+summary+'</p><div class="project-actions"><button type="button" data-project-action="save">Download draft</button><button type="button" data-project-action="open">Open draft</button><button type="button" data-project-action="review" aria-haspopup="dialog">Review changes</button></div></section><nav class="destinations" aria-label="Destinations">'+DESTINATIONS.map(([n,url])=>'<a href="'+esc(url)+'">'+esc(n==='Projects'?'Device Projects':n)+'</a>').join('')+'</nav></div>';
 }
 const touchPatterns=globalThis.matchMedia?.('(pointer: coarse), (max-width: 600px), (max-height: 500px)');
 let patternBank=null;
 touchPatterns?.addEventListener('change',()=>{if(view==='patterns')other();});
 function renderPatternBanks(){
  if(!touchPatterns?.matches)return '';
- patternBank??=Math.floor((headerPatterns()[trackOf($('part').value)?.index]??0)/16);
+ patternBank??=Math.floor((launch.targets[trackOf($('part').value)?.index]??0)/16);
  return '<div class="pattern-banks" role="group" aria-label="Pattern bank">'+
   ['P1–P16','P17–P32'].map((label,bank)=>
    `<button type="button" data-pattern-bank="${bank}" aria-pressed="${bank===patternBank}">${label}</button>`
   ).join('')+'</div>';
 }
+function dawPatternsHtml(){
+ const {source,mode,firmware,message,busy,pending}=clipView,live=mode==='live'&&source==='firmware';
+ const disabled=source!=='firmware'||(busy&&!live);
+ const liveCaps=CAP.CUE|CAP.WATCH;
+ const retry=source==='unavailable'||(source==='unsupported'&&((remoteLink?.hello()?.caps??0)&liveCaps)===liveCaps);
+ return `<section class="daw-patterns" data-clip-source="${live?'firmware':source==='firmware'?'draft':source}">
+  <h2 class="sr-only">Patterns</h2><div class="patterns-toolbar">
+  <div class="pattern-modes" role="group" aria-label="Pattern action">
+   <button type="button" data-pattern-mode="draft" aria-pressed="${!live}">Draft Targets</button>
+   <button type="button" data-pattern-mode="live" aria-pressed="${live}" aria-disabled="${disabled}">Live Cue</button>
+  </div>${renderPatternBanks()}<button type="button" id="patterns-song">Song</button></div>
+  ${retry?'<button type="button" id="pattern-recheck">Retry Live Cue</button>':''}
+  ${live||message||source==='loading'?`<p class="pattern-status" role="status">${esc(message??(source==='loading'?'Reading Live Cue…':''))}</p>`:''}
+  ${renderFunkyBeatsLauncher({parts:PARTS,targets:launch.targets,firmware:live?firmware:null,busy:live&&busy,pending:live?pending:null,partColors:launchColors(),current:live?firmware.ppat:currentPatterns({targets:launch.targets}),bank:touchPatterns?.matches?patternBank:null,displayOrder:TRACKS.map(t=>t.index)})}</section>`;
+}
 function other(){if(view!=='sound'||soundSlot()>=0)partSound.sync(remoteLink?.drumClient());syncEngineNames();const root=$('other-view'),focus=editorFocus();const sequence=root.querySelector('.funkybeats-sequencer'),steps=root.querySelector('.sequencer-grid'),launcher=root.querySelector('.launch-scroll');const left=sequence?.scrollLeft,top=steps?.scrollTop;const launchLeft=launcher?.scrollLeft,launchTop=launcher?.scrollTop;const liveLaneFocus=document.activeElement?.dataset.drumVelocity;const laneFocus=document.activeElement?.closest?.('[data-lane-step]')?.dataset.laneStep;if(view!=='drums')liveDrums206?.close();const part=$('part').value;let html='';if(view==='drums'){const kit=part==='drum808'?'808':'909';html=drumPageHTML(kit);}
- if(view==='locks')html=renderLiveMotion(part,remoteLink?.hello()?.caps);
+ if(view==='locks')html=remoteLink?.connected()?renderLiveMotion(part,remoteLink.hello()?.caps):renderDraftMotion(part);
  if(view==='sound'&&nativeSoundMode){html=soundSourceBar()+nativeSoundControls();}
  if(view==='sound'&&!nativeSoundMode){html=soundSourceBar()+dawSoundHtml(part);}
  if(view==='sound'&&remoteLink?.connected()&&soundSlot()>=0){
   const live=typedSynthSoundSection()??chicagoSoundSection();
-  html=live??'<section data-sound-source="draft">'+html+'</section>';
+  html=live??(nativeSoundMode?html:'<section data-sound-source="draft">'+html+'</section>');
  }
- if(view==='mix'){html=mixSourceBar()+(nativeMixMode&&!['ready','busy'].includes(nativeMix.snapshot().phase)?'<p role="status">'+(nativeMix.snapshot().phase==='loading'?'Reading firmware Mix…':'Firmware Mix unavailable')+'</p>':dawMixHtml());}
- if(view==='patterns'){
-  const {source,firmware,message,busy}=clipView;
-  html='<section class="daw-patterns" data-clip-source="'+source+'"><h2 class="sr-only">Patterns</h2>'+renderPatternBanks()+(source==='loading'?'<p role="status">Reading…</p>':'')+
-   (message?'<p role="status">'+esc(message)+'</p>':'')+
-   (source==='loading'?'':renderFunkyBeatsLauncher({parts:PARTS,targets:launch.targets,firmware,busy,partColors:launchColors(),current:headerPatterns(),bank:touchPatterns?.matches?patternBank:null,displayOrder:TRACKS.map(t=>t.index)}))+'</section>';
+ if(view==='sound'&&mixReturnPart)html='<div class="sound-actions"><button type="button" data-sound-return-mix>Back to Mix</button></div>'+html;
+ if(view==='mix'){
+  const t=trackOf(part),phase=nativeMix.snapshot().phase;
+  const actions='<div class="mix-actions"><button type="button" data-mix-edit-sound title="Edit Sound for '+esc(t?.label??'selected track')+'">Edit Sound</button></div>';
+  const controls=nativeMixMode&&!['ready','busy'].includes(phase)?'<p role="status">'+(phase==='loading'?'Reading firmware Mix…':'Firmware Mix unavailable')+'</p>':dawMixHtml();
+  html='<div class="mix-console">'+actions+mixSourceBar()+controls+'</div>';
  }
+ if(view==='patterns')html=dawPatternsHtml();
  if(view==='song')html=dawSongHtml();
- if(view==='locks-unavailable')html='<p role="status">MIAMI WAVE is available when Bass B uses MIAMI.</p><button type="button" data-mix-part="miami">Bass B Sound</button>';
  if(view==='files')html=dawProjectsHtml();
  if(['sound','drums'].includes(view))html='<div id="native-envelopes" hidden></div>'+html;
  $('other-view').dataset.confirmedMixSource=view==='mix'?(nativeMixMode?'firmware':'draft'):'';
@@ -667,7 +911,7 @@ function other(){if(view!=='sound'||soundSlot()>=0)partSound.sync(remoteLink?.dr
   const next=root.querySelector('.launch-scroll');
   if(next){next.scrollLeft=launchLeft;next.scrollTop=launchTop;}
  }
- if(view==='drums'&&sequence&&steps){const next=root.querySelector('.funkybeats-sequencer'),grid=root.querySelector('.sequencer-grid');if(next)next.scrollLeft=left;if(grid)grid.scrollTop=top;}if(focus)root.querySelector(focus)?.focus({preventScroll:true});if(liveLaneFocus!==undefined)$('other-view').querySelector('[data-drum-velocity="'+liveLaneFocus+'"]')?.focus({preventScroll:true});if(laneFocus!==undefined)$('other-view').querySelector(`[data-lane-step="${laneFocus}"]`)?.focus({preventScroll:true});if(['sound','mix','drums'].includes(view)){mountParameterEditor(root);paintLivePan();}mountLiveGlyphs($('other-view'));if(view==='locks'){if(remoteLink?.connected()){const live=$('other-view').querySelector?.('#firmware-motion');if(live)bindLiveMotion(live,remoteLink,part);}else if($('motion-grid'))bindMotion();}paintSoundPanel();nativeEnvelopeBinding?.render();markRuntimeMixControls();syncParameterEditor();if(fwPositions)fwColumns(fwPositions);status();}
+ if(view==='drums'&&sequence&&steps){const next=root.querySelector('.funkybeats-sequencer'),grid=root.querySelector('.sequencer-grid');if(next)next.scrollLeft=left;if(grid)grid.scrollTop=top;}if(focus)root.querySelector(focus)?.focus({preventScroll:true});if(liveLaneFocus!==undefined)$('other-view').querySelector('[data-drum-velocity="'+liveLaneFocus+'"]')?.focus({preventScroll:true});if(laneFocus!==undefined)$('other-view').querySelector(`[data-lane-step="${laneFocus}"]`)?.focus({preventScroll:true});if(['sound','mix','drums'].includes(view)){mountParameterEditor(root);paintLivePan();}mountLiveGlyphs($('other-view'));if(view==='locks'){if(remoteLink?.connected()){const live=root.querySelector('#firmware-motion');if(live)bindLiveMotion(live,remoteLink,part);}else if(draftMotionAvailable(part))bindMotion();}paintSoundPanel();nativeEnvelopeBinding?.render();markRuntimeMixControls();syncParameterEditor();if(fwPositions)fwColumns(fwPositions);status();}
 // This is display-only. Each guarded editor independently resolves its write address.
 var activePatternByPart,patternReadGeneration;
 const activePatternParts=['drum909','drum808','chicago','miami','breaks'];
@@ -698,38 +942,42 @@ async function refreshPatternLabel(){
 }
 function partTitle(){const part=$('part')?.value,t=trackOf(part),slot=soundSlot();
  if(!t)return 'P1';
- const engine=slot>=0?' · '+publicName(view==='sound'&&nativeSoundMode?'CHICAGO':soundBanks[slot]):'';
+ const engine=slot>=0&&!remoteLink?.connected()?' · '+publicName(view==='sound'&&nativeSoundMode?'CHICAGO':soundBanks[slot]):'';
  return t.label+engine+' · '+(syncPatternLabel.last??'P1');
 }
-function syncPartTitle(){syncPatternLabel.last=syncPatternLabel();const el=$('part-title');if(el)el.textContent=partTitle();}
-// Motion = the labeled automation lane under the Bass B roll: MIAMI WAVE only (the one Motion target Remote drives).
-const shortRoll=globalThis.matchMedia?.('(min-width: 800px) and (max-height: 500px) and (orientation: landscape)');
-let motionInLane=false,motionPointer=null,motionOpener=null;
-shortRoll?.addEventListener('change',()=>paintRollMotion());
-function paintRollMotion(){const el=$('roll-motion');if(!el)return;const compact=!!shortRoll?.matches;
- const on=$('part')?.value==='miami'&&soundBanks[1]==='MIAMI'&&view==='roll'&&!remoteLink?.connected()&&(!compact||motionInLane);
- const lane=$('lane-param')?.closest?.('.lane');
- if(lane)lane.hidden=on&&compact;
- if(motionPointer){motionPointer=null;motion.cancel();}
- el.hidden=!on;
- if(!on){
-  if($('motion-dialog')?.open)$('motion-dialog').close();
-  el.replaceChildren?.();
-  return;
+function syncPartTitle(){
+ syncPatternLabel.last=syncPatternLabel();const el=$('part-title');if(el)el.textContent=partTitle();
+ syncTransportPosition();
+}
+let motionPointer=null,motionOpener=null;
+const draftMotionAvailable=part=>part==='miami'&&soundBanks[1]==='MIAMI';
+function renderDraftMotion(part){
+ const heading='<h2>Motion · MIAMI Wave · Draft</h2>';
+ if(!draftMotionAvailable(part)){
+  const ready=soundBanks[1]==='MIAMI';
+  return `<section class="draft-motion">${heading}<p>${ready?'Target: Bass B':'Target: Bass B with MIAMI'}</p><button type="button" class="btn" data-motion-route="${ready?'track':'sound'}">${ready?'Bass B':'Bass B Sound'}</button></section>`;
  }
  const name=esc(firmwareParam('1:2:1:0@MIAMI')?.name??'WAVE');
- el.innerHTML=`<div class="roll-motion-title"><button type="button" id="motion-selection" aria-haspopup="dialog"><b>${name}</b><span></span></button><button type="button" id="motion-clear" aria-label="Clear the selected ${name} step">CLR</button></div><div id="motion-grid" tabindex="0" role="group" aria-label="Bass B MIAMI ${name} automation lane, 16 steps"></div><output id="motion-readout" class="sr-only"></output>`;
- bindMotion();
+ return `<section class="draft-motion">${heading}<div id="roll-motion" class="roll-motion"><div class="roll-motion-title"><button type="button" id="motion-selection" aria-haspopup="dialog"><b>${name}</b><span></span></button><button type="button" id="motion-clear" aria-label="Clear the selected ${name} step">CLR</button></div><div id="motion-grid" tabindex="0" role="group" aria-label="Bass B MIAMI ${name} automation lane, 16 steps"></div><output id="motion-readout" class="sr-only"></output></div></section>`;
 }
-function openMotionLane(){
- if(soundBanks[1]!=='MIAMI'){
-  setView('locks-unavailable');
-  return;
- }
- if($('part').value!=='miami'){$('part').value='miami';$('part').onchange?.();}setView('roll');motionInLane=true;syncViewControls();paintRollMotion();paintNotes();$('motion-grid')?.querySelector?.(`[data-motion-step="${motionSelected}"]`)?.focus?.({preventScroll:true});}
+$('other-view').addEventListener('click',event=>{
+ const route=event.target.closest?.('[data-motion-route]')?.dataset.motionRoute;
+ if(!route||view!=='locks'||remoteLink?.connected())return;
+ selectTrack('miami');
+ if(route==='sound'){
+  navigateWorkspace('sound');
+  $('sound-bank')?.focus({preventScroll:true});
+ }else focusMotionStep();
+});
 // The strip keeps the slot (Bass A/B) and shows the engine that slot currently plays.
-function syncEngineNames(){document.querySelectorAll('[data-engine-name]').forEach(e=>{e.textContent=publicName(soundBanks[Number(e.dataset.engineName)]);});}
-function syncEngines(){paintRollMotion();const part=$('part')?.value;document.querySelectorAll('[data-engine]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.engine===part)));syncEngineNames();document.body?.style?.setProperty?.('--part',trackOf(part)?.color??'#82f05a');if(document.body?.dataset)document.body.dataset.part=part??'';syncPartTitle();}
+function syncEngineNames(){
+ const live=Boolean(remoteLink?.connected());
+ for(const label of document.querySelectorAll('[data-engine-name]')){
+  label.hidden=live;
+  label.textContent=live?'':publicName(soundBanks[Number(label.dataset.engineName)]);
+ }
+}
+function syncEngines(){const part=$('part')?.value;document.querySelectorAll('[data-engine]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.engine===part)));syncEngineNames();document.body?.style?.setProperty?.('--part',trackOf(part)?.color??'#82f05a');if(document.body?.dataset)document.body.dataset.part=part??'';syncPartTitle();}
 function paintSoundPanel(){const root=$('glyph-card');if(!root)return;syncPartTitle();const part=$('part').value,slot=part==='chicago'?0:part==='miami'?1:-1,bank=slot<0?'':view==='sound'&&nativeSoundMode?'CHICAGO':soundBanks[slot];if(view==='sound'&&nativeSoundMode&&!['ready','busy'].includes(nativeSound()?.snapshot().phase)){root.innerHTML='<strong>Sound · Emulator</strong><output>—</output>';return;}const n=current(),lane=STEP_LANES.find(l=>l.id===laneKind())||STEP_LANES[0],readout=n?String(laneFigure(n)||'—'):'—';const titles={OSCILLATOR:'OSC',ENVELOPE:'ENV'};let sections='';if(slot>=0&&!firmwareOnlyBank(bank)){const rows=sourceSounds.controls(bank,slot).filter(c=>c.enabled);const order=bank==='CHICAGO'?['OSCILLATOR','FILTER 1','FILTER 2','ENVELOPE']:[...new Set(rows.map(c=>c.sourceSection))].filter(Boolean).slice(0,4);for(const section of order){const group=rows.filter(c=>c.sourceSection===section);if(!group.length)continue;const curve=section==='ENVELOPE'?envelopeGraph(bank,slot,group):'';sections+=`<div class="panel-section"><h3>${esc(titles[section]||section)}</h3><div class="panel-cells">${group.map(c=>`<div class="panel-cell">${curve?'':`<span class="glyph">${glyphFor(c.label,bank.toLowerCase(),(valueOfSound(c)-c.min)/(c.max-c.min||1),{live:false})}</span>`}<output>${esc(soundNativeId(c.id)?nativeSoundDisplay(c.id):curve?envelopeValue(c,valueOfSound(c)):c.display)}</output><span>${esc(c.label)}</span></div>`).join('')}</div>${curve}</div>`;}}root.innerHTML=`<strong>${esc(slot<0?partTitle():bank+' '+(slot?'B':'A'))}</strong>${sections}<output class="panel-readout"><small>${esc(lane.label)}</small>${esc(readout)}</output>`;}
 const voiceStepsDialog=$('voice-steps-dialog');
 let voiceStepsOpener=null;
@@ -776,9 +1024,104 @@ if(voiceStepsDialog){
 }
 const isDrumPart=()=>['drum909','drum808'].includes($('part').value);
 const sequenceView=()=>isDrumPart()?'drums':'roll';
+const workspaceViews = {
+ roll: {hash:'#sequence', group:'Edit', label:'Sequence'},
+ sound: {hash:'#sound', group:'Edit', label:'Sound'},
+ locks: {hash:'#motion', group:'Edit', label:'Motion'},
+ song: {hash:'#song', group:'Edit', label:'Song'},
+ patterns: {hash:'#patterns', group:'Perform', label:'Patterns'},
+ mix: {hash:'#mix', group:'Perform', label:'Mix'},
+ files: {hash:'#projects', group:'Projects', label:'Projects'},
+};
+const workspaceFor = v => v==='drums'?'roll':v;
+const workspacePicker=$('workspace-picker');
+let workspacePickerOpen=false;
+const workspaceScroll=new Map();
+const compactWorkspace=globalThis.matchMedia?.('(max-width:1000px), (pointer:coarse)');
+function placeSequenceActions(){
+ const actions=$('sequence-quick-actions');
+ if(!compactWorkspace||!actions?.append)return;
+ const compact=compactWorkspace.matches;
+ const rollActions=$('roll-actions'), synthNav=$('synth-sequence-nav');
+ const focus=document.activeElement;
+ const destination=compact?actions:$('roll-actions-home');
+ const synthDestination=compact?actions:$('synth-sequence-home');
+ if(rollActions.parentElement===destination&&synthNav.parentElement===synthDestination)return;
+ const restore=rollActions===focus||synthNav.contains(focus);
+ destination.append(rollActions);
+ synthDestination.append(synthNav);
+ const label=compact?'Notes':'Edit';
+ rollActions.textContent=label;
+ rollActions.setAttribute('aria-label',label+' · Roll actions');
+ if(restore)focus?.focus({preventScroll:true});
+}
+compactWorkspace?.addEventListener('change',placeSequenceActions);
+placeSequenceActions();
+function setWorkspacePicker(open, restoreFocus=false) {
+ if(!workspacePicker || workspacePickerOpen===open)return;
+ workspacePickerOpen=open;
+ if(open) workspacePicker.closest('nav').style.setProperty('--workspace-bottom',
+    workspacePicker.getBoundingClientRect().bottom+'px');
+ workspacePicker.setAttribute('aria-expanded',String(open));
+ if(open) document.querySelector('#workspace-options [aria-current="page"]')?.focus({preventScroll:true});
+ else if(restoreFocus)workspacePicker.focus({preventScroll:true});
+}
+workspacePicker?.addEventListener('click',()=>setWorkspacePicker(!workspacePickerOpen,true));
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&workspacePickerOpen){
+  event.preventDefault();
+  setWorkspacePicker(false,true);
+ }
+});
+for(const type of ['pointerdown','focusin'])document.addEventListener(type,event=>{
+ if(workspacePickerOpen&&!event.target.closest?.('.workspace-nav'))setWorkspacePicker(false);
+});
+window.addEventListener('resize',()=>setWorkspacePicker(false,true));
+function focusWorkspaceNav() {
+ if(workspacePicker?.getClientRects?.().length)return workspacePicker.focus({preventScroll:true});
+ document.querySelector('[data-tab][aria-current="page"]')?.focus({preventScroll:true});
+}
+function recordWorkspaceURL(v) {
+ const hash=workspaceViews[workspaceFor(v)]?.hash;
+ if(hash&&window.location?.hash!==hash)window.history?.pushState(null,'',hash);
+}
+function navigateWorkspace(next) {
+ const leaf=workspaceFor(next);
+ if(!workspaceViews[leaf])return;
+ recordWorkspaceURL(leaf);
+ setView(leaf==='roll'?sequenceView():leaf);
+}
+function restoreWorkspaceFromURL() {
+ setWorkspacePicker(false,true);
+ const entry=Object.entries(workspaceViews).find(([, item])=>item.hash===window.location?.hash);
+ const next=entry?.[0]??'roll';
+ if(workspaceFor(view)===next)return;
+ const modal=document.querySelector('dialog[open]');
+ const main=$('workspace-main');
+ const restore=modal?.open||main?.contains?.(document.activeElement);
+ // Browser Back can leave a modal's editor even when the page controls are inert.
+ if(modal?.open&&modal.dispatchEvent(new Event('cancel',{cancelable:true})))modal.close();
+ setView(next==='roll'?sequenceView():next);
+ if(restore)main.focus({preventScroll:true});
+}
+window.addEventListener('hashchange',restoreWorkspaceFromURL);
+function workspaceScrollKey(v) {
+ return v+(['roll','drums','sound','locks'].includes(v)?':'+$('part').value:'');
+}
+function workspaceScrollAreas(v) {
+ if(v==='roll')return [scroll,$('break-sequence')];
+ const root=$('other-view');
+ return [root,root.querySelector('.launch-scroll'),root.querySelector('.sequencer-grid')];
+}
 function syncViewControls(){
- const sequence=view==='roll'||view==='drums';
- const tab=sequence?(motionInLane?'locks':'roll'):view==='locks-unavailable'?'locks':view;
+ const tab=workspaceFor(view);
+ const workspace=workspaceViews[tab];
+ if(workspace&&workspacePicker){
+  $('workflow-name').textContent=workspace.group;
+  $('workflow-name').hidden=workspace.group===workspace.label;
+  $('workspace-name').textContent=workspace.label;
+  $('workspace-main')?.setAttribute('aria-label',workspace.label);
+ }
  document.querySelectorAll('[data-view]').forEach(b=>{
   const on=b.dataset.tab?b.dataset.view===tab:b.dataset.view===view;
   if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
@@ -791,21 +1134,44 @@ function syncViewControls(){
  }
 }
 function setView(v){
- // Draft Motion is the lane under the Bass B roll; the Live Motion page (existing DNR3 motion) stays as it was.
- if(v==='locks'&&!remoteLink?.connected()){openMotionLane();return;}
  if(v!=='drums')liveDrums206?.close();
+ if(v!=='patterns')liveClips.close();
+ if(v!=='song')songComposer=null;
+ if(v!=='sound')mixReturnPart=null;
  closeMoreActions();rollBinding.cancel();cancelParameters();
+ const changedWorkspace=workspaceFor(v)!==workspaceFor(view);
+ if(changedWorkspace){
+  workspaceScroll.set(workspaceScrollKey(view),workspaceScrollAreas(view).map(el=>el&&[el.scrollLeft,el.scrollTop]));
+ }
  if(v!==view){retireNativeSound();$('other-view').scrollTop=0;}
- synthSequenceOpen=false;motionInLane=false;view=v;
+ synthSequenceOpen=false;
+ if(v!=='sound')draftArpPart=null;
+ if(v!==view&&(v==='sound'||view==='sound'||breakGeneratorParam(activeParameter))){activeParameter=null;activePresentation=null;}
+ view=v;
  $('roll-view').hidden=v!=='roll';$('other-view').hidden=v==='roll';
  const modes=$('mode-tools');if(modes)modes.hidden=true;
  syncViewControls();if($('context-title'))$('context-title').textContent='';
- syncBreakView();if(v==='roll'){paintNotes();centerPartNotes();}else other();paintSoundPanel();
- syncConnectionMix();syncChicagoView();if(v==='patterns')liveClips.activate();else liveClips.close();
- paintRollMotion();
+ syncBreakView();
+ if(v==='roll'){paintNotes();centerPartNotes();}
+ else if(v==='patterns')liveClips.activate();
+ else other();
+ paintSoundPanel();
+ syncConnectionMix();syncChicagoView();
+ if(changedWorkspace){
+  const cached=workspaceScroll.get(workspaceScrollKey(v));
+  workspaceScrollAreas(v).forEach((el,i)=>{
+   if(el&&cached?.[i])[el.scrollLeft,el.scrollTop]=cached[i];
+  });
+ }
 }
 for(const b of document.querySelectorAll('[data-view]')){
- b.onclick=()=>setView(b.dataset.view==='roll'&&b.dataset.tab?sequenceView():b.dataset.view);
+ b.onclick=()=>{
+  if(!b.dataset.tab){setView(b.dataset.view);return;}
+  const fromPicker=workspacePickerOpen;
+  setWorkspacePicker(false);
+  navigateWorkspace(b.dataset.view);
+  if(fromPicker)$('workspace-main').focus({preventScroll:true});
+ };
 }
 // pass13 #4: every roll opening frames the same way (the part's note band centred, the selected note in view), and
 // #1: the top row lands on a whole row so no pitch label is cut under the key-column header.
@@ -827,16 +1193,59 @@ for(const b of document.querySelectorAll('[data-drum-view],[data-pattern-view]')
   if(openingNotes)centerPartNotes();
  };
 }
-$('other-view').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.patternBank!==undefined){
- const bank=Number(b.dataset.patternBank);
- if(bank!==0&&bank!==1)return;
- patternBank=bank;other();
- const root=$('other-view');
- root.querySelector('.launch-scroll')?.scrollTo(0,0);
- root.querySelector(`[data-pattern-bank="${bank}"]`)?.focus({preventScroll:true});
- return;
-}if(b.dataset.soundSource){void chooseSoundSource(b.dataset.soundSource);return;}if(b.dataset.soundRetry!==undefined){if(nativeSoundRetry)runSoundAction(nativeSoundRetry);return;}if(b.dataset.mixSource){void chooseMixSource(b.dataset.mixSource);return;}if(b.dataset.mixMode){if(!['levels','pan','sends','fx'].includes(b.dataset.mixMode))return;cancelParameters();mixMode=b.dataset.mixMode;other();document.querySelector('[data-mix-mode="'+mixMode+'"]')?.focus();return;}if(b.dataset.mixPart){if(!['drum909','drum808','chicago','miami','breaks'].includes(b.dataset.mixPart))return;cancelParameters();$('part').value=b.dataset.mixPart;$('part').onchange();setView('sound');return;}if(b.dataset.projectAction){if(b.dataset.projectAction==='save')$('draft-save').click();if(b.dataset.projectAction==='open')openDraft(b);if(b.dataset.projectAction==='review')openReview(b);return;}if(b.id==='drum-edit'){drumEdit=!drumEdit;other();return;}if(b.dataset.drumAccent!==undefined){toggleAccent(b.dataset.drumTrack,Number(b.dataset.drumAccent));other();status();return;}if(b.dataset.drumNote!==undefined){model.toggleHit(b.dataset.drumTrack,Number(b.dataset.drumNote),Number(b.dataset.drumStart));other();status();return;}if(b.id==='song-patterns'){setView('patterns');$('other-view').querySelector('[data-launch-part]')?.focus();return;}if(b.id==='song-add'){if(launch.targets.some(n=>n===null)){status('Select a pattern for all five parts first.');return;}arrangement.add(launch.targets);other();return;}if(b.id==='song-undo'){performHistory();return;}if(b.id==='song-redo'){performHistory(true);return;}if(b.dataset.step){$('step-detail').textContent='Step '+(Number(b.dataset.step)+1)+' · Not loaded';}if(b.dataset.pattern!==undefined){if(clipView.source==='firmware'){void liveClips.cue(Number(b.dataset.launchPart),Number(b.dataset.pattern));return;}const state=launch.choose(Number(b.dataset.launchPart),Number(b.dataset.pattern));other();syncPartTitle();document.querySelector(`[data-launch-part="${b.dataset.launchPart}"][data-pattern="${b.dataset.pattern}"]`)?.focus({preventScroll:true});status(`${state.part} · P${state.selected+1} selected · Not loaded`);}if(b.dataset.hit){const n=model.notes.find(n=>n.id===b.dataset.hit);$('part').value=n.track;selected=n.id;setView('roll');scroll.scrollTop=(127-n.note)*row-scroll.clientHeight/2;}});
-$('part').onchange=()=>{synthSequenceOpen=false;motionInLane=false;soundSection=0;rollBinding.cancel();cancelParameters();retireNativeSound();model.selectIds([]);drumVoice=0;selected=null;syncEngines();syncViewControls();syncBreakView();if(view==='roll'){paintNotes();centerPartNotes();}else other();syncChicagoView();};function selectTrack(part){
+$('other-view').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const d=b.dataset,root=$('other-view');
+ if(view==='song'){handleSongAction(b);return;}
+ if(view==='patterns'){
+  if(d.patternBank!==undefined){
+   const bank=Number(d.patternBank);
+   if(bank!==0&&bank!==1)return;
+   patternBank=bank;other();
+   root.querySelector('.launch-scroll')?.scrollTo(0,0);
+   root.querySelector(`[data-pattern-bank="${bank}"]`)?.focus({preventScroll:true});
+  }else if(d.patternMode!==undefined){
+   liveClips.chooseMode(d.patternMode);
+  }else if(b.id==='pattern-recheck'){
+   liveClips.activate();root.querySelector('[data-pattern-mode="draft"]')?.focus();
+  }else if(b.id==='patterns-song'){
+   navigateWorkspace('song');
+   const add=$('song-add');
+   (add&&!add.disabled?add:$('song-patterns'))?.focus();
+  }else if(d.pattern!==undefined){
+   const part=Number(d.launchPart),pattern=Number(d.pattern);
+   if(clipView.mode==='live'){void liveClips.cue(part,pattern);return;}
+   const state=launch.choose(part,pattern);other();syncPartTitle();
+   root.querySelector(`[data-launch-part="${part}"][data-pattern="${pattern}"]`)?.focus({preventScroll:true});
+   status(`${state.part} · P${state.selected+1} Draft target`);
+  }
+  return;
+ }
+ if(d.soundSource){void chooseSoundSource(d.soundSource);return;}
+ if(d.soundRetry!==undefined){if(nativeSoundRetry)runSoundAction(nativeSoundRetry);return;}
+ if(d.mixSource){void chooseMixSource(d.mixSource);return;}
+ if(d.mixMode){if(!['levels','pan','sends','fx'].includes(d.mixMode))return;cancelParameters();mixMode=d.mixMode;other();document.querySelector('[data-mix-mode="'+mixMode+'"]')?.focus();return;}
+ if(d.mixPart&&trackOf(d.mixPart)){
+  selectTrack(d.mixPart);
+  if(view==='mix')root.querySelector(`[data-mix-part="${d.mixPart}"]`)?.focus({preventScroll:true});
+  else navigateWorkspace('sound');
+  return;
+ }
+ if(d.mixEditSound!==undefined&&view==='mix'){
+  mixReturnPart=$('part').value;navigateWorkspace('sound');root.querySelector('[data-sound-return-mix]')?.focus();return;
+ }
+ if(d.soundReturnMix!==undefined&&view==='sound'&&mixReturnPart){
+  const part=mixReturnPart;selectTrack(part);navigateWorkspace('mix');
+  (root.querySelector(`[data-mix-part="${part}"]`)??root.querySelector('[data-mix-edit-sound]'))?.focus();return;
+ }
+ if(d.projectAction){if(d.projectAction==='save')$('draft-save').click();if(d.projectAction==='open')openDraft(b);if(d.projectAction==='review')openReview(b);return;}
+ if(b.id==='drum-edit'){drumEdit=!drumEdit;other();return;}
+ if(d.drumAccent!==undefined){toggleAccent(d.drumTrack,Number(d.drumAccent));other();status();return;}
+ if(d.drumNote!==undefined){model.toggleHit(d.drumTrack,Number(d.drumNote),Number(d.drumStart));other();status();return;}
+ if(d.step)$('step-detail').textContent='Step '+(Number(d.step)+1)+' · Not loaded';
+ if(d.hit){const n=model.notes.find(n=>n.id===d.hit);$('part').value=n.track;selected=n.id;setView('roll');scroll.scrollTop=(127-n.note)*row-scroll.clientHeight/2;}
+});
+$('part').onchange=()=>{synthSequenceOpen=false;draftArpPart=null;soundSection=0;rollBinding.cancel();cancelParameters();activeParameter=null;activePresentation=null;retireNativeSound();model.selectIds([]);drumVoice=0;selected=null;syncEngines();syncViewControls();syncBreakView();if(view==='roll'){paintNotes();centerPartNotes();}else other();syncChicagoView();};function selectTrack(part){
  if(!trackOf(part)||$('part').value===part)return;
  const wasSequence=view==='roll'||view==='drums';
  $('part').value=part;
@@ -865,14 +1274,16 @@ function restoreDialogFocus(opener){
  const target=action&&view==='files'
   ? $('other-view').querySelector(`[data-project-action="${action}"]`)
   : menu?.querySelector('summary');
- (target??document.querySelector('[data-tab][aria-current="page"]')??document.querySelector('.overflow summary'))?.focus();
+ if(target)target.focus();else focusWorkspaceNav();
 }
 const reviewDialog=$('review-dialog');
 let reviewOpener=null;
 function openReview(opener){
  rollBinding.cancel();cancelParameters();
  reviewOpener=opener;
- $('changes').textContent=changeLines().join('\n')||'No changes.';
+ const review=$('changes');
+ try{review.textContent=changeLines().join('\n')||'No changes.';}
+ catch(error){review.textContent='Could not review the local draft. '+error.message;}
  reviewDialog.showModal();
 }
 $('review').onclick=event=>openReview(event?.currentTarget??$('review'));
@@ -916,6 +1327,7 @@ function bindStepLane(root,container,getNotes){
   if(['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].includes(e.key)){e.preventDefault();cancelStepLane();selected=group.notes[0].id;laneGesture.nudge(group,laneKind(),['ArrowUp','ArrowRight'].includes(e.key)?1:-1);}
  });
 }
+
 bindStepLane($('velocity'),()=>$('velocity'),notes);
 // The marker of the note under the pointer is highlighted in the lane, so stacked (chord) notes can be told apart.
 scroll.addEventListener('pointerover',e=>{const lane=$('velocity'),id=e.target.closest?.('[data-note]')?.dataset.note;for(const m of lane.querySelectorAll('.note-marker.hover'))m.classList.remove('hover');if(id)for(const m of lane.querySelectorAll('[data-lane-note]'))if(m.dataset.laneNote===id)m.classList.add('hover');});
@@ -960,7 +1372,7 @@ const parameterGesture=new ParameterGesture({onPreview:s=>{const owner=s.revisio
   return;
  }if(view==='mix'&&nativeMixMode&&previewMixDrag(s))return;if(soundNativeId(s.id)||view==='mix'&&nativeMixMode&&runtimeMixKey(s.id)){showParameter(s.id,s.value);return;}const group=mixAliasIndex.byId.get(s.id);if(group){const change=mixChange(group,parameterDraft,s.value);if(!mixGesturePreviews.has(s.id))mixGesturePreviews.set(s.id,change.undo);change.redo();}else draftSet(s.id,s.value);showParameter(s.id,s.value);status(`${s.label} · ${formatParameterValue(s.label,s.value)}`);},onCommit:c=>{if(mixDrag?.id===c.id){finishMixDrag(false);return;}recordParameter(c);showParameter(c.id,c.after);status();},onCancel:c=>{if(c.revision?.partSound&&c.revision.live){if(partSound.current(c.id))settlePartSound(true);return;}if(mixDrag?.id===c.id){finishMixDrag(true);return;}if(soundNativeId(c.id)||view==='mix'&&nativeMixMode&&runtimeMixKey(c.id)){showParameter(c.id,c.restore);return;}const alias=mixAliasIndex.byId.has(c.id);restoreMixPreview(c.id);if(c.restore!==null){if(!alias)draftSet(c.id,c.restore);showParameter(c.id,c.restore);}}});
 function cancelNativeInputs(){for(const input of document.querySelectorAll('[data-native-param]'))soundInputIntent.delete(input);const entries=[...nativePreview];nativePreview.clear();for(const [input,value]of entries){input.value=String(value);previewNativeInput(input,false);}nativePreview.clear();}
-function cancelParameters(){closeParameterEditor();cancelNativeInputs();motionPointer=null;motion.cancel();cancelStepLane();if(chanceDrag){model.cancelAll();chanceDrag=null;}parameterGesture.cancel();if($('motion-grid'))motionPaint();status();}
+function cancelParameters(){closeParameterEditor();cancelNativeInputs();motionPointer=null;motion.cancel();if($('motion-dialog')?.open)$('motion-dialog').close();cancelStepLane();if(chanceDrag){model.cancelAll();chanceDrag=null;}parameterGesture.cancel();if($('motion-grid'))motionPaint();status();}
 let parameterEntry=null,parameterEditorMounted=false;
 function partSoundOwner(node){
  if(!node?.dataset.soundControl)return undefined;
@@ -988,10 +1400,10 @@ function mountParameterEditor(root){
  bindParameterFields();
 }
 function parameterCardInView(entry){
- const {opener,spec}=entry;
+ const {opener,spec,root}=entry;
  if(entry.view!==view||entry.part!==$('part').value)return null;
  if(opener.isConnected!==false)return opener;
- return [...$('other-view').querySelectorAll('.fwc[data-param]')].find(node=>
+ return [...root.querySelectorAll('.fwc[data-param]')].find(node=>
   node.dataset.param===spec.id&&node.dataset.paramOccurrence===opener.dataset.paramOccurrence);
 }
 function currentParameterCard(entry){
@@ -1021,6 +1433,7 @@ function closeParameterEditor(){
  target?.focus?.({preventScroll:true});
 }
 function openParameterEditor(opener,spec){
+ mountParameterEditor($('other-view'));
  const dialog=$('parameter-inspector');
  if(!dialog?.showModal||dialog.open||opener.disabled)return;
  const revision=partSoundOwner(opener)??spec.revision;
@@ -1030,7 +1443,8 @@ function openParameterEditor(opener,spec){
  const initialDisplay=opener.querySelector?.('output')?.textContent??parameterDisplay(spec.id,spec.label,spec.value);
  const defaultValue=parameterDefault(spec,revision);
  const reset=Number.isFinite(defaultValue)?Math.max(spec.min,Math.min(spec.max,defaultValue)):undefined;
- parameterEntry={opener,dialog,spec,revision,initialDisplay,reset,view,part:$('part').value,mixGeneration:nativeMixGeneration,soundGeneration:nativeSoundGeneration};
+ const root=opener.closest?.('#break-sequence')??$('other-view');
+ parameterEntry={opener,root,dialog,spec,revision,initialDisplay,reset,view,part:$('part').value,mixGeneration:nativeMixGeneration,soundGeneration:nativeSoundGeneration};
  $('parameter-reset').hidden=reset===undefined;
  paintParameterEditor();
  dialog.showModal();
@@ -1085,8 +1499,18 @@ function bindParameterFields(){
  dialog.oncancel=e=>{e.preventDefault();closeParameterEditor();};
 }
 // The card gestures run on Sound, Mix, Drums and the BREAK Sequence generator.
+for(const type of ['pointerdown','focusin'])$('break-sequence')?.addEventListener(type,event=>{
+ const card=event.target.closest?.('[data-break-gen] [data-param]');
+ const id=card?.dataset.param;
+ if(breakGeneratorParam(id))activeParameter=id;
+ else if(breakGeneratorParam(activeParameter)){activeParameter=null;activePresentation=null;}
+ if(breakSteps.mode()==='firmware')syncHistory();
+});
 for(const pr of [$('other-view'),$('break-sequence')].filter(Boolean)){
- const supportsPrecision=()=>pr===$('other-view')&&['sound','mix','drums'].includes(view);
+ const generator=pr===$('break-sequence');
+ const supportsPrecision=()=>generator
+  ? view==='roll'&&$('part').value==='breaks'&&!pr.hidden
+  : ['sound','mix','drums'].includes(view);
  let pressed=null;
  pr.addEventListener('click',e=>{
   if(!supportsPrecision())return;
@@ -1179,23 +1603,38 @@ function setMotionStep(value){
  motionPaint();
 }
 function openMotionEditor(opener){
- const dialog=$('motion-dialog'),input=$('motion-entry'),value=motion.values[motionSelected];
- if(!dialog||!input||dialog.open)return;
+ if(!motionDialog||!motionEntry||!motionStep||motionDialog.open)return;
  motionOpener=opener;
- $('motion-title').textContent='MIAMI WAVE · Step '+(motionSelected+1);
- input.value=value===null?'':String(value);
- input.oninput();
- dialog.showModal();
- input.select?.();
+ motionStep.value=String(motionSelected);
+ motionStep.onchange();
+ motionDialog.showModal();
 }
-const motionEntry=$('motion-entry'),motionDialog=$('motion-dialog');
-if(motionEntry&&motionDialog){
+const motionEntry=$('motion-entry'),motionDialog=$('motion-dialog'),motionWave=$('motion-wave'),motionStep=$('motion-entry-step');
+if(motionEntry&&motionDialog&&motionStep){
+ motionStep.innerHTML=Array.from({length:16},(_,step)=>`<option value="${step}">${step+1}</option>`).join('');
+ motionStep.onchange=()=>{
+  const step=Number(motionStep.value),value=motion.values[step];
+  $('motion-title').textContent='MIAMI WAVE · Step '+(step+1);
+  motionEntry.value=value===null?'':String(value);
+  motionEntry.oninput();
+ };
+ if(motionWave){
+  motionWave.innerHTML='<option value="">Choose waveform</option>'+motionWaveOptions(1);
+  motionWave.onchange=()=>{
+   if(motionWave.value==='')return;
+   motionEntry.value=motionWave.value;
+   motionEntry.oninput();
+  };
+ }
  motionEntry.oninput=()=>{
   const value=motionEntry.valueAsNumber;
-  $('motion-entry-value').textContent=motionEntry.validity.valid?motionText(value):'—';
+  const name=motionEntry.validity.valid?motionText(value):'—';
+  $('motion-entry-value').textContent=name;
+  if(motionWave)motionWave.value=[...(motionWave.options??[])].find(option=>option.textContent===name)?.value??'';
  };
  $('motion-form').onsubmit=event=>{
-  if(!motionEntry.validity.valid||$('roll-motion').hidden){event.preventDefault();return;}
+  if(!motionEntry.validity.valid||view!=='locks'||remoteLink?.connected()||!draftMotionAvailable($('part').value)){event.preventDefault();return;}
+  motionSelected=Number(motionStep.value);
   setMotionStep(motionEntry.valueAsNumber);
  };
  $('motion-cancel').onclick=()=>motionDialog.close();
@@ -1292,30 +1731,58 @@ function bindMotion(){
   focusMotionStep();
  };
 }
-$('multi').onclick=()=>{if(liveRoll()){status('Live roll: copy, paste, delete and group edits are Draft only.');return;}multi=!multi;$('multi').setAttribute('aria-pressed',String(multi));if(!multi&&selected)model.selectIds([selected]);paintNotes();};$('copy').onclick=()=>{if(liveRoll()){status('Live roll: copy, paste, delete and group edits are Draft only.');return;}try{if(!model.selection.size&&selected)model.selectIds([selected]);status(model.copy()+' notes copied');}catch{status('Select notes first.');}};$('paste').onclick=()=>{if(liveRoll()){status('Live roll: copy, paste, delete and group edits are Draft only.');return;}try{const n=current();const at=gesture.insert,ids=model.paste({track:$('part').value,start:at?Math.round(gesture.stepOf(at.sample)*trace.endSample/16):n?.start??0,note:at?.note??n?.note??60});selected=ids[0];paintNotes();}catch{status('The whole pasted group must fit.');}};$('delete').onclick=()=>{if(liveRoll()){status('Live roll: copy, paste, delete and group edits are Draft only.');return;}rollBinding.cancel();if(!model.selection.size&&selected)model.selectIds([selected]);model.deleteSelected();selected=null;paintNotes();};$('lane-kind').onchange=()=>{cancelParameters();paintNotes();syncLaneLabel();};if($('lane-param'))$('lane-param').onclick=()=>{$('lane-kind').value=nextLane(laneKind());$('lane-kind').onchange();};if($('open-sound'))$('open-sound').onclick=()=>document.querySelector('[data-view="sound"]')?.click();if($('zoom-step'))$('zoom-step').onclick=()=>{const steps=[1,1.5,2,3,4],cur=Number($('zoom').value)||1,next=steps.find(s=>s>cur+0.01)||steps[0];$('zoom').value=String(next);$('zoom').oninput?.();if($('zoom-step'))$('zoom-step').textContent='Zoom '+Math.round(next*100)+'%';};if($('snap'))$('snap').onclick=()=>$('snap').setAttribute('aria-pressed',$('snap').getAttribute('aria-pressed')==='true'?'false':'true');$('other-view').addEventListener('input',e=>{if(e.target.dataset.nativeParam)previewNativeInput(e.target);});$('other-view').addEventListener('change',e=>{if(e.target.dataset.nativeParam){commitNativeInput(e.target);return;}if(e.target.id==='sound-bank'){const slot=$('part').value==='chicago'?0:$('part').value==='miami'?1:-1;if(slot>=0&&bankValues().includes(e.target.value)){cancelParameters();soundBanks[slot]=e.target.value;bassPresets[slot]=0;bassPick[slot]=null;activeParameter=null;activePresentation=null;other();}return;}if(e.target.id==='sound-preset-bank'){const slot=soundSlot(),bank=Number(e.target.value);if(slot>=0)choosePreset(slot,{bank,preset:0});return;}if(e.target.id==='sound-preset'){const slot=soundSlot();const pair=e.target.value.split(':').map(Number);if(slot>=0&&pair.length===2)choosePreset(slot,{bank:pair[0],preset:pair[1]});else if(slot>=0&&Number.isInteger(pair[0])&&pair[0]>=0){bassPresets[slot]=pair[0];other();}return;}if(e.target.id==='sound-voice'){const value=Number(e.target.value);if(Number.isInteger(value)&&value>=0&&value<11){cancelParameters();drumVoice=value;other();}return;}if(e.target.dataset.songRow!==undefined)updateSongRepeats(e.target);});
-function updateSongRepeats(input){
- const index=Number(input.dataset.songRow);
- if(!arrangement.rows[index])return;
- const repeats=Number(input.value);
- if(input.validity?.valid===false||!Number.isInteger(repeats)||repeats<1||repeats>8){
-  input.value=String(arrangement.rows[index].repeats);
-  status('Repeats must be 1–8.');
-  return;
- }
- arrangement.update(index,{repeats});
- const length=$('other-view').querySelector('.song-len');
- if(length)length.textContent=songLength();
- status();
+$('multi').onclick=()=>{if(liveRoll()){status('Live roll: copy, paste, delete and group edits are Draft only.');return;}multi=!multi;$('multi').setAttribute('aria-pressed',String(multi));if(!multi&&selected)model.selectIds([selected]);paintNotes();};$('copy').onclick=()=>{if(liveRoll()){status('Live roll: copy, paste, delete and group edits are Draft only.');return;}try{if(!model.selection.size&&selected)model.selectIds([selected]);status(model.copy()+' notes copied');}catch{status('Select notes first.');}};$('paste').onclick=()=>{if(liveRoll()){status('Live roll: copy, paste, delete and group edits are Draft only.');return;}try{const n=current();const at=gesture.insert,ids=model.paste({track:$('part').value,start:at?Math.round(gesture.stepOf(at.sample)*trace.endSample/16):n?.start??0,note:at?.note??n?.note??60});selected=ids[0];paintNotes();}catch{status('The whole pasted group must fit.');}};$('delete').onclick=()=>{if(liveRoll()){status('Live roll: copy, paste, delete and group edits are Draft only.');return;}rollBinding.cancel();if(!model.selection.size&&selected)model.selectIds([selected]);model.deleteSelected();selected=null;paintNotes();};$('lane-kind').onchange=()=>{cancelParameters();paintNotes();syncLaneLabel();};if($('lane-param'))$('lane-param').onclick=()=>{$('lane-kind').value=nextLane(laneKind());$('lane-kind').onchange();};if($('open-sound'))$('open-sound').onclick=()=>document.querySelector('[data-view="sound"]')?.click();if($('zoom-step'))$('zoom-step').onclick=()=>{const steps=[1,1.5,2,3,4],cur=Number($('zoom').value)||1,next=steps.find(s=>s>cur+0.01)||steps[0];$('zoom').value=String(next);$('zoom').oninput?.();if($('zoom-step'))$('zoom-step').textContent='Zoom '+Math.round(next*100)+'%';};if($('snap'))$('snap').onclick=()=>$('snap').setAttribute('aria-pressed',$('snap').getAttribute('aria-pressed')==='true'?'false':'true');
+function clearSoundEdit(){
+ cancelParameters();activeParameter=null;activePresentation=null;
 }
+$('other-view').addEventListener('input',e=>{if(e.target.dataset.nativeParam)previewNativeInput(e.target);});
+$('other-view').addEventListener('change',e=>{
+ const target=e.target;
+ if(target.dataset.nativeParam){commitNativeInput(target);return;}
+ const slot=soundSlot();
+ if(target.id==='sound-bank'){
+  if(slot>=0&&bankValues().includes(target.value)){
+   clearSoundEdit();soundSection=0;
+   soundBanks[slot]=target.value;bassPresets[slot]=0;bassPick[slot]=null;
+   other();
+  }
+ }else if(target.id==='sound-preset-bank'){
+  if(slot>=0)choosePreset(slot,{bank:Number(target.value),preset:0});
+ }else if(target.id==='sound-preset'){
+  const pair=target.value.split(':').map(Number);
+  if(slot>=0&&pair.length===2)choosePreset(slot,{bank:pair[0],preset:pair[1]});
+  else if(slot>=0&&Number.isInteger(pair[0])&&pair[0]>=0){clearSoundEdit();bassPresets[slot]=pair[0];other();}
+ }else if(target.id==='sound-voice'){
+  const value=Number(target.value);
+  if(Number.isInteger(value)&&value>=0&&value<11){clearSoundEdit();soundSection=0;drumVoice=value;other();}
+ }else if(view==='song'&&target.dataset.songPick!==undefined)changeSongPicker(target);
+});
 window.addEventListener('blur',()=>{rollBinding.cancel();cancelParameters();});document.addEventListener('visibilitychange',()=>{if(document.hidden){rollBinding.cancel();cancelParameters();}});window.addEventListener('pagehide',()=>{rollBinding.cancel();cancelParameters();breakSteps.stop();breakEditor?.stop();void localInstrument.stop();nativeEnvelopeBinding?.close();nativeEnvelopeBinding=null;disposed=true;retireTypedSynthView();});window.addEventListener('pageshow',e=>{if(e.persisted){disposed=false;syncBreakView();paintNotes();syncTypedSynthView();}});window.addEventListener('resize',()=>{if(view!=='roll'||disposed)return;const next=Math.round(rollBasis()*Number($('zoom').value||1));if(Math.abs(next-width)<2)return;width=next;paintNotes();});paintNotes();{const next=Math.round(rollBasis()*Number($('zoom').value||1));if(Math.abs(next-width)>=2){width=next;paintNotes();}}scroll.scrollTop=(127-((current()??notes()[0])?.note??60))*row-scroll.clientHeight/2;revealSelectedNote(current()??notes()[0]);
 
 // Explicit local draft recovery. Every source hash and typed ref is validated before replacement.
-const draftState={breakSequence,model,motion,arrangement,launch,parameterDraft,parameterIdentity,timeline,soundBanks};
+let tempoControl;
+const draftState={
+ breakSequence,model,motion,arrangement,launch,parameterDraft,parameterIdentity,timeline,soundBanks,fwDraft,
+ get bassPresets(){return bassPresets;},
+ get bassPick(){return bassPick;},
+ get bassValues(){return [bassValues(0),bassValues(1)];},
+ get drums(){return Object.fromEntries(['909','808'].map(kit=>[kit,{...drumSeq(kit),accents:accentsFor(kit)}]));},
+ get drumShared(){return seqShared();},
+ get tempo(){return tempoControl?.draftValue()??FIRMWARE_ENGINES.defaultTempo;},
+ set tempo(value){tempoControl?.restoreDraftValue(value);},
+};
 class MixWorkspaceDraftFile extends WorkspaceDraftFile{validate(document){const checked=super.validate(document);return super.validate({...checked,parameters:normalizeMixEdits(checked.parameters,mixAliasIndex)});}}
 const draftCodec=new MixWorkspaceDraftFile({trace,identity:sourceIdentity,parameters:[...parameterBaseline.keys()].map(id=>findSpec(id)).filter(Boolean)});
-const draftContext=()=>({part:$('part').value,view:view==='locks-unavailable'?'locks':view,mode,lane:$('lane-kind').value,zoom:Number($('zoom').value),selected:model.notes.some(n=>n.id===selected)?selected:null,selection:[...model.selection].filter(id=>model.notes.some(n=>n.id===id)),drumVoice,motionSelected,multi,drumEdit});
+function draftContext(){
+ const noteIds=new Set(model.notes.map(note=>note.id));
+ return {part:$('part').value,view,mode,lane:$('lane-kind').value,zoom:Number($('zoom').value),
+  selected:noteIds.has(selected)?selected:null,selection:[...model.selection].filter(id=>noteIds.has(id)),drumVoice,motionSelected,multi,drumEdit};
+}
 function renderRestoredDraft(){
+ songComposer=null;mixReturnPart=null;
+ workspaceScroll.clear();
  syncEngines();
+ recordWorkspaceURL(view);
  setView(view);
  if(view!=='roll'||!scroll.clientWidth)return;
  width=Math.round(rollBasis()*Number($('zoom').value));
@@ -1325,7 +1792,17 @@ function renderRestoredDraft(){
  scroll.scrollTop=(127-note.note)*row-scroll.clientHeight/2;
  scroll.scrollLeft=note.start/trace.endSample*width-scroll.clientWidth/2;
 }
-const openDraft=bindDraftFiles({document,window,codec:draftCodec,state:draftState,getContext:draftContext,cancel:()=>{rollBinding.cancel();cancelParameters();},restoreContext:c=>{laneBases.clear();$('part').value=c.part;selected=c.selected;mode='auto';multi=c.multi;drumVoice=c.drumVoice;drumEdit=c.drumEdit;motionSelected=c.motionSelected;$('lane-kind').value=c.lane;$('zoom').value=c.zoom;activeParameter=null;activePresentation=null;for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));$('multi').setAttribute('aria-pressed',String(multi));view=c.view;},render:renderRestoredDraft,status,restoreFocus:restoreDialogFocus});
+function restoreDraftContext(context){
+ laneBases.clear();
+ $('part').value=context.part;
+ selected=context.selected;mode='auto';multi=context.multi;drumVoice=context.drumVoice;drumEdit=context.drumEdit;motionSelected=context.motionSelected;
+ $('lane-kind').value=context.lane;$('zoom').value=context.zoom;
+ activeParameter=null;activePresentation=null;
+ for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+ $('multi').setAttribute('aria-pressed',String(multi));
+ view=context.view==='drums'&&!isDrumPart()?'roll':context.view;
+}
+const openDraft=bindDraftFiles({document,window,codec:draftCodec,state:draftState,getContext:draftContext,cancel:()=>{rollBinding.cancel();cancelParameters();},restoreContext:restoreDraftContext,render:renderRestoredDraft,status,restoreFocus:restoreDialogFocus});
 // Explicit simulator admission only. Native endpoint/catalog admission is not yet qualified.
 const simulatorBundle=globalThis.__DNBOX_FIRMWARE_BUNDLE?.admission?.testOnly===true?globalThis.__DNBOX_FIRMWARE_BUNDLE:null;
 if(simulatorBundle){for(const id of['firmware-safety','firmware-controls'])if($(id))$(id).hidden=false;}
@@ -1405,14 +1882,21 @@ function selectSynthSequence(open){
 $('open-synth-sequence')?.addEventListener('click',()=>{
  if(view==='roll'&&soundSlot()>=0&&!remoteLink?.connected()){
   if(!draftArpSpec())return;
-  soundJump='ARP';setView('sound');
+  draftArpPart=$('part').value;
+  soundJump='ARP';navigateWorkspace('sound');
   // The initiating button disappears. Move focus to the selected firmware ARP section,
   // letting the browser reveal it in the portrait Sound scroller.
   $('other-view')?.querySelector?.('.daw-sound .fw-section.current .fwc[data-param]')?.focus?.();
   return;
  }
  selectSynthSequence(true);
-});var soundJump=null;
+});
+$('other-view').addEventListener('click',event=>{
+ if(event.target.id!=='return-draft-roll'||view!=='sound'||draftArpPart!==$('part').value)return;
+ navigateWorkspace('roll');
+ const arp=$('open-synth-sequence');
+ (arp&&!$('synth-sequence-nav').hidden?arp:scroll).focus({preventScroll:true});
+});
 $('return-bass-roll')?.addEventListener('click',()=>selectSynthSequence(false));
 const typedSynthView=createSynthView({link:()=>remoteLink,onChange:state=>{
  confirmedTyped=state;
@@ -1446,28 +1930,21 @@ function typedSynthSoundSection(){
  if(typedSlot!==soundSlot())return null;
  return renderSynthEditor({...confirmedTyped,slot:typedSlot});
 }
-let clipView={source:'draft',firmware:null};
+let clipView={source:'draft',mode:'draft',firmware:null};
 const liveClips=createLiveClips({link:()=>remoteLink,onChange:next=>{
- if(view!=='patterns')return;
- const old=$('other-view').querySelector('.launch-scroll');
- const focused=document.activeElement;
- const part=focused?.dataset.launchPart,pat=focused?.dataset.pattern;
- const scrollLeft=old?.scrollLeft,scrollTop=old?.scrollTop;
+ if(view!=='patterns'||disposed)return;
  clipView=next;other();
- const grid=$('other-view').querySelector('.launch-scroll');
- if(grid&&old){grid.scrollLeft=scrollLeft;grid.scrollTop=scrollTop;}
- if(part!==undefined&&pat!==undefined)grid?.querySelector(`[data-launch-part="${part}"][data-pattern="${pat}"]`)?.focus({preventScroll:true});
 }});
-remoteLink=mountDnr3Link({onChange:()=>{if(view==='locks'){if(remoteLink?.connected())other();else openMotionLane();}syncEditScope();}});
+window.addEventListener('pagehide',liveClips.close);
+window.addEventListener('pageshow',event=>{if(event.persisted&&view==='patterns')liveClips.activate();});
+remoteLink=mountDnr3Link({onChange:()=>{
+ if(view==='locks'){cancelParameters();other();}
+ if(remoteLink?.connected()&&draftArpPart!==null){draftArpPart=null;if(view==='sound')other();}
+ syncEditScope();
+}});
 remoteLink.onState(syncConnectionMix);
+remoteLink.onState(syncEngineNames);
 remoteLink.onState(()=>{if(view==='sound'&&soundSlot()<0){parameterGesture.cancel();other();}});
-remoteLink.onState(()=>{
- if(view==='roll'&&$('part').value==='miami'){
-  motion.cancel();
-  if(remoteLink.connected()){motionInLane=false;syncViewControls();}
-  paintRollMotion();
- }
-});
 remoteLink.onState(()=>void refreshPatternLabel());
 remoteLink.onNotify(event=>{
  if(event.gap){void refreshPatternLabel();return;}
@@ -1477,7 +1954,7 @@ remoteLink.onNotify(event=>{
   syncPartTitle();
  }
 });
-remoteLink.onState(()=>{if(view==='patterns')liveClips.activate();});
+remoteLink.onState(()=>{if(view==='patterns'&&!disposed)liveClips.activate();});
 remoteLink.onNotify(liveClips.notify);
 remoteLink.onState(syncChicagoView);
 syncTypedSynthView();
@@ -1679,6 +2156,7 @@ function sendParameter(c){if(view==='mix'||view==='sound'||!remoteLink?.connecte
 var bassPresets=[0,0],bassPick=[null,null];
 function choosePreset(slot,pick){
  const bank=soundBanks[slot], item=presetBanksFor(bank)?.[pick.bank]?.presets[pick.preset];if(!item)return;
+ clearSoundEdit();
  bassPick[slot]=pick;const number=presetFirmwareIndex(bank,pick);
  if(number!==null)bassPresets[slot]=number;
  other();status(number===null?'Preset metadata only · not sent':'Draft preset selected · not sent');
@@ -1691,7 +2169,7 @@ remoteLink?.onState(()=>{if(!$('break-sequence')?.hidden){breakEditor?.paint();v
  const root=document.querySelector('.tempo-ctl'),display=$('tempo');
  if(root?.querySelectorAll&&display){
   const fe=FIRMWARE_ENGINES, [min,max]=fe.tempoRange, dialog=$('tempo-dialog'), field=$('tempo-entry');
-  const control=mountTempoControl({root,display,badge:$('tempo-state'),link:remoteLink,
+  const control=tempoControl=mountTempoControl({root,display,badge:$('tempo-state'),link:remoteLink,
    initial:fe.defaultTempo,defaultBpm:fe.defaultTempo,min,max,onOpen:value=>{
     if(!dialog?.showModal)return;
     field.min=min;field.max=max;field.value=value;
@@ -1733,6 +2211,15 @@ $('other-view').addEventListener('change',e=>{
 // or trigger source, so a confirmed note flashes its voice row, not an inferred
 // sequencer cell. Chance, mute, and an unrelated manual hit do not mark steps.
 var fwPositions,fwLastStep,fwRows;
+function syncTransportPosition(){
+ const output=$('bar-beat');
+ if(!output)return;
+ const part=trackOf($('part')?.value), step=fwPositions?.[part?.index];
+ const confirmed=Number.isInteger(step)&&step>=0&&step<64;
+ output.textContent=remoteLink?.connected()
+  ? (confirmed?(Math.floor(step/16)+1)+'.'+(Math.floor(step%16/4)+1):'—')
+  : '1.1';
+}
 function fwClearColumns(){
  for(const c of document.querySelectorAll('.fw-drum-grid .ph,.break-on.ph'))c.classList.remove('ph');
 }
@@ -1763,7 +2250,7 @@ function fwProtocol(event){
   fwPositions=event.fields.step_pos;
   fwColumns(fwPositions);
   const step=fwPositions[0];
-  {const t=trackOf($('part')?.value),p=fwPositions?.[t?.index??0];if($('bar-beat')&&Number.isInteger(p)&&p<64)$('bar-beat').textContent=(Math.floor(p/16)+1)+'.'+(Math.floor(p%16/4)+1);}
+  syncTransportPosition();
   const playing=$('play')?.getAttribute('aria-pressed')==='true';
   $('play')?.classList.toggle('beat',playing&&step<64&&step%4===0);
   if($('play'))$('play').dataset.fwPlayColour=playColour(playing,step<64?step%4/4:0);
@@ -1786,6 +2273,7 @@ for(const[id,svg]of[['play',playIconSvg()],['stop',stopIconSvg()],['rec',recIcon
 remoteLink?.onNotify(fwProtocol);
 remoteLink?.onState(()=>{
  fwPositions=null;fwLastStep=null;
+ syncTransportPosition();
  $('play')?.classList.remove('beat');fwClearColumns();
  if(fwRows)for(const[row,timer]of fwRows){clearTimeout(timer);row.classList.remove('fired');}
  fwRows?.clear();
@@ -1812,7 +2300,7 @@ if(typeof document.addEventListener==='function'){
  let pressedCard=null;for(const pr of [$('other-view'),$('break-sequence')].filter(Boolean)){pr.addEventListener('pointerdown',e=>{const t=e.target.closest?.('[data-param]');pressedCard=t?{id:t.dataset.param,occ:t.dataset.paramOccurrence}:null;},true);
  pr.addEventListener('dblclick',e=>{let t=e.target.closest?.('[data-param]');if((!t||!t.isConnected)&&pressedCard)t=[...pr.querySelectorAll('[data-param]')].find(x=>x.dataset.param===pressedCard.id&&x.dataset.paramOccurrence===pressedCard.occ)??null;if(!t||t.dataset.nativeParam||pr===$('other-view')&&['sound','mix','drums'].includes(view))return;e.preventDefault();reset(t);});}
  $('other-view').addEventListener('click',e=>{
-  const v=e.target.closest?.('[data-sound-voice]');if(v){const n=Number(v.dataset.soundVoice);if(Number.isInteger(n)&&n>=0&&n<11){cancelParameters();drumVoice=n;other();$('other-view').querySelector('[data-sound-voice="'+n+'"]')?.focus({preventScroll:true});}return;}
+  const v=e.target.closest?.('[data-sound-voice]');if(v){const n=Number(v.dataset.soundVoice);if(Number.isInteger(n)&&n>=0&&n<11){clearSoundEdit();soundSection=0;drumVoice=n;other();$('other-view').querySelector('[data-sound-voice="'+n+'"]')?.focus({preventScroll:true});}return;}
   const r=e.target.closest?.('button[data-select-voice]');
   if(r){
    const voice=Number(r.dataset.selectVoice);
@@ -1860,3 +2348,5 @@ if(typeof document.addEventListener==='function'){
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)&&!e.target.closest?.('#roll-scroll')&&e.target!==document.body){if(moveFocus(document.body,e.target,e.key))e.preventDefault();}
  });
 }
+
+restoreWorkspaceFromURL();

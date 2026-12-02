@@ -22,10 +22,8 @@ async def readable(page, selector):
 async def draft_dialogs(page, origin):
  await page.goto(origin+'/remote/')
  await expect(page.locator('main')).to_have_attribute('aria-busy','false')
- projects=page.get_by_role('button',name='Projects',exact=True)
- sound=page.locator('[data-tab][data-view="sound"]')
- patterns=page.locator('[data-tab][data-view="patterns"]')
- await projects.click()
+ chooser=page.locator('#workspace-picker')
+ await core.open_workspace(page, 'files')
  project_review=page.locator('[data-project-action="review"]')
  project_open=page.locator('[data-project-action="open"]')
  review=page.get_by_role('dialog',name='Review changes',exact=True)
@@ -40,17 +38,17 @@ async def draft_dialogs(page, origin):
  await page.keyboard.press('Escape')
  await expect(project_review).to_be_focused()
 
- await patterns.click()
+ await core.open_workspace(page, 'patterns')
  await page.locator('[data-launch-part="0"][data-pattern="0"]').click()
  bank=page.get_by_role('button',name='P17–P32',exact=True)
  if await bank.count():await bank.click()
  await page.locator('[data-launch-part="4"][data-pattern="31"]').click()
- await sound.click()
+ await core.open_workspace(page, 'sound')
  await page.locator('[data-engine="chicago"]').click()
  await page.locator('#sound-bank').select_option('MIAMI')
  await page.locator('[data-engine="miami"]').click()
  await page.locator('#sound-bank').select_option('CHICAGO')
- await projects.click()
+ await core.open_workspace(page, 'files')
  await project_review.press('Enter')
  await expect(review).to_be_visible()
  for line in ('Launch · 909: P1','Launch · BREAK: P32','Sound bank · Bass A: CHICAGO → MIAMI','Sound bank · Bass B: MIAMI → CHICAGO'):
@@ -84,11 +82,11 @@ async def draft_dialogs(page, origin):
  await expect(page.locator('[data-engine="drum808"]')).to_have_attribute('aria-pressed','false')
  await choose(project_open,saved_sound)
  await opened.get_by_role('button',name='Replace local draft').click()
- await expect(sound).to_be_focused()
+ await expect(chooser if await chooser.is_visible() else page.locator('[data-tab][data-view="sound"]')).to_be_focused()
  await expect(page.locator('#sound-bank')).to_have_value('CHICAGO')
  await expect(page.get_by_role('button',name='Undo',exact=True)).to_be_disabled()
 
- await projects.click()
+ await core.open_workspace(page, 'files')
  await choose(project_open,saved_projects)
  await opened.get_by_role('button',name='Replace local draft').click()
  await expect(project_open).to_be_visible()
@@ -98,7 +96,7 @@ async def draft_dialogs(page, origin):
  sequence_file['context'].update(part='chicago',view='roll',zoom=1.25,selected='n1',selection=['n1'])
  await choose(project_open,json.dumps(sequence_file).encode())
  await opened.get_by_role('button',name='Replace local draft').click()
- await expect(page.locator('[data-tab][data-view="roll"]')).to_be_focused()
+ await expect(chooser if await chooser.is_visible() else page.locator('[data-tab][data-view="roll"]')).to_be_focused()
  roll=page.locator('#roll-scroll')
  await expect(roll).to_be_visible()
  dims=await roll.evaluate("""el=> {
@@ -110,6 +108,72 @@ async def draft_dialogs(page, origin):
  }""")
  assert abs(dims['gridWidth']-dims['width']*1.25)<=1 and dims['noteVisible'],dims
 
+async def expanded_draft(page, origin):
+ await page.goto(origin+'/remote/')
+ await expect(page.locator('main')).to_have_attribute('aria-busy','false')
+ tempo=page.locator('#tempo')
+ await tempo.press('ArrowUp')
+ await expect(tempo).to_have_text('126 BPM')
+
+ await core.open_workspace(page,'sound')
+ await page.locator('#sound-bank').select_option('SYNTH ONE')
+ await page.locator('#sound-preset-bank').select_option('1')
+ await page.locator('#sound-preset').select_option('1:1')
+ cutoff=page.locator('[data-param="fwd/51:2:0:2"]')
+ await cutoff.press('Enter')
+ await page.locator('#parameter-value').fill('53')
+ await page.locator('#parameter-value').press('Enter')
+
+ await core.open_workspace(page,'roll')
+ await page.locator('[data-engine="drum808"]').click()
+ await page.locator('[data-drum-page="3"]').click()
+ hit=page.locator('[data-drum-step="63"][data-drum-voice="0"]')
+ accent=page.locator('[data-drum-accent="63"]')
+ await hit.click();await accent.click()
+ await page.locator('[data-drum-params]').click()
+ await page.locator('[data-seq-opt="R_DLEN"]').press('End')
+ await page.locator('[data-seq-opt="R_SWING"]').press('End')
+
+ await core.open_workspace(page,'files')
+ project=page.locator('.daw-projects')
+ assert await project.evaluate('el=>el.querySelector(".project-actions").getBoundingClientRect().bottom <= el.querySelector(".destinations").getBoundingClientRect().top')
+ await expect(project.get_by_role('link',name='Device Projects')).to_have_attribute('href',re.compile('projects'))
+ assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+ await page.locator('[data-project-action="review"]').click()
+ changes=page.locator('#changes')
+ for expected in ('Sound bank · Bass A: CHICAGO → SYNTH ONE','Dat Bomb Bass, Yo','Step 64','SWING','126 BPM'):
+  await expect(changes).to_contain_text(expected)
+ await page.get_by_role('dialog',name='Review changes').get_by_role('button',name='Close').click()
+ async with page.expect_download() as requested:
+  await page.locator('[data-project-action="save"]').click()
+ download=await requested.value
+ assert download.suggested_filename=='DnBOX-local-draft-v2.json'
+ saved=Path(await download.path()).read_bytes()
+ document=json.loads(saved)
+ assert document['local']['drums']['808']=={'accents':[63],'hits':[{'voice':0,'step':63}],'options':{'R_DLEN':63}},document['local']
+ assert document['local']['firmwareParameters']==[{'id':'fwd/51:2:0:2','value':53}],document['local']
+
+ # A fresh page recovers from the actual file bytes using the picker and confirmation.
+ await page.reload()
+ await expect(page.locator('main')).to_have_attribute('aria-busy','false')
+ await expect(tempo).to_have_text('125 BPM')
+ document['identity']['preset-banks']='0'*64
+ await page.locator('#draft-file').set_input_files({'name':'wrong-presets.json','mimeType':'application/json','buffer':json.dumps(document).encode()})
+ await expect(page.locator('#draft-preview')).to_have_text('source identity mismatch; no automatic migration')
+ await expect(page.locator('#draft-replace')).to_be_disabled()
+ await page.locator('#draft-cancel').click()
+ await expect(tempo).to_have_text('125 BPM')
+ async with page.expect_file_chooser() as chosen:
+  await page.locator('[data-project-action="open"]').click()
+ await (await chosen.value).set_files({'name':'draft.json','mimeType':'application/json','buffer':saved})
+ await expect(page.locator('#draft-preview')).to_contain_text('126 BPM')
+ await page.locator('#draft-replace').click()
+ await expect(tempo).to_have_text('126 BPM')
+ await core.open_workspace(page,'roll')
+ await page.locator('[data-drum-page="3"]').click()
+ await expect(hit).to_have_attribute('aria-pressed','true')
+ await expect(accent).to_have_attribute('aria-pressed','true')
+
 async def cases(origin):
  async with async_playwright() as pw:
   browser=await pw.chromium.launch(chromium_sandbox=True)
@@ -119,6 +183,8 @@ async def cases(origin):
     try:
      await draft_dialogs(await context.new_page(),origin)
      print(f'PASS draft dialogs {width}x{height}: named dialogs, Review targets and banks, picker and replacement focus',flush=True)
+     await expanded_draft(await context.new_page(),origin)
+     print(f'PASS expanded draft {width}x{height}: Sound, drum step 64, tempo, Projects order and picker recovery',flush=True)
     finally:await context.close()
     for bad in (['trace','catalog','components','source-sounds','malformed'] if width==1440 else ['malformed']):
      context=await browser.new_context(viewport={'width':width,'height':height});page=await context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
@@ -127,7 +193,7 @@ async def cases(origin):
       async def refuse(route):await route.fulfill(status=200 if bad=='malformed' else 503,content_type='application/json',body='invalid')
       await page.route('**/remote/'+source+'.json',refuse)
       await page.goto(origin+'/remote/');await expect(page.locator('#workspace-error')).to_be_visible();await expect(page.locator('#workspace-retry')).to_be_focused();await expect(page.locator('[data-view="sound"]')).to_be_disabled();assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-      await page.unroute('**/remote/'+source+'.json',refuse);await page.locator('#workspace-retry').click();await expect(page.locator('main')).to_have_attribute('aria-busy','false');await expect(page.locator('[data-view="sound"]')).to_be_enabled();await page.locator('[data-view="sound"]').click();await page.locator('#part').select_option('chicago');await expect(page.locator('#workspace-error')).to_be_hidden()
+      await page.unroute('**/remote/'+source+'.json',refuse);await page.locator('#workspace-retry').click();await expect(page.locator('main')).to_have_attribute('aria-busy','false');await expect(page.locator('[data-view="sound"]')).to_be_enabled();await core.open_workspace(page, 'sound');await page.locator('#part').select_option('chicago');await expect(page.locator('#workspace-error')).to_be_hidden()
       wave=page.locator('.fwc[data-param="source-sound/CHICAGO/0|1:2:0:0:0"]');await wave.press('Enter');await page.locator('#parameter-value').fill('1');await page.locator('#parameter-value').press('Enter');await expect(wave).to_have_attribute('style',WAVE_ONE)
       main_geometry=await geometry(page)
       await page.locator('#draft-file').set_input_files({'name':'bad.json','mimeType':'application/json','buffer':b'invalid'})

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import {chanceDomain} from './sequence.mjs';
-import {LANE_KINDS,chanceFromLane,velocityFromLane,panFromLane,pitchOffsetFromLane,laneFraction,laneText} from './lane.mjs';
+import {LANE_KINDS,PITCH_RANGE,chanceFromLane,velocityFromLane,panFromLane,pitchOffsetFromLane,laneFraction,laneText} from './lane.mjs';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 export function stepGroups(notes,endSample,steps=16){
  if(!Array.isArray(notes)||!Number.isInteger(endSample)||endSample<=0||!Number.isInteger(steps)||steps<1||steps>64)throw Error('Invalid step lane');
@@ -15,6 +15,15 @@ export function stepGroups(notes,endSample,steps=16){
  return groups;
 }
 const supports=(notes,kind)=>kind!=='chance'||notes.every(n=>['chicago','miami','drum909','drum808'].includes(n.track));
+const fractionValue={velocity:velocityFromLane,chance:chanceFromLane,pitch:pitchOffsetFromLane,pan:panFromLane};
+function stepPatches(notes,kind,bases,value){
+ if(kind!=='pitch')return notes.map(n=>({id:n.id,patch:{[kind]:value}}));
+ const drums=notes.every(n=>['drum909','drum808'].includes(n.track));
+ if(drums)return notes.map(n=>({id:n.id,patch:{pitchOffset:value}}));
+ const pitches=notes.map(n=>bases.get(n.id));
+ const offset=clamp(value,-Math.min(...pitches),127-Math.max(...pitches));
+ return notes.map((n,index)=>({id:n.id,patch:{note:pitches[index]+offset}}));
+}
 export class StepLaneGesture{
  constructor(model,{changed=()=>{},base=n=>n.note}={}){this.model=model;this.changed=changed;this.base=base;this.active=null;this.owners=new Set();}
  begin(owner,group,kind,{groups=[group]}={}){
@@ -30,9 +39,8 @@ export class StepLaneGesture{
   p=clamp(p,0,1);const from=g.last??{step,p},distance=Math.abs(step-from.step),direction=step>=from.step?1:-1;
   for(let i=0;i<=distance;i++){
    const at=from.step+i*direction,level=distance?from.p+(p-from.p)*i/distance:p,notes=g.groups.get(at)??[];if(!notes.length)continue;
-   let offset=pitchOffsetFromLane(level);const drums=notes.every(n=>['drum909','drum808'].includes(n.track));
-   if(g.kind==='pitch'&&!drums)offset=clamp(offset,-Math.min(...notes.map(n=>g.bases.get(n.id))),127-Math.max(...notes.map(n=>g.bases.get(n.id))));
-   for(const n of notes)g.patches.set(n.id,g.kind==='velocity'?{velocity:velocityFromLane(level)}:g.kind==='chance'?{chance:chanceFromLane(level)}:g.kind==='pan'?{pan:panFromLane(level)}:drums?{pitchOffset:offset}:{note:g.bases.get(n.id)+offset});
+   const value=fractionValue[g.kind](level);
+   for(const {id,patch} of stepPatches(notes,g.kind,g.bases,value))g.patches.set(id,patch);
   }
   const result=this.model.previewStepGesture(owner,g.notes.map(n=>({id:n.id,patch:g.patches.get(n.id)??{}})));g.last={step,p};this.changed();return result;
  }
@@ -43,6 +51,16 @@ export class StepLaneGesture{
   const drums=current.notes.every(n=>['drum909','drum808'].includes(n.track)),delta=clamp(direction,-Math.min(...current.notes.map(n=>n.note)),127-Math.max(...current.notes.map(n=>n.note)));
   const patches=current.notes.map(n=>({id:n.id,patch:kind==='velocity'?{velocity:clamp(n.velocity+direction,1,127)}:kind==='pan'?{pan:clamp((n.pan??64)+direction,0,127)}:kind==='chance'?{chance:chanceDomain[clamp(chanceDomain.indexOf(n.chance??'100%')-direction,0,chanceDomain.length-1)]}:drums?{pitchOffset:clamp((n.pitchOffset??0)+direction,-24,24)}:{note:n.note+delta}}));
   this.model.previewStepGesture(owner,patches);return this.end(owner);
+ }
+ setValue(group,kind,value){
+  if(!LANE_KINDS.includes(kind))return false;
+  const min=kind==='pitch'?-PITCH_RANGE:kind==='velocity'?1:0,max=kind==='pitch'?PITCH_RANGE:127;
+  const valid=kind==='chance'?chanceDomain.includes(value):Number.isInteger(value)&&value>=min&&value<=max;
+  if(!valid)return false;
+  const owner=Symbol('step-value');
+  if(!this.begin(owner,group,kind)){this.owners.delete(owner);return false;}
+  this.model.previewStepGesture(owner,stepPatches(this.active.notes,kind,this.active.bases,value));
+  return this.end(owner);
  }
  end(owner){this.owners.delete(owner);if(this.active?.owner!==owner)return false;this.active=null;const result=this.model.commitGesture(owner);this.changed();return result;}
  cancel(clear=true){this.model.cancelAll();this.active=null;if(clear)this.owners.clear();this.changed();}

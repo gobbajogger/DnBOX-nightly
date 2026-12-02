@@ -6,6 +6,13 @@ const UNSET=255;
 const voiceFor=part=>part==='chicago'?0:part==='miami'?1:-1;
 const raw=value=>Number.isInteger(value)&&value>=0&&value<=127;
 const point=value=>value===UNSET||raw(value);
+export function motionWaveOptions(voice) {
+  const values=firmwareParam('1:2:'+voice+':0','MIAMI')?.values??[];
+  return [...new Set(values)].map(label=>{
+    const indices=values.flatMap((value,index)=>value===label?[index]:[]);
+    return '<option value="'+indices[Math.floor(indices.length/2)]+'">'+label+'</option>';
+  }).join('');
+}
 export function renderLiveMotion(part,caps) {
   const voice=voiceFor(part);
   const title=voice<0?'<h2>MOTION</h2>':`<h2>Bass ${voice===0?'A':'B'} · MIAMI · WAVE</h2>`;
@@ -13,15 +20,8 @@ export function renderLiveMotion(part,caps) {
     return title+'<p>Motion is not available on this firmware. Disconnect to edit the Draft.</p>';
   if (voice<0)
     return title+'<p>Select Bass A or Bass B with a MIAMI preset to edit this lane.</p>';
-  const ref='1:2:'+voice+':0';
-  const descriptor=firmwareParam(ref,'MIAMI');
-  if(!descriptor?.values)return title+'<p>Verified firmware value names are unavailable.</p>';
-  // The native parameter has 128 encoded values but only three audible choices.
-  const labels=[...new Set(descriptor.values)];
-  const choices=labels.map(label=>{const indices=descriptor.values.flatMap((v,i)=>v===label?[i]:[]);
-      const canonical=indices[Math.floor(indices.length/2)];
-      return '<option value="'+canonical+'">'+label+'</option>';
-  }).join('');
+  const choices=motionWaveOptions(voice);
+  if(!choices)return title+'<p>Verified firmware value names are unavailable.</p>';
   return title+'<section id="firmware-motion" aria-label="MIAMI Carrier waveform">'+
     '<p id="motion-live-status" role="status">Reading firmware…</p>'+
     '<div id="motion-grid-live" class="motion-live-grid" aria-label="Firmware motion steps">'+

@@ -51,7 +51,7 @@ async def main():
             page.on('pageerror',lambda e:errors.append(str(e)))
             await page.add_init_script("navigator.requestMIDIAccess=()=>{throw Error('fixture not installed')}")
             await page.goto(layout.ORIGIN+'/remote/')
-            await page.locator('[data-view=patterns]').click()
+            await layout.open_workspace(page, 'patterns')
             await expect(page.locator('[data-clip-source=draft]')).to_be_visible()
             await page.locator('[data-launch-part="0"][data-pattern="6"]').click()
             await expect(page.locator('[data-launch-part="0"][data-pattern="6"]')).to_have_attribute('aria-pressed','true')
@@ -61,6 +61,13 @@ async def main():
             }""",PIN)
             await page.locator('#connect').click()
             await expect(page.locator('#conn-state')).to_have_text('Connected')
+            live=page.get_by_role('button', name='Live Cue', exact=True)
+            draft=page.get_by_role('button', name='Draft Targets', exact=True)
+            await expect(live).to_be_enabled()
+            await expect(draft).to_have_attribute('aria-pressed','true')
+            draft_mark=await page.evaluate('fixture.out.length')
+            await page.locator('[data-launch-part="1"][data-pattern="4"]').click()
+            await live.click()
             await expect(page.locator('[data-clip-source=firmware]')).to_be_visible()
             await expect(page.locator('[data-firmware-pattern=active]')).to_have_count(5)
 
@@ -75,12 +82,20 @@ async def main():
                     [0x12,0x21,0x22,0x24,0x26,0x27,0x28,0x2b].includes(f[5])||
                     (f[5]===0x29&&d.decodeRequest(f).fields.command!==2));
                 }""",mark)
+            assert not await mutations(draft_mark), 'Draft target or Live Cue entry sent a mutation'
+
+            async def pattern_cell(part, pattern):
+                bank=page.locator(f'[data-pattern-bank="{pattern//16}"]')
+                if await bank.count() and await bank.get_attribute('aria-pressed')!='true':
+                    await bank.click()
+                return page.locator(f'[data-launch-part="{part}"][data-pattern="{pattern}"]')
+
             state=await native()
             for part in range(5):
                 target=(state['ppat'][part]+7)%32
                 mark=await page.evaluate('fixture.out.length')
                 await page.evaluate('([ch,pat])=>fixture.deviceReceive([0xC0|ch,pat])',[state['ch'][part],target])
-                cell=page.locator(f'[data-launch-part="{part}"][data-pattern="{target}"]')
+                cell=await pattern_cell(part,target)
                 await expect(cell).to_have_attribute('data-firmware-pattern','active')
                 assert (await native())['ppat'][part]==target
                 assert not await mutations(mark), 'Independent pattern reflection caused a page write'
@@ -91,8 +106,8 @@ async def main():
                     if fresh['ppat'][part]==pattern:
                         alternate=(pattern+1)%32
                         await page.evaluate('([ch,pat])=>fixture.deviceReceive([0xC0|ch,pat])',[fresh['ch'][part],alternate])
-                        await expect(page.locator(f'[data-launch-part="{part}"][data-pattern="{alternate}"]')).to_have_attribute('data-firmware-pattern','active')
-                    cell=page.locator(f'[data-launch-part="{part}"][data-pattern="{pattern}"]')
+                        await expect(await pattern_cell(part,alternate)).to_have_attribute('data-firmware-pattern','active')
+                    cell=await pattern_cell(part,pattern)
                     await expect(cell).to_have_attribute('data-firmware-pattern','inactive')
                     mark=await page.evaluate('fixture.out.length')
                     await cell.click()
@@ -102,17 +117,24 @@ async def main():
                     assert len(writes)==1 and writes[0][5]==0x24 and writes[0][14:16]==[part,pattern],writes
 
             mark=await page.evaluate('fixture.out.length')
-            await page.locator('[data-view=files]').click()
-            await page.locator('[data-view=patterns]').click()
+            await page.locator('#patterns-song').click()
+            await page.locator('#song-add').click()
+            await expect(page.locator('[data-song-pick="0"]')).to_have_value('6')
+            await expect(page.locator('[data-song-pick="1"]')).to_have_value('4')
+            await page.locator('#song-save').click()
+            await page.locator('#song-patterns').click()
+            await expect(draft).to_have_attribute('aria-pressed','true')
+            await expect(draft).to_be_focused()
+            await live.click()
             await expect(page.locator('[data-clip-source=firmware]')).to_be_visible()
-            assert not await mutations(mark), 'View navigation wrote to firmware'
+            assert not await mutations(mark), 'Song composition or view navigation wrote to firmware'
 
             started=await page.evaluate(WIRE,[0x26,dict(epoch=None,action=1)])
             assert started['fields']['playing']==1,started
             now=await native()
             part=0
             pattern=(now['ppat'][part]+1)%32
-            queued=page.locator(f'[data-launch-part="{part}"][data-pattern="{pattern}"]')
+            queued=await pattern_cell(part,pattern)
             await queued.click()
             await expect(queued).to_have_attribute('data-firmware-pattern','queued')
             assert (await native())['pcue'][part]==pattern
@@ -121,7 +143,7 @@ async def main():
             await page.evaluate(WIRE,[0x26,dict(epoch=None,action=0)])
             await page.locator('#connect').click()
             await expect(page.locator('[data-clip-source=draft]')).to_be_visible()
-            await expect(page.locator('[data-launch-part="0"][data-pattern="6"]')).to_have_attribute('aria-pressed','true')
+            await expect(await pattern_cell(0,6)).to_have_attribute('aria-pressed','true')
             assert await page.locator('[data-firmware-pattern]').count()==0
             await page.evaluate('fixture.close()')
             assert not errors,errors

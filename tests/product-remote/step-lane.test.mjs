@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {SequenceDraft} from '../../web/product-site/remote/sequence.mjs';
 import {stepGroups,StepLaneGesture,renderStepSliders} from '../../web/product-site/remote/step-lane.mjs';
+import {laneP,velocityFromLane} from '../../web/product-site/remote/lane.mjs';
 const setup=()=>{const m=new SequenceDraft({trace:{sampleRate:44100,endSample:16000,events:[]}});for(const [note,start] of [[60,1000],[64,1001],[67,1400],[72,2000]])m.add({track:'chicago',note,start,end:start+400});return m;};
 test('sixteen step groups preserve chords and near-grid timestamps without collapsing notes',()=>{
  const m=setup(),notes=m.notes,groups=stepGroups(notes,16000);assert.equal(groups.length,16);assert.equal(groups[1].notes.length,3);assert.equal(groups[2].notes.length,1);assert.deepEqual(groups.flatMap(g=>g.notes),notes);assert.deepEqual(m.notes,notes);
@@ -64,4 +65,29 @@ test('paint-across cancellation restores all touched steps and empty cells stay 
 });
 test('shared drum pitch display uses the stored offset, never the MIDI voice',async()=>{
  const {laneText,laneFraction}=await import('../../web/product-site/remote/lane.mjs');const n={track:'drum909',note:36,pitchOffset:12,velocity:88};assert.equal(laneText('pitch',n,36),'+12st');assert.equal(laneFraction('pitch',n,36),.75);assert.equal(laneText('pitch',{...n,pitchOffset:-7},36),'-7st');
+});
+
+test('a shallow phone lane can select intermediate values across its travel',()=>{
+ const values=[1,8,10,12,19].map(y=>velocityFromLane(laneP(y,0,20)));
+ assert.equal(values[0],127);
+ assert.equal(values[4],1);
+ assert.ok(values.slice(1,4).every(value=>value>1&&value<127),values);
+ assert.equal(new Set(values).size,5);
+ assert.equal(laneP(20,0,100),.875);
+});
+
+test('exact step value edits preserve the chord, exact chance condition and one Undo',()=>{
+ const m=setup(),before=m.notes,g=new StepLaneGesture(m);
+ for(const [kind,value,field,expected] of [
+  ['velocity',25,'velocity',[25,25,25]],
+  ['chance','1:2','chance',['1:2','1:2','1:2']],
+  ['pitch',-5,'note',[55,59,62]],
+  ['pan',78,'pan',[78,78,78]]
+ ]){
+  assert.equal(g.setValue(stepGroups(m.notes,16000)[1],kind,value),true);
+  assert.deepEqual(m.notes.slice(0,3).map(note=>note[field]),expected);
+  assert.deepEqual(m.notes[3],before[3]);
+  m.undo();
+  assert.deepEqual(m.notes,before);
+ }
 });

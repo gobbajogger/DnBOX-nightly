@@ -51,7 +51,7 @@ async def main():
             page.on('pageerror',lambda e:errors.append(str(e)))
             await page.add_init_script("navigator.requestMIDIAccess=()=>{throw Error('fixture not installed')}")
             await page.goto(layout.ORIGIN+'/remote/')
-            await page.locator('[data-view=mix]').click()
+            await layout.open_workspace(page, 'mix')
             await expect(page.locator('#other-view')).to_have_attribute('data-confirmed-mix-source','draft')
             await page.evaluate("""async expected=>{
               const {installWasmWebMidi}=await import('/fixture/wasm-web-midi.mjs');
@@ -130,6 +130,8 @@ async def main():
                 mark=await page.evaluate('fixture.out.length')
                 await page.locator(f'[data-mix-part="{part}"]').click()
                 await expect(page.locator('#part')).to_have_value(part)
+                await expect(page.locator('[data-view=mix]')).to_have_attribute('aria-current','page')
+                await page.locator('[data-mix-edit-sound]').click()
                 await expect(page.locator('[data-view=sound]')).to_have_attribute('aria-current','page')
                 await page.wait_for_timeout(180)
                 writes=await page.evaluate("""async n=>{
@@ -139,7 +141,7 @@ async def main():
                       (f[5]===0x29&&d.decodeRequest(f).fields.command!==2));
                 }""",mark)
                 assert not writes,f'Mix navigation to {part} wrote to device: {writes}'
-                await page.locator('[data-view=mix]').click()
+                await page.locator('[data-sound-return-mix]').click()
                 await expect(page.locator('[data-mix-part=drum909]')).to_be_enabled()
 
             await page.locator('#connect').click()

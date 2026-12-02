@@ -1,4 +1,4 @@
-import fs from'node:fs';import assert from'node:assert/strict';import{pathToFileURL,fileURLToPath}from'node:url';import{resolve}from'node:path';
+import fs from'node:fs';import assert from'node:assert/strict';import{createHash}from'node:crypto';import{pathToFileURL,fileURLToPath}from'node:url';import{resolve}from'node:path';
 const base=new URL('../../web/product-site/remote/',import.meta.url);let bootId=0;
 class Node {
  constructor(id=''){Object.assign(this,{id,handlers:{},dataset:{},style:{setProperty(){}},innerHTML:'',textContent:'',value:'',scrollLeft:0,scrollTop:0,clientHeight:300,disabled:false,captured:new Set(),attributes:{},hidden:false});this.classList={toggle:()=>false};}
@@ -10,6 +10,7 @@ class Node {
  getBoundingClientRect(){return{left:0,top:0,width:100,height:100}}
  closest(s){if(s==='button')return this;const m=s.match(/^\[data-(note|select|param|edge)\]$/);return m&&this.dataset[m[1]]!==undefined?this:null}
  querySelector(s){if(s==='span')return(this.span??=new Node());const m=s.match(/^\[data-(note|select)="([^"]+)"\]$/);if(m){const n=new Node();n.dataset[m[1]]=m[2];return n}return null}
+ querySelectorAll(){return []}
  focus(){document.activeElement=this} showModal(){this.open=true} close(){this.open=false;this.onclose?.()}
 }
 async function boot(){
@@ -18,7 +19,7 @@ const views=['roll','drums','locks','sound','mix','patterns','song','files'].map
 const documentListeners={};
 globalThis.document={createElement:()=>({click(){}}),activeElement:null,getElementById:get,querySelectorAll:s=>s==='[data-view]'?views:s==='[data-mode]'?modes:[],querySelector:()=>new Node(),addEventListener(t,f){(documentListeners[t]??=[]).push(f)}};
 const windowListeners={};globalThis.window={addEventListener(t,f){(windowListeners[t]??=[]).push(f)}};
-globalThis.fetch=async p=>({ok:true,text:async()=>fs.readFileSync(new URL(p,base),'utf8'),json:async()=>JSON.parse(fs.readFileSync(new URL(p,base),'utf8'))});
+globalThis.fetch=async p=>new Response(fs.readFileSync(new URL(p,base)));
 get('zoom').value='1';get('lane-kind').value='velocity';get('part').value='chicago';get('part').selectedOptions=[{textContent:'Bass A Chicago'}];
 await import(new URL('app.mjs?correctionProbe='+(bootId++),base));
 const view=v=>views.find(x=>x.dataset.view===v).onclick();
@@ -29,8 +30,8 @@ return{get,view,changePart,press,windowListeners,documentListeners,download:asyn
 const event=(target,pointerId=1,extra={})=>({target,pointerId,button:0,clientX:0,clientY:40,preventDefault(){},...extra});
 function review(x){x.press('review');return x.get('changes').textContent}
 function drive(x,id=8,dx=14){x.view('mix');const controls=JSON.parse(fs.readFileSync(new URL('components.json',base),'utf8')).screens.find(s=>s.path.endsWith('/mix-master.svg')).controls;const target=Object.assign(new Node(),{dataset:{param:'current-state-and-reference/mix-master.svg|1:4:0:2',paramOccurrence:String(controls.findIndex(c=>c.identity==='1:4:0:2'))}});x.get('other-view').emit('pointerdown',event(target,id));const before=Number(x.get('parameter-value').value);x.get('other-view').emit('pointermove',event(target,id,{clientX:dx}));x.get('other-view').emit('pointerup',event(target,id,{clientX:dx}));return{before,after:Number(x.get('parameter-value').value),target}}
-function motion(x,id=9){x.view('locks');const n=x.get('motion-grid'),e=event(n,id,{clientX:10,clientY:50});n.onpointerdown({...e,clientY:65});n.onpointermove(e);n.onpointerup(e)}
-function song(x){x.view('patterns');for(let p=0;p<5;p++){const t=Object.assign(new Node(),{dataset:{launchPart:String(p),pattern:String(p+1)}});x.get('other-view').emit('click',{target:t})}x.view('song');x.get('other-view').emit('click',{target:new Node('song-add')})}
+function motion(x,id=9){x.changePart('miami','Bass B');x.view('locks');const n=x.get('motion-grid'),e=event(n,id,{clientX:10,clientY:50});n.onpointerdown({...e,clientY:65});n.onpointermove(e);n.onpointerup(e)}
+function song(x){x.view('patterns');for(let p=0;p<5;p++){const t=Object.assign(new Node(),{dataset:{launchPart:String(p),pattern:String(p+1)}});x.get('other-view').emit('click',{target:t})}x.view('song');for(const id of ['song-add','song-save'])x.get('other-view').emit('click',{target:new Node(id)});}
 
 const x=await boot();
 // Actual shipped app code runs against event doubles, not a rendered DOM or touch browser.
@@ -96,3 +97,74 @@ for(const rollFirst of[true,false]){
  velocity.emit('pointerdown',event(stepTarget,303,{clientY:10}));velocity.emit('pointerup',event(stepTarget,303));assert.notDeepEqual((await snapshot()).notes,crossBefore);laneApp.press('undo');assert.deepEqual((await snapshot()).notes,crossBefore);
 }
 console.log('PASS actual app cross-surface roll/lane touches cancel both ways and next edit/Undo remains available');
+
+const recovered=await boot(), recoveredEditor=recovered.get('other-view');
+const change=(id,value,dataset={})=>recoveredEditor.emit('change',{target:Object.assign(new Node(id),{value,dataset})});
+const click=dataset=>recoveredEditor.emit('click',{target:Object.assign(new Node(),{dataset}),stopPropagation(){}});
+recovered.get('tempo').emit('keydown',{key:'ArrowUp',preventDefault(){}});
+assert.equal(recovered.get('tempo').textContent,'126 BPM');
+let guards=0;
+for(const listener of recovered.windowListeners.beforeunload)listener({preventDefault(){guards++}});
+assert.equal(guards,1,'tempo alone is a recoverable local change');
+recovered.view('sound');
+change('sound-bank','SYNTH ONE');
+change('sound-preset','1:1');
+const synthCard=recoveredEditor.innerHTML.match(/data-param="(fwd\/51:2:0:2)"/);
+assert.ok(synthCard,'Synth One filter card is present in the staged Sound page');
+const filter=Object.assign(new Node(),{dataset:{param:synthCard[1]}});
+recoveredEditor.emit('pointerdown',event(filter,401));
+recoveredEditor.emit('pointerup',event(filter,401));
+recovered.get('parameter-value').value='53';
+recovered.press('parameter-apply');
+recovered.changePart('drum808'); recovered.view('drums');
+click({drumPage:'3'});
+click({drumStep:'63',drumVoice:'0',drumTrack:'drum808'});
+click({drumAccent:'63',drumTrack:'drum808'});
+recoveredEditor.emit('change',{target:{tagName:'INPUT',dataset:{seqOpt:'R_DLEN'},value:'63'},stopPropagation(){}});
+recoveredEditor.emit('change',{target:{tagName:'INPUT',dataset:{seqOpt:'R_SWING'},value:'32'},stopPropagation(){}});
+recovered.view('files');
+const authored=review(recovered);
+for(const expected of[/Tempo.*126/,/Synth One/i,/Preset/,/Accent.*64/,/Step.*64/,/LENGTH/i,/SWING/i])assert.match(authored,expected);
+recovered.press('draft-save');
+const v2Text=await recovered.download();
+assert.equal(JSON.parse(v2Text).schema,'dnbox-local-workspace-draft/2');
+const pinnedSources=['firmware-labels','firmware-engines','preset-banks'];
+for(const name of pinnedSources)assert.equal(JSON.parse(v2Text).identity[name],createHash('sha256').update(fs.readFileSync(new URL(name+'.json',base))).digest('hex'));
+const clean=await boot();
+const openText=text=>clean.get('draft-file').onchange({target:{files:[{size:Buffer.byteLength(text),text:async()=>text}]}});
+clean.press('draft-save');const cleanText=await clean.download();
+await openText(v2Text);clean.press('draft-replace');
+assert.equal(review(clean),authored);
+assert.equal(clean.get('tempo').textContent,'126 BPM');
+clean.press('draft-save');assert.deepEqual(JSON.parse(await clean.download()),JSON.parse(v2Text));
+const {local,...legacy}=JSON.parse(cleanText);legacy.schema='dnbox-local-workspace-draft/1';
+for(const name of pinnedSources)delete legacy.identity[name];
+await openText(JSON.stringify(legacy));clean.press('draft-replace');
+assert.equal(review(clean),'No changes.');
+assert.equal(clean.get('tempo').textContent,'125 BPM');
+console.log('PASS current Sound, Drum and Tempo controls round-trip actual v2 Draft connections and clear to v1 defaults');
+
+clean.get('zoom').value='4.01';
+clean.view('files');
+assert.match(clean.get('other-view').innerHTML,/Review unavailable/);
+assert.match(clean.get('other-view').innerHTML,/data-project-action="open"/);
+assert.match(review(clean),/Could not review the local draft.*unsupported editor context/);
+assert.equal(clean.get('review-dialog').open,true);
+clean.get('review-dialog').close();
+await openText(v2Text);
+clean.press('draft-replace');
+assert.equal(review(clean),authored);
+console.log('PASS invalid current capture keeps Projects, Review feedback and file replacement available');
+
+const wrongDrumContext=JSON.parse(v2Text);
+wrongDrumContext.context={...wrongDrumContext.context,part:'miami',view:'drums'};
+await openText(JSON.stringify(wrongDrumContext));
+clean.press('draft-replace');
+assert.equal(clean.get('part').value,'miami');
+assert.equal(clean.get('roll-view').hidden,false,'A Bass B draft must not open the 909 editor');
+legacy.context={...legacy.context,part:'drum808',view:'roll'};
+await openText(JSON.stringify(legacy));
+clean.press('draft-replace');
+assert.equal(clean.get('part').value,'drum808');
+assert.equal(clean.get('roll-view').hidden,false,'A legacy explicit drum-note roll stays a roll');
+console.log('PASS draft context cannot open a drum editor for a bass track and retains the legacy drum-note roll');

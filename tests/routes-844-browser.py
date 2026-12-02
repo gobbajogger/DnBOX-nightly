@@ -66,7 +66,7 @@ async def cases():
                 await fits(page, route)
                 if route == 'remote/index.html':
                     for view in REMOTE_TABS:
-                        await page.locator(f'.tab[data-view="{view}"]').click()
+                        await core.open_workspace(page, view)
                         await fits(page, 'remote:' + view)
                     for view in REMOTE_MENU:
                         await page.locator('.overflow summary').click()

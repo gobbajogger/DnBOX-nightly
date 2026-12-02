@@ -3,9 +3,16 @@
 import asyncio, hashlib, json, mimetypes, os, subprocess, tempfile, threading
 from contextlib import contextmanager
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+import importlib.util
 from pathlib import Path
 from playwright.async_api import async_playwright, expect
 ROOT=Path(__file__).resolve().parents[2]
+
+navigation_spec = importlib.util.spec_from_file_location('remote_navigation', Path(__file__).with_name('funkybeats-browser.py'))
+navigation = importlib.util.module_from_spec(navigation_spec)
+navigation_spec.loader.exec_module(navigation)
+open_workspace = navigation.open_workspace
+
 @contextmanager
 def server(site, *, cache_control=None):
  class Handler(SimpleHTTPRequestHandler):
@@ -44,9 +51,9 @@ async def cases(origin,meta):
      await page.wait_for_function("nativePackets.some(p=>p.voices.some(v=>v.available&&(v.snapshot.level??v.snapshot.raw_level??0)>0))")
      voice=await page.evaluate("nativePackets.flatMap(p=>p.voices).find(v=>v.available&&['amp','amp-filter'].includes(v.role)&&(v.snapshot.level??v.snapshot.raw_level??0)>0)")
      if voice['engine']=='909':
-      await page.locator('[data-engine="drum909"]').click();await page.locator('[data-view="sound"]').click();await page.locator('#sound-voice').select_option(str(voice['slot']))
+      await page.locator('[data-engine="drum909"]').click();await open_workspace(page, 'sound');await page.locator('#sound-voice').select_option(str(voice['slot']))
      else:
-      await page.locator('[data-engine="'+('chicago' if voice['slot']==0 else 'miami')+'"]').click();await page.locator('[data-view="sound"]').click();await page.locator('#sound-bank').select_option(voice['engine'])
+      await page.locator('[data-engine="'+('chicago' if voice['slot']==0 else 'miami')+'"]').click();await open_workspace(page, 'sound');await page.locator('#sound-bank').select_option(voice['engine'])
      await expect(page.locator('#native-envelopes')).to_be_visible()
      await page.wait_for_function("([engine,slot,role])=>{const n=document.querySelector('[data-observed-role=\"'+role+'\"] [data-observed-level]');return n&&nativePackets.slice(-10).some(p=>p.voices.some(v=>v.engine===engine&&v.slot===slot&&v.role===role&&v.available&&String(v.snapshot.level??v.snapshot.raw_level)===n.dataset.observedLevel))}",arg=[voice['engine'],voice['slot'],voice['role']])
      assert await page.locator('#native-envelopes .envelope-graph').count()>0
@@ -68,7 +75,7 @@ async def cases(origin,meta):
       start=await page.evaluate('nativePackets.at(-1).sequence')
       await page.evaluate('nativeNodes.at(-1).port.postMessage({type:"keys",bits:1<<1})')
       await page.wait_for_function('([engine,start])=>nativePackets.some(p=>p.sequence>start&&p.voices.some(v=>v.engine===engine&&v.slot===1&&v.available&&(v.snapshot.level??0)>0))',arg=[engine,start])
-      await page.locator('[data-engine="miami"]').click();await page.locator('[data-view="sound"]').click();await page.locator('#sound-bank').select_option(engine)
+      await page.locator('[data-engine="miami"]').click();await open_workspace(page, 'sound');await page.locator('#sound-bank').select_option(engine)
       await expect(page.locator('#part-title')).to_have_text(engine+' / P01')
       await expect(page.locator('#native-envelopes')).to_be_visible()
       await page.wait_for_function("([engine,role])=>{const n=document.querySelector('[data-observed-role=\"'+role+'\"] [data-observed-level]');return n&&nativePackets.slice(-10).some(p=>p.voices.some(v=>v.engine===engine&&v.slot===1&&v.role===role&&v.available&&String(v.snapshot.level)===n.dataset.observedLevel))}",arg=[engine,role])
@@ -79,7 +86,7 @@ async def cases(origin,meta):
       print(f'PASS actual native {engine} slot1 observed level/curve {w}x{h}',flush=True)
      assert await page.evaluate('midiCalls')==0;assert await page.locator('#apply').is_disabled();assert not errors,errors
      await page.locator('.overflow summary').click();await page.locator('#emulator-stop').click();await page.wait_for_function("contexts.every(c=>c.state==='closed')");await expect(page.locator('#native-envelopes')).to_be_hidden();await page.locator('.overflow summary').click()
-     await page.locator('[data-engine="chicago"]').click();await page.locator('[data-view="roll"]').click();await expect(page.locator('[data-note="'+note_id+'"]')).to_have_attribute('aria-label',edited);await page.locator('#undo').click();await expect(page.locator('[data-note="'+note_id+'"]')).to_have_attribute('aria-label',before)
+     await page.locator('[data-engine="chicago"]').click();await open_workspace(page, 'roll');await expect(page.locator('[data-note="'+note_id+'"]')).to_have_attribute('aria-label',edited);await page.locator('#undo').click();await expect(page.locator('[data-note="'+note_id+'"]')).to_have_attribute('aria-label',before)
      print(f'PASS actual native envelope {w}x{h}: source={meta["firmware_source"]} role={voice["engine"]}/{voice["slot"]}/{voice["role"]} draft-preserved MIDI=0',flush=True)
     finally:await c.close()
   finally:await browser.close()

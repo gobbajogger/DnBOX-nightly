@@ -13,7 +13,7 @@ async def cases(origin):
     context=await browser.new_context(viewport={'width':w,'height':h},accept_downloads=True,has_touch=True);page=await context.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     await page.add_init_script("window.controlPackets=[];window.controlErrors=[];window.nativeNodes=[];window.midiCalls=0;navigator.requestMIDIAccess=()=>{midiCalls++;throw Error('No devices')};const AW=AudioWorkletNode;window.AudioWorkletNode=class extends AW{constructor(...a){super(...a);nativeNodes.push(this);window.nativeContext=a[0];this.port.addEventListener('message',e=>{if(e.data?.type==='controls-result')controlPackets.push(e.data);if(e.data?.type==='controls-error')controlErrors.push(e.data)});this.port.start()}};")
     try:
-     await page.goto(origin+'/remote/',wait_until='networkidle');await page.locator('[data-view="mix"]').click();await page.locator('.mixer-fader').first.wait_for();draft=await page.locator('.mixer-fader').first.input_value()
+     await page.goto(origin+'/remote/',wait_until='networkidle');await core.open_workspace(page, 'mix');await page.locator('.mixer-fader').first.wait_for();draft=await page.locator('.mixer-fader').first.input_value()
      await page.locator('.overflow summary').click();await page.locator('#emulator-start').click();await expect(page.locator('#status')).to_contain_text('Emulator running',timeout=20000);await page.locator('.overflow summary').click()
      await page.locator('[data-mix-source="emulator"]').click();await expect(page.locator('[data-mix-source="emulator"]')).to_have_attribute('aria-pressed','true');await page.wait_for_function('controlPackets.length>0')
      baseline=await page.evaluate('controlPackets.at(-1).controls');seen=set()
