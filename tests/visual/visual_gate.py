@@ -33,6 +33,7 @@ SITE = ['index.html', 'install/index.html', 'breaks/index.html', 'starting-break
         'presets/index.html', 'presets/legacy/index.html', 'manual/index.html', 'manual/original/index.html',
         'manual/legacy.html', 'manual/projects-guide.html', 'manual/protocol.html',
         'builds/index.html', 'tools/index.html', 'help/index.html', 'new/index.html', 'remote/identity/index.html']
+REMOTE_ALIASES = {'remote/identity/index.html', 'remote/device/index.html'}
 OFFLINE = ['x0x_installer.html', 'x0x_breaks.html', 'x0x_projects.html']
 # The web/x0x_*.html files are templates (/*LIB*/, /*CATALOG*/); npm run build compiles
 # them into docs/. The offline edition is the compiled page, so that is what is captured.
@@ -285,12 +286,21 @@ def main():
     try:
         with sync_playwright() as pw, closing(viewport_contexts(pw)) as viewports:
             attach_installer_responses = installer_responses()
-            def settle(pg, url, name):
+            def settle(pg, url, name, *, expected_url=None):
                 try:
                     inflight = network_tracker(pg)
-                    pg.goto(url)
+                    if expected_url:
+                        # Meta refresh replaces the compatibility document. Freeze only the
+                        # canonical Remote after the expected document has loaded and started.
+                        pg.goto(url, wait_until='commit')
+                        pg.wait_for_url(expected_url, wait_until='load')
+                        pg.locator('main[aria-busy="false"]').wait_for()
+                    else:
+                        pg.goto(url)
                     pg.add_style_tag(content=FREEZE_CSS)
                     pg.evaluate('document.fonts.ready'); wait_network_quiet(pg, inflight); pg.wait_for_timeout(250)
+                    if expected_url and pg.url != expected_url:
+                        raise AssertionError(f'Expected canonical Remote at {expected_url}, got {pg.url}')
                 except Exception as error:
                     raise RuntimeError(f'{name} failed to settle at {url}: {error}') from error
             for w, h, c in viewports:
@@ -335,7 +345,8 @@ def main():
                     pg = c.new_page(); pg.on('pageerror', lambda e, n=full: errors.append(f'{n}: {e}'))
                     if rel == 'install/index.html':
                         attach_installer_responses(pg)
-                    settle(pg, base + '/product-site/' + rel, full)
+                    expected_url = base + '/product-site/remote/' if rel in REMOTE_ALIASES else None
+                    settle(pg, base + '/product-site/' + rel, full, expected_url=expected_url)
                     scroll_width = pg.evaluate('document.documentElement.scrollWidth')
                     if scroll_width > w:
                         errors.append(f'{full}: page extends to {scroll_width}px in a {w}px viewport')
