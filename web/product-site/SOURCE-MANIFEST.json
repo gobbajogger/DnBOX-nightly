@@ -799,8 +799,8 @@
     },
     {
       "path": "remote/break-sequence.mjs",
-      "bytes": 15285,
-      "sha256": "374ad019af50f20385ce6e2b3e9cf37ae4d05b10ebeae1af48a3c06956445ab5"
+      "bytes": 16467,
+      "sha256": "21807fa61907db8ff14f64028be4a8c4f648936dafc61555ace3f37851e6dab8"
     },
     {
       "path": "remote/catalog.json",
@@ -829,8 +829,8 @@
     },
     {
       "path": "remote/daw.css",
-      "bytes": 102772,
-      "sha256": "b4461309e7047a0c0f91464c08a27164507a5e710279ba23064e9a20a07cd2bc"
+      "bytes": 103706,
+      "sha256": "c988f38608d9838b7e885648eec0f04ac6b6828ace554000863c30ce8139137a"
     },
     {
       "path": "remote/device/app.mjs",

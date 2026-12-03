@@ -648,9 +648,9 @@ async def full_envelopes(page):
 async def break_and_tape(page):
     await page.locator('[data-engine="breaks"]').click()
     await expect(page.locator('[data-break-step]')).to_have_count(16)
-    # DAW map: the site's starting-break preview picker is not part of the firmware BREAK page.
-    await expect(page.locator('#break-sequence [data-action="play"]')).to_have_count(0)
-    await expect(page.locator('#break-sequence')).not_to_contain_text('Starting break')
+    # Browser sample previews stay outside the firmware steps and holds surface.
+    await expect(page.locator('#break-sequence .break-editor [data-action="play"]')).to_have_count(0)
+    await expect(page.locator('#break-sequence .break-editor')).not_to_contain_text('Starting break')
     await expect(page.locator('[data-break-loop="0"][data-break-value=""]')).to_have_attribute('aria-pressed','true')
     await page.locator('[data-break-slot="0"] summary').click()
     await page.locator('[data-break-loop="0"][data-break-value="personal-br1-zone2"]').click()
@@ -704,8 +704,8 @@ async def break_and_tape(page):
     await page.locator('#connect').click()
     await expect(page.locator('#conn-state')).to_have_text(re.compile(r'^Draft( · .+)?$'))
     await page.locator('[data-engine="breaks"]').click()
-    await expect(page.locator('#break-sequence')).not_to_contain_text('Starting break')
-    await expect(page.locator('#break-sequence [data-action="play"]')).to_have_count(0)
+    await expect(page.locator('#break-sequence .break-editor')).not_to_contain_text('Starting break')
+    await expect(page.locator('#break-sequence .break-editor [data-action="play"]')).to_have_count(0)
     await page.locator('[data-break-step="2"]').click()
     await page.locator('[data-break-open-slices]').click()
     await page.locator('[data-break-slice="6"]').click()

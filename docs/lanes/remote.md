@@ -5,6 +5,12 @@ Owner: Codex integration lead (sole Remote lane writer, assigned by the User on 
 
 The User selected desktop prototype A and touch prototype B. [Versioned design baseline](../design/remote-daw-baseline-20261203/README.md). Keep the old Rule 20/R1 reference and historical review evidence until the versioned rule transition is recorded. Both prototypes were independently tested in sandboxed Chromium at six viewport sizes. This checkpoint records the design and ownership handoff. Combined UI, firmware parity, native scheduling, stock qualification, and release gates are still open. Existing PRs remain drafts.
 
+## BREAK audition recovery
+
+Restore browser audition for the five admitted starting BREAK samples on the Remote Sequence page. The local audition panel sits below the device step and generator controls. It uses the existing pinned sample contract, clears playback on route exit, and leaves the step editor available if previews fail.
+
+Independent sandboxed Chromium checks played the admitted WAVs, verified cancellation and failure isolation, and saw no outgoing frames during audition with a connected simulated device. Baseline-versus-candidate checks preserved the existing BREAK editor geometry at desktop and phone sizes. Installer and publication remain on their existing delivery paths.
+
 ## Delivered footer correction and current native scope
 - Fix #167 feedback layout regression: reserve a stable compact status row so Undo does not shrink the piano roll or hide a resize edge; keep real errors visible and keyboard reachable.
 - Independent baseline browser negatives reproduce the geometry loss and end-edge hit failure. Candidate all14 FunkyBeats cases and seven recovery cases pass, with Undo/resize at 1440x900, 390x844 and 844x390. Evidence: `evidence/remote-feedback-20261118/`.
