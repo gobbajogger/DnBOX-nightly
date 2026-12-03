@@ -1,5 +1,9 @@
 # Lane: remote   (copy to docs/lanes/remote.md; update in every push)
-Owner: Classic Remote (sole lane writer; Dot Remote frozen). Branch: `lane/remote`. Previous PR: #167, merged as `dd3e2cfb7a0cde404415029e6d1bca3aefb7960a`; next Chicago/R22 slice uses the same lane. Intake head: `fd6bcf8fee2841466de3291ea46a78952c440ee7`; current consolidated base: `dd3e2cfb7a0cde404415029e6d1bca3aefb7960a`.
+Owner: Codex integration lead (sole Remote lane writer, assigned by the User on 2026-12-03). Existing draft chain: #215 (`lane/remote-ux-20261201`) and child #216 (`lane/remote-ux-usb-plan`). Historical owner and lane receipts are retained below and in Git history.
+
+## 2026-12-03 redesign baseline
+
+The User selected desktop prototype A and touch prototype B. [Versioned design baseline](../design/remote-daw-baseline-20261203/README.md). Keep the old Rule 20/R1 reference and historical review evidence until the versioned rule transition is recorded. Both prototypes were independently tested in sandboxed Chromium at six viewport sizes. This checkpoint records the design and ownership handoff. Combined UI, firmware parity, native scheduling, stock qualification, and release gates are still open. Existing PRs remain drafts.
 
 ## Delivered footer correction and current native scope
 - Fix #167 feedback layout regression: reserve a stable compact status row so Undo does not shrink the piano roll or hide a resize edge; keep real errors visible and keyboard reachable.
