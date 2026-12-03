@@ -178,5 +178,18 @@ export function mountTempoControl({root, display, badge, link, initial, defaultB
     }
   });
   sync();
-  return {value: bpm, set};
+  return {
+    value: bpm,
+    set,
+    draftValue: () => draft,
+    restoreDraftValue(value) {
+      if (typeof value !== 'number' || !valid(value * 10)) throw Error('Invalid local tempo');
+      draft = value;
+      if (!link?.connected()) {
+        finishDrag(true);
+        clearTaps();
+        paint();
+      }
+    },
+  };
 }

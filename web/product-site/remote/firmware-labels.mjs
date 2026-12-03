@@ -2,10 +2,8 @@
 // Parameter names, value text and knob pages exactly as the instrument's screen shows them.
 // firmware-labels.json is produced by the firmware's own C code (describe_pages, pref_name,
 // pref_value_of) through scripts/sync-firmware-labels.mjs; nothing here is hand-typed.
-const inNode = typeof process !== 'undefined' && !!process.versions?.node && typeof window === 'undefined';
-export const FIRMWARE_LABELS = inNode
-  ? JSON.parse((await import('node:fs')).readFileSync(new URL('./firmware-labels.json', import.meta.url), 'utf8'))
-  : await (await fetch('./firmware-labels.json')).json();
+import {readDraftSource} from './draft-identity.mjs';
+export const {data:FIRMWARE_LABELS,sha256:FIRMWARE_LABELS_SHA256}=await readDraftSource('firmware-labels');
 const P = FIRMWARE_LABELS.params;
 // The Remote's internal bank names (source-sounds.json) to the firmware's engine names.
 const ENGINE = {JUNO: 'SUPERJ6', SUPERJ6: 'SUPERJ6', CHICAGO: 'CHICAGO', MIAMI: 'MIAMI', SYNTHONE: 'SYNTH ONE', 'SYNTH ONE': 'SYNTH ONE'};

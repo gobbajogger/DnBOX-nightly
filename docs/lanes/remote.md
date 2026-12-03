@@ -5,6 +5,12 @@ Owner: Codex integration lead (sole Remote lane writer, assigned by the User on 
 
 The User selected desktop prototype A and touch prototype B. [Versioned design baseline](../design/remote-daw-baseline-20261203/README.md). Keep the old Rule 20/R1 reference and historical review evidence until the versioned rule transition is recorded. Both prototypes were independently tested in sandboxed Chromium at six viewport sizes. This checkpoint records the design and ownership handoff. Combined UI, firmware parity, native scheduling, stock qualification, and release gates are still open. Existing PRs remain drafts.
 
+## Draft v2 recovery checkpoint
+
+Projects now downloads a Draft v2 file and can reopen Draft v1 and v2. It preserves the expanded local tempo, kit, bass, preset and parameter state. Legacy BREAK data and the distinction between unset and zero Motion points survive migration. Draft import leaves device tempo and parameters unchanged. The existing 1,024-row codec limit is enforced when authoring Song rows, so the editor can recover every accepted row.
+
+Independent candidate checks passed the Remote and Workspace suites and the sandboxed download and reopen flow at desktop, phone portrait, and phone landscape. A connected simulated peer received no parameter or tempo edits during Draft import. Full gates and physical device acceptance remain open.
+
 ## Delivered footer correction and current native scope
 - Fix #167 feedback layout regression: reserve a stable compact status row so Undo does not shrink the piano roll or hide a resize edge; keep real errors visible and keyboard reachable.
 - Independent baseline browser negatives reproduce the geometry loss and end-edge hit failure. Candidate all14 FunkyBeats cases and seven recovery cases pass, with Undo/resize at 1440x900, 390x844 and 844x390. Evidence: `evidence/remote-feedback-20261118/`.

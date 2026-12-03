@@ -4,11 +4,10 @@
 import {renderSvg} from './glyph-render.mjs';
 import {firmwarePages, firmwareParam, firmwareValue, firmwareName, identityOf} from './firmware-labels.mjs';
 import {pictogramSvg} from './fw-glyphs.mjs';
+import {readDraftSource} from './draft-identity.mjs';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const inNode = typeof process !== 'undefined' && !!process.versions?.node && typeof window === 'undefined';
-export const FIRMWARE_ENGINES = inNode
-  ? JSON.parse((await import('node:fs')).readFileSync(new URL('./firmware-engines.json', import.meta.url), 'utf8'))
-  : await (await fetch('./firmware-engines.json')).json();
+const [engineSource,presetSource]=await Promise.all([readDraftSource('firmware-engines'),readDraftSource('preset-banks')]);
+export const {data:FIRMWARE_ENGINES,sha256:FIRMWARE_ENGINES_SHA256}=engineSource;
 // The Remote's existing sound sources call SuperJ6 "JUNO" internally (source-sounds.json).
 const INTERNAL = {SUPERJ6: 'JUNO'};
 const PUBLIC = Object.fromEntries(Object.entries(INTERNAL).map(([k, v]) => [v, k]));
@@ -28,9 +27,7 @@ export function engineOptions(bank) {
 // Engines with preset banks (preset-banks.json, scripts/sync-preset-banks.mjs): a bank selector and the
 // presets of that bank, in the original instrument's order with their real names. A preset carries the
 // firmware's preset number when the firmware has it; the Remote sends only those.
-export const PRESET_BANKS = inNode
-  ? JSON.parse((await import('node:fs')).readFileSync(new URL('./preset-banks.json', import.meta.url), 'utf8'))
-  : await (await fetch('./preset-banks.json')).json();
+export const {data:PRESET_BANKS,sha256:PRESET_BANKS_SHA256}=presetSource;
 export const presetBanksFor = bank => { const e = engineFor(bank); return e ? PRESET_BANKS.engines[e.name]?.banks ?? null : null; };
 export function locatePreset(bank, firmwareIndex) {
   const banks = presetBanksFor(bank) ?? [];

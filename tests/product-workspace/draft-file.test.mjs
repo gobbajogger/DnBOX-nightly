@@ -17,3 +17,152 @@ test('maximum accepted draft ID wraps Add and Paste into unused bounded IDs, pre
 test('a group paste crossing upper ID boundary reserves the whole unique group before commit',()=>{const a=setup(),m=a.state.model;const one=m.add({track:'chicago',note:60,start:1,end:9}),two=m.add({track:'chicago',note:64,start:3,end:11});m.selectIds([one,two]);m.copy();m.next=1000000000;const added=m.paste({track:'chicago',note:65,start:20});assert.deepEqual(added,['draft1000000000','draft2']);assert.equal(new Set(m.notes.map(n=>n.id)).size,m.notes.length);assert.doesNotThrow(()=>a.codec.encode(capture(a)));});
 test('per-step pan and drum pitch offset roundtrip without changing source voice',()=>{const a=setup(),n=a.state.model.notes.find(n=>n.track==='drum909');a.state.model.editNote(n.id,{pan:10,pitchOffset:7});const d=a.codec.decode(a.codec.encode(capture(a))),saved=d.notes.find(x=>x.id===n.id);assert.equal(saved.pan,10);assert.equal(saved.pitchOffset,7);assert.equal(saved.note,n.note);const b=setup();installWorkspaceDraft(b.state,b.codec,d);assert.deepEqual(b.state.model.notes,a.state.model.notes);});
 test('draft rejects invalid pan and pitch offsets, or drum articulation on a bass note',()=>{const a=setup(),d=capture(a),drum=d.notes.find(n=>n.track==='drum909'),bass=d.notes.find(n=>n.track==='chicago');for(const patch of[{pan:-1},{pan:128},{pan:1.5},{pitchOffset:-25},{pitchOffset:25},{pitchOffset:0.5}]){const changed=structuredClone(d);Object.assign(changed.notes.find(n=>n.id===drum.id),patch);assert.throws(()=>a.codec.validate(changed));}bass.pitchOffset=1;assert.throws(()=>a.codec.validate(d));});
+
+const v2Sources = ['firmware-labels', 'firmware-engines', 'preset-banks'];
+const v2Identity = {
+  ...identity,
+  ...Object.fromEntries(v2Sources.map(name => {
+    const input = new URL('../../web/product-site/remote/' + name + '.json', import.meta.url);
+    return [name, createHash('sha256').update(fs.readFileSync(input)).digest('hex')];
+  })),
+};
+const blankBreak = () => ({
+  loops: [null, null], rate: '1/16', slices: Array(16).fill(0), steps: Array(16).fill(false),
+});
+const v2Defaults = {
+  firmwareParameters: [], bassValues: [[], []],
+  bassPresets: [{index: 0, pick: null}, {index: 0, pick: null}],
+  drums: {808: {accents: [], hits: [], options: {}}, 909: {accents: [], hits: [], options: {}}},
+  drumShared: {}, tempo: 125,
+};
+
+function expandedWorkspace() {
+  const target = setup();
+  target.codec = new WorkspaceDraftFile({trace, identity: v2Identity, parameters});
+  Object.assign(target.state, {
+    breakSequence: blankBreak(),
+    fwDraft: new Map(),
+    bassValues: [new Map(), new Map()],
+    bassPresets: [0, 0],
+    bassPick: [null, null],
+    drums: Object.fromEntries(['808', '909'].map(kit => [kit, {
+      accents: Array(64).fill(false),
+      extra: Array.from({length: 11}, () => Array(64).fill(false)),
+      values: {},
+    }])),
+    drumShared: {},
+    tempo: 125,
+  });
+  return target;
+}
+
+test('seven source fingerprints enable lossless v1 migration with legacy BREAK and unset Motion', () => {
+  const legacy = edited();
+  legacy.state.motion.values[3] = 0;
+  const saved = capture(legacy);
+  assert.equal(saved.schema, 'dnbox-local-workspace-draft/1');
+  assert.equal(Object.hasOwn(saved, 'local'), false);
+  saved.breakSequence = {loops: [null, null], rate: '1/8', slices: Array(16).fill(0)};
+  saved.breakSequence.slices[15] = 32;
+  const target = expandedWorkspace();
+  target.state.tempo = 147.5;
+  target.state.drums['808'].accents[10] = true;
+  const migrated = target.codec.decode(JSON.stringify(saved));
+  target.context = installWorkspaceDraft(target.state, target.codec, migrated);
+  const reopened = target.codec.decode(target.codec.encode(capture(target)));
+  assert.equal(reopened.schema, 'dnbox-local-workspace-draft/2');
+  assert.deepEqual(reopened.local, v2Defaults);
+  assert.deepEqual(reopened.identity, v2Identity);
+  assert.deepEqual(reopened.notes, saved.notes);
+  assert.deepEqual(reopened.soundBanks, ['JUNO', 'MIAMI']);
+  assert.deepEqual(reopened.breakSequence, {...saved.breakSequence, steps: Array(16).fill(false)});
+  assert.deepEqual(reopened.motion.values, [null, null, null, 0, ...Array(12).fill(null)]);
+  assert.throws(() => legacy.codec.decode(JSON.stringify(reopened)), /unsupported version/);
+});
+
+test('v2 recovery roundtrips expanded scalars, banks, drum records, tempo and authored BREAK', () => {
+  const target = expandedWorkspace();
+  const {codec, state} = target;
+  state.fwDraft.set('fwd/10:0:0:8', 3);
+  state.bassValues[0].set('51:2:0:2', 44);
+  state.soundBanks[0] = 'SYNTH ONE';
+  state.bassPresets.splice(0, 2, 2, 1);
+  state.bassPick[0] = {bank: 1, preset: 1};
+  state.drums['808'].accents[63] = true;
+  state.drums['909'].extra[10][16] = true;
+  state.drums['909'].values.R_DLEN = 63;
+  state.drumShared.R_SWING = 13;
+  state.tempo = 138.7;
+  state.breakSequence.steps[4] = true;
+  assert.equal(hasDraftChanges(state, codec), true);
+  const saved = codec.decode(codec.encode(capture(target)));
+  assert.deepEqual(saved.local, {
+    firmwareParameters: [{id: 'fwd/10:0:0:8', value: 3}],
+    bassValues: [[{id: '51:2:0:2', value: 44}], []],
+    bassPresets: [{index: 2, pick: {bank: 1, preset: 1}}, {index: 1, pick: null}],
+    drums: {808: {accents: [63], hits: [], options: {}}, 909: {accents: [], hits: [{voice: 10, step: 16}], options: {R_DLEN: 63}}},
+    drumShared: {R_SWING: 13}, tempo: 138.7,
+  });
+  const replacement = expandedWorkspace();
+  replacement.state.fwDraft.set('fwd/10:0:0:9', 2);
+  replacement.state.drums['909'].accents[18] = true;
+  replacement.context = installWorkspaceDraft(replacement.state, replacement.codec, saved);
+  assert.deepEqual(capture(replacement), saved);
+  assert.equal(replacement.state.breakSequence.steps[4], true);
+});
+
+test('v2 rejects invalid source hashes, local fields and an incomplete destination before replacement', () => {
+  const target = expandedWorkspace();
+  target.state.tempo = 141;
+  target.state.model.editNote(target.state.model.notes.find(note => !note.pulse).id, {velocity: 71});
+  const current = capture(target);
+  const replacement = capture(expandedWorkspace());
+  for (const mutate of [
+    draft => { draft.identity['preset-banks'] = '0'.repeat(64); },
+    draft => { delete draft.identity['firmware-labels']; },
+    draft => { draft.local.tempo = 138.71; },
+    draft => { draft.local.drums['808'].hits.push({voice: 0, step: 15}); },
+  ]) {
+    const invalid = structuredClone(replacement);
+    mutate(invalid);
+    assert.throws(() => installWorkspaceDraft(target.state, target.codec, invalid));
+    assert.deepEqual(capture(target), current);
+  }
+  const incomplete = {...target.state};
+  delete incomplete.bassPick;
+  assert.throws(() => installWorkspaceDraft(incomplete, target.codec, replacement), /complete v2 workspace state/);
+  assert.throws(() => target.codec.capture(incomplete, target.context), /complete v2 workspace state/);
+  assert.deepEqual(capture(target), current);
+});
+
+test('Song caps authored rows at the last recoverable draft length', () => {
+  const target = expandedWorkspace();
+  const {arrangement} = target.state;
+  arrangement.rows = Array.from({length: 1023}, () => ({patterns: [0, 0, 0, 0, 0], repeats: 1}));
+  arrangement.add([31, 0, 0, 0, 0]);
+  const full = capture(target);
+  assert.equal(full.song.length, 1024);
+  assert.throws(() => arrangement.add([0, 0, 0, 0, 0]), RangeError);
+  assert.deepEqual(capture(target), full);
+});
+
+test('a rejected tempo restore leaves the rest of the existing workspace untouched', () => {
+  const target = expandedWorkspace();
+  target.state.model.editNote(target.state.model.notes.find(note => !note.pulse).id, {velocity: 71});
+  const current = capture(target), replacement = capture(expandedWorkspace());
+  Object.defineProperty(target.state, 'tempo', {
+    get: () => current.local.tempo,
+    set() { throw Error('Tempo adapter rejected recovery'); },
+  });
+  assert.throws(() => installWorkspaceDraft(target.state, target.codec, replacement), /Tempo adapter rejected/);
+  assert.deepEqual(capture(target), current);
+});
+
+test('v2 excludes selector entries whose values are stored by the owning Draft fields', () => {
+  const target = expandedWorkspace();
+  const current = capture(target);
+  const invalid = structuredClone(current);
+  invalid.local.firmwareParameters.push({id: 'fwd/41:0:0:0', value: 2});
+  assert.throws(() => installWorkspaceDraft(target.state, target.codec, invalid), /invalid local control/);
+  assert.deepEqual(capture(target), current);
+});

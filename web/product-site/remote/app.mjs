@@ -15,7 +15,10 @@ import{mixerDisplay}from'./mixer-format.mjs';
 import{continuousMixGroup}from'./dnr3-mix.mjs';
 import{waveDisplay}from'./wave-display.mjs';
 import{verticalGrid}from'./grid.mjs';import{createPlayhead,tempoFrom,STEPS_PER_BAR,STEPS_PER_BEAT}from'./playhead.mjs';
-import{WorkspaceDraftFile}from'./draft-file.mjs';
+import{WorkspaceDraftFile,workspaceDraftChanges}from'./draft-file.mjs';
+import{readDraftSource,V1_DRAFT_SOURCES}from'./draft-identity.mjs';
+import{FIRMWARE_ENGINES_SHA256,PRESET_BANKS_SHA256}from'./bass-engines.mjs';
+import{FIRMWARE_LABELS_SHA256}from'./firmware-labels.mjs';
 import{bindDraftFiles}from'./draft-ui.mjs';
 import{SourceSounds}from'./sound.mjs';
 import{WorkspaceTimeline}from'./timeline.mjs';
@@ -39,8 +42,12 @@ import{mountBassRoll}from'./dnr3-bass-roll.mjs';
 import{mountDnr3Link,paramEdit,prefFromId,bassParamPref}from'./dnr3-link.mjs';import{mountTempoControl}from'./tempo-control.mjs';import{mountResetGesture,applyRangeReset}from'./reset-gesture.mjs';import{mountKeybedScroll}from'./keybed-scroll.mjs';import{laneDefault}from'./lane.mjs';import{padOn,padOff}from'./midi-out.mjs';import{renderDrumNav,renderDrumParams,drumOptions,optionDefaults,formatOption,PAGE_STEPS}from'./drum-options.mjs';import{engineOptions,presetSelect,firmwareOnlyBank,firmwareSoundControls,FIRMWARE_ENGINES,bankValues,presetBanksFor,presetFirmwareIndex}from'./bass-engines.mjs';
 import{LANE_KINDS,LANE_WORDS,nextLane,chanceFromLane,panFromLane,velocityFromLane,pitchOffsetFromLane,laneFraction,laneText,laneP,RAIL_OFFSET,CHANCE_SPLIT}from'./lane.mjs';
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const sourceFiles=['trace','catalog','components','source-sounds'],sourceIdentity={};
-const[trace,catalog,components,soundSource]=await Promise.all(sourceFiles.map(async p=>{const r=await fetch(p+'.json');if(!r.ok)throw Error('Example unavailable');const text=await r.text();sourceIdentity[p]=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),v=>v.toString(16).padStart(2,'0')).join('');return JSON.parse(text);}));
+const draftSources=await Promise.all(V1_DRAFT_SOURCES.map(readDraftSource));
+const [trace,catalog,components,soundSource]=draftSources.map(source=>source.data);
+const sourceIdentity={
+ ...Object.fromEntries(V1_DRAFT_SOURCES.map((name,index)=>[name,draftSources[index].sha256])),
+ 'firmware-labels':FIRMWARE_LABELS_SHA256,'firmware-engines':FIRMWARE_ENGINES_SHA256,'preset-banks':PRESET_BANKS_SHA256,
+};
 // Names and value text as the instrument's screen shows them (firmware-labels.json).
 for(const screen of components.screens)for(const c of screen.controls){const n=firmwareName(c.identity),v=firmwareValue(c.identity,Number(c.context.raw));if(n)c.context.name=n;if(v!==null)c.context.display=v;}
 function fwIdentity(id){const t=String(id).split('|').pop().split(':');return t.length===5?t.slice(0,4).join(':'):id;}
@@ -403,15 +410,46 @@ function wearPanel() {
  const value = runtimeMixValue(wearId,parameterDraft.get(wearId) ?? 64);
  return '<section class="mix-panel"><h3>Tape</h3><div class="encoder-grid"><button type="button" class="parameter encoder" data-param="'+wearId+'" data-mix-param-label="Tape Wear" aria-label="Tape Wear '+wearDisplay(value)+'"><span class="glyph" data-glyph-fn="TAPE" data-glyph-engine="mixer" data-glyph-value="'+wearGlyph(value)+'"></span><output data-param-value="'+wearId+'">'+wearDisplay(value)+'</output><span>Wear</span></button></div></section>';
 }
+function captureDraftChanges(){
+ return workspaceDraftChanges(draftCodec.capture(draftState,draftContext()),draftCodec);
+}
 function changeLines(){
- const lines=model.changes().map(c=>{const describe=n=>n?`${name(n.note)}, velocity ${n.velocity}, start ${n.start}, end ${n.end}, chance ${n.chance??'not set'}${n.pulse?', pulse':''}`:'deleted';return `Notes · ${c.track}: ${c.before?describe(c.before):'new'} → ${describe(c.after)}`;});
- for(const[id,value]of parameterDraft){const base=parameterBaseline.get(id);if(base&&value!==base.value){const identity=parameterIdentity.get(id)??base;const shown=v=>isPanLabel(identity.label)?formatPan(v):v;lines.push(`Parameter · ${identity.context?identity.context+' · ':''}${identity.label}: ${shown(base.value)} → ${shown(value)}`);}}
- for(const[id,value]of fwDraft){const q=firmwareParam(id.slice(4));const base=Math.min(q?.max??0,Math.max(0,q?.default??0));if(q&&value!==base){const identity=parameterIdentity.get(id);lines.push(`Parameter · ${identity?.context?identity.context+' · ':''}${identity?.label??q.name}: ${fwText(id,q.name,base)} → ${fwText(id,q.name,value)}`);}}
- if(JSON.stringify(breakSequence)!==JSON.stringify(emptyBreakSequence()))lines.push('BREAK · '+breakSequence.rate+' · '+breakSequence.slices.filter(Boolean).length+' assigned slices · loops '+breakSequence.loops.map(id=>id??'NO LOOP').join(' / '));
- motion.values.forEach((value,i)=>{if(value!==null)lines.push(`Motion · MIAMI Wave · Step ${i+1}: unset → ${value} raw`);});
- TRACKS.forEach(t=>{const pattern=launch.targets[t.index];if(pattern!==null)lines.push(`Launch · ${t.label}: P${pattern+1}`);});
- soundBanks.forEach((bank,i)=>{const base=defaultSoundBanks[i];if(bank!==base)lines.push(`Sound bank · ${PARTS[i+2]}: ${base} → ${bank}`);});
- arrangement.rows.forEach((r,i)=>lines.push(`Song row ${i+1}: ${TRACKS.map(t=>'P'+(r.patterns[t.index]+1)).join(' / ')} · ${r.repeats} repeat${r.repeats===1?'':'s'}`));return lines.map(l=>l.replace(/\bJUNO\b/g,'SUPERJ6'));
+ const noteText=n=>`${name(n.note)}, velocity ${n.velocity}, start ${n.start}, end ${n.end}, chance ${n.chance??'not set'}${n.pan===undefined?'':', pan '+formatPan(n.pan)}${n.pitchOffset===undefined?'':', pitch offset '+n.pitchOffset}${n.pulse?', pulse':''}`;
+ const changes=captureDraftChanges();
+ const trackRank=part=>TRACKS.findIndex(track=>track.index===part);
+ changes.sort((a,b)=>a.type==='launch'&&b.type==='launch'?trackRank(a.part)-trackRank(b.part):0);
+ return changes.map(change=>{
+  const {type,before,value,step,slot,kit,spec}=change;
+  switch(type){
+   case 'note':return `Notes · ${(change.after??before).track}: ${before?noteText(before):'new'} → ${change.after?noteText(change.after):'deleted'}`;
+   case 'noteOrder':return 'Notes · Order changed';
+   case 'parameter':
+   case 'firmwareParameter':{
+    const identity=type==='firmwareParameter'?spec:parameterIdentity.get(change.id)??spec;
+    const shown=v=>type==='firmwareParameter'?fwText(change.id,identity.label,v):isPanLabel(identity.label)?formatPan(v):v;
+    const oldText=shown(spec.value),newText=shown(value);
+    if(oldText===newText)return 'Parameter · '+identity.context+' · '+identity.label+': '+oldText+' (raw '+spec.value+') → '+newText+' (raw '+value+')';
+    return `Parameter · ${identity.context?identity.context+' · ':''}${identity.label}: ${shown(spec.value)} → ${shown(value)}`;
+   }
+   case 'break':return `BREAK · ${value.rate} · ${value.slices.filter(Boolean).length} assigned slices · loops ${value.loops.map(id=>id??'NO LOOP').join(' / ')}`;
+   case 'motion':return `Motion · MIAMI Wave · Step ${step+1}: unset → ${value} raw`;
+   case 'launch':return `Launch · ${TRACKS.find(t=>t.index===change.part).label}: P${value+1}`;
+   case 'bank':return `Sound bank · ${PARTS[slot+2]}: ${publicName(before)} → ${publicName(value)}`;
+   case 'preset':return `Preset · ${PARTS[slot+2]}: ${change.name}`;
+   case 'bassValue':{
+    const shown=v=>firmwareValue(change.id,v,spec.engine)??v;
+    return `Sound · ${PARTS[slot+2]} · ${spec.engine} · ${spec.name}: ${shown(spec.default)} → ${shown(value)}`;
+   }
+   case 'accent':return `Accent · ${kit} · Step ${step+1}`;
+   case 'hit':return `Step ${step+1} · ${kit} ${VOICE_NAMES[kit][change.voice]}`;
+   case 'drumOption':{
+    const {option}=change,shown=v=>formatOption(option,v,kit==='808'?1:0);
+    return `${kit??(option.scope==='pattern'?'All parts':'Global')} · ${option.label}: ${shown(option.default)} → ${shown(value)}`;
+   }
+   case 'tempo':return `Tempo · ${before} → ${value} BPM`;
+   case 'song':return `Song row ${change.index+1}: ${TRACKS.map(t=>'P'+(value.patterns[t.index]+1)).join(' / ')} · ${value.repeats} repeat${value.repeats===1?'':'s'}`;
+  }
+ }).map(line=>line.replace(/\bJUNO\b/g,'SUPERJ6'));
 }
 // Commands call each existing model's own undo/redo, not an intermediate after snapshot.
 const pushNotes=model.push.bind(model);model.push=before=>{const changed=pushNotes(before);if(changed)timeline.record({label:'Notes',undo:()=>model.undo(),redo:()=>model.redo()});return changed;};
@@ -856,7 +894,7 @@ $('other-view').addEventListener('click',e=>{const b=e.target.closest('button');
  root.querySelector('.launch-scroll')?.scrollTo(0,0);
  root.querySelector(`[data-pattern-bank="${bank}"]`)?.focus({preventScroll:true});
  return;
-}if(b.dataset.soundSource){void chooseSoundSource(b.dataset.soundSource);return;}if(b.dataset.soundRetry!==undefined){if(nativeSoundRetry)runSoundAction(nativeSoundRetry);return;}if(b.dataset.mixSource){void chooseMixSource(b.dataset.mixSource);return;}if(b.dataset.mixMode){if(!['levels','pan','sends','fx'].includes(b.dataset.mixMode))return;cancelParameters();mixMode=b.dataset.mixMode;other();document.querySelector('[data-mix-mode="'+mixMode+'"]')?.focus();return;}if(b.dataset.mixPart){if(!['drum909','drum808','chicago','miami','breaks'].includes(b.dataset.mixPart))return;cancelParameters();$('part').value=b.dataset.mixPart;$('part').onchange();setView('sound');return;}if(b.dataset.projectAction){if(b.dataset.projectAction==='save')$('draft-save').click();if(b.dataset.projectAction==='open')openDraft(b);if(b.dataset.projectAction==='review')openReview(b);return;}if(b.id==='drum-edit'){drumEdit=!drumEdit;other();return;}if(b.dataset.drumAccent!==undefined){toggleAccent(b.dataset.drumTrack,Number(b.dataset.drumAccent));other();status();return;}if(b.dataset.drumNote!==undefined){model.toggleHit(b.dataset.drumTrack,Number(b.dataset.drumNote),Number(b.dataset.drumStart));other();status();return;}if(b.id==='song-patterns'){setView('patterns');$('other-view').querySelector('[data-launch-part]')?.focus();return;}if(b.id==='song-add'){if(launch.targets.some(n=>n===null)){status('Select a pattern for all five parts first.');return;}arrangement.add(launch.targets);other();return;}if(b.id==='song-undo'){performHistory();return;}if(b.id==='song-redo'){performHistory(true);return;}if(b.dataset.step){$('step-detail').textContent='Step '+(Number(b.dataset.step)+1)+' · Not loaded';}if(b.dataset.pattern!==undefined){if(clipView.source==='firmware'){void liveClips.cue(Number(b.dataset.launchPart),Number(b.dataset.pattern));return;}const state=launch.choose(Number(b.dataset.launchPart),Number(b.dataset.pattern));other();syncPartTitle();document.querySelector(`[data-launch-part="${b.dataset.launchPart}"][data-pattern="${b.dataset.pattern}"]`)?.focus({preventScroll:true});status(`${state.part} · P${state.selected+1} selected · Not loaded`);}if(b.dataset.hit){const n=model.notes.find(n=>n.id===b.dataset.hit);$('part').value=n.track;selected=n.id;setView('roll');scroll.scrollTop=(127-n.note)*row-scroll.clientHeight/2;}});
+}if(b.dataset.soundSource){void chooseSoundSource(b.dataset.soundSource);return;}if(b.dataset.soundRetry!==undefined){if(nativeSoundRetry)runSoundAction(nativeSoundRetry);return;}if(b.dataset.mixSource){void chooseMixSource(b.dataset.mixSource);return;}if(b.dataset.mixMode){if(!['levels','pan','sends','fx'].includes(b.dataset.mixMode))return;cancelParameters();mixMode=b.dataset.mixMode;other();document.querySelector('[data-mix-mode="'+mixMode+'"]')?.focus();return;}if(b.dataset.mixPart){if(!['drum909','drum808','chicago','miami','breaks'].includes(b.dataset.mixPart))return;cancelParameters();$('part').value=b.dataset.mixPart;$('part').onchange();setView('sound');return;}if(b.dataset.projectAction){if(b.dataset.projectAction==='save')$('draft-save').click();if(b.dataset.projectAction==='open')openDraft(b);if(b.dataset.projectAction==='review')openReview(b);return;}if(b.id==='drum-edit'){drumEdit=!drumEdit;other();return;}if(b.dataset.drumAccent!==undefined){toggleAccent(b.dataset.drumTrack,Number(b.dataset.drumAccent));other();status();return;}if(b.dataset.drumNote!==undefined){model.toggleHit(b.dataset.drumTrack,Number(b.dataset.drumNote),Number(b.dataset.drumStart));other();status();return;}if(b.id==='song-patterns'){setView('patterns');$('other-view').querySelector('[data-launch-part]')?.focus();return;}if(b.id==='song-add'){if(launch.targets.some(n=>n===null)){status('Select a pattern for all five parts first.');return;}try{arrangement.add(launch.targets);}catch(error){status(error.message);return;}other();return;}if(b.id==='song-undo'){performHistory();return;}if(b.id==='song-redo'){performHistory(true);return;}if(b.dataset.step){$('step-detail').textContent='Step '+(Number(b.dataset.step)+1)+' · Not loaded';}if(b.dataset.pattern!==undefined){if(clipView.source==='firmware'){void liveClips.cue(Number(b.dataset.launchPart),Number(b.dataset.pattern));return;}const state=launch.choose(Number(b.dataset.launchPart),Number(b.dataset.pattern));other();syncPartTitle();document.querySelector(`[data-launch-part="${b.dataset.launchPart}"][data-pattern="${b.dataset.pattern}"]`)?.focus({preventScroll:true});status(`${state.part} · P${state.selected+1} selected · Not loaded`);}if(b.dataset.hit){const n=model.notes.find(n=>n.id===b.dataset.hit);$('part').value=n.track;selected=n.id;setView('roll');scroll.scrollTop=(127-n.note)*row-scroll.clientHeight/2;}});
 $('part').onchange=()=>{synthSequenceOpen=false;motionInLane=false;soundSection=0;rollBinding.cancel();cancelParameters();retireNativeSound();model.selectIds([]);drumVoice=0;selected=null;syncEngines();syncViewControls();syncBreakView();if(view==='roll'){paintNotes();centerPartNotes();}else other();syncChicagoView();};function selectTrack(part){
  if(!trackOf(part)||$('part').value===part)return;
  const wasSequence=view==='roll'||view==='drums';
@@ -893,7 +931,9 @@ let reviewOpener=null;
 function openReview(opener){
  rollBinding.cancel();cancelParameters();
  reviewOpener=opener;
- $('changes').textContent=changeLines().join('\n')||'No changes.';
+ const changes=$('changes');
+ try{changes.textContent=changeLines().join('\n')||'No changes.';}
+ catch(error){changes.textContent='Could not review the local draft. '+error.message;}
  reviewDialog.showModal();
 }
 $('review').onclick=event=>openReview(event?.currentTarget??$('review'));
@@ -1339,7 +1379,17 @@ function updateSongRepeats(input){
 window.addEventListener('blur',()=>{rollBinding.cancel();cancelParameters();});document.addEventListener('visibilitychange',()=>{if(document.hidden){rollBinding.cancel();cancelParameters();}});window.addEventListener('pagehide',()=>{rollBinding.cancel();cancelParameters();breakSteps.stop();breakEditor?.stop();void localInstrument.stop();nativeEnvelopeBinding?.close();nativeEnvelopeBinding=null;disposed=true;retireTypedSynthView();});window.addEventListener('pageshow',e=>{if(e.persisted){disposed=false;syncBreakView();paintNotes();syncTypedSynthView();}});window.addEventListener('resize',()=>{if(view!=='roll'||disposed)return;const next=Math.round(rollBasis()*Number($('zoom').value||1));if(Math.abs(next-width)<2)return;width=next;paintNotes();});paintNotes();{const next=Math.round(rollBasis()*Number($('zoom').value||1));if(Math.abs(next-width)>=2){width=next;paintNotes();}}scroll.scrollTop=(127-((current()??notes()[0])?.note??60))*row-scroll.clientHeight/2;revealSelectedNote(current()??notes()[0]);
 
 // Explicit local draft recovery. Every source hash and typed ref is validated before replacement.
-const draftState={breakSequence,model,motion,arrangement,launch,parameterDraft,parameterIdentity,timeline,soundBanks};
+let tempoControl,draftTempo=FIRMWARE_ENGINES.defaultTempo;
+const draftState={
+ breakSequence,model,motion,arrangement,launch,parameterDraft,parameterIdentity,timeline,soundBanks,fwDraft,
+ get bassPresets(){return bassPresets;},
+ get bassPick(){return bassPick;},
+ get bassValues(){return [bassValues(0),bassValues(1)];},
+ get drums(){return Object.fromEntries(['909','808'].map(kit=>[kit,{...drumSeq(kit),accents:accentsFor(kit)}]));},
+ get drumShared(){return seqShared();},
+ get tempo(){return tempoControl?.draftValue()??draftTempo;},
+ set tempo(value){tempoControl?.restoreDraftValue(value);draftTempo=value;},
+};
 class MixWorkspaceDraftFile extends WorkspaceDraftFile{validate(document){const checked=super.validate(document);return super.validate({...checked,parameters:normalizeMixEdits(checked.parameters,mixAliasIndex)});}}
 const draftCodec=new MixWorkspaceDraftFile({trace,identity:sourceIdentity,parameters:[...parameterBaseline.keys()].map(id=>findSpec(id)).filter(Boolean)});
 const draftContext=()=>({part:$('part').value,view:view==='locks-unavailable'?'locks':view,mode,lane:$('lane-kind').value,zoom:Number($('zoom').value),selected:model.notes.some(n=>n.id===selected)?selected:null,selection:[...model.selection].filter(id=>model.notes.some(n=>n.id===id)),drumVoice,motionSelected,multi,drumEdit});
@@ -1720,7 +1770,7 @@ remoteLink?.onState(()=>{if(!$('break-sequence')?.hidden){breakEditor?.paint();v
  const root=document.querySelector('.tempo-ctl'),display=$('tempo');
  if(root?.querySelectorAll&&display){
   const fe=FIRMWARE_ENGINES, [min,max]=fe.tempoRange, dialog=$('tempo-dialog'), field=$('tempo-entry');
-  const control=mountTempoControl({root,display,badge:$('tempo-state'),link:remoteLink,
+  const control=tempoControl=mountTempoControl({root,display,badge:$('tempo-state'),link:remoteLink,
    initial:fe.defaultTempo,defaultBpm:fe.defaultTempo,min,max,onOpen:value=>{
     if(!dialog?.showModal)return;
     field.min=min;field.max=max;field.value=value;
