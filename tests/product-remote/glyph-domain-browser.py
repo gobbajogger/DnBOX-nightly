@@ -15,13 +15,14 @@ async def cases(origin):
      # Sound cards are label + glyph + value + unit; Enter opens the value field (DAW map).
      control=page.locator('.fwc[data-param="source-sound/CHICAGO/0|1:2:0:0:0"]');await control.wait_for();images={};field=page.locator('#parameter-value')
      for raw in [0,1,2,127]:
-      await control.press('Enter');await field.fill(str(raw));await field.press('Tab')
+      await control.press('Enter');await field.fill(str(raw));await field.press('Enter')
       actual=await control.evaluate("e=>{const g=e.querySelector('[data-glyph-fn]');return {target:g.glyphAnimator.target,domain:g.dataset.glyphDomain,pixels:g.querySelector('canvas').toDataURL()}}")
       assert abs(actual['target']-raw/127)<1e-12,(raw,actual['target']);assert actual['domain']=='normalized';images[raw]=actual['pixels']
      assert images[1]!=images[127] and images[2]!=images[127]
-     await page.locator('[data-view="mix"]').click();drive=page.locator('[data-mix-param-label="MASTER DRIVE"]');await drive.press('Enter');field=page.locator('#parameter-value')
+     await page.locator('[data-view="mix"]').click()
+     drive=page.locator('[data-mix-param-label="MASTER DRIVE"]')
      for raw in [0,1,2,127]:
-      await field.fill(str(raw));await field.press('Tab');target=await drive.locator('[data-glyph-fn]').evaluate('e=>e.glyphAnimator.target');assert abs(target-raw/127)<1e-12,(raw,target)
+      await drive.press('Enter');await field.fill(str(raw));await field.press('Enter');target=await drive.locator('[data-glyph-fn]').evaluate('e=>e.glyphAnimator.target');assert abs(target-raw/127)<1e-12,(raw,target)
      assert not errors,errors;assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth')
      print(f'PASS glyph actual raw0/1/2/127 Sound+Mix {w}x{h}',flush=True)
     finally:await context.close()

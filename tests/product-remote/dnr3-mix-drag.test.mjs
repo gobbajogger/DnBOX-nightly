@@ -8,6 +8,10 @@ const key = '5:0:0';
 const groups = new Map([[key, {target:5, voice:0, parameter:0, min:0, max:127}]]);
 const address = {kind:1, a:5, b:0, c:0};
 const tick = () => new Promise(resolve => setImmediate(resolve));
+async function waitForReply(replies) {
+  for (let i=0; !replies.length && i<20; i++) await new Promise(resolve=>setTimeout(resolve,5));
+  assert.ok(replies.length,'the newest value reached the peer');
+}
 
 async function setup() {
   let value = 75;
@@ -42,7 +46,7 @@ test('live drag writes before release, coalesces intermediate values and undoes 
   assert.deepEqual(sent, [[75,80]]);
   assert.equal(state.snapshot().values.get(key), 75);
   replies.shift()();
-  await tick();
+  await waitForReply(replies);
   assert.deepEqual(sent, [[75,80],[80,90]]);
   assert.equal(reads(), 1);
   const settled = drag.finish();
@@ -85,34 +89,31 @@ test('a conflict reconciles with the external level and discards buffered intent
   assert.equal(state.snapshot().canUndo,false);
 });
 
-test('a cancelled drag restores a timed-out update only after readback matches the attempted value', async () => {
+test('a cancelled drag reads back a timed-out update without guessing who applied it', async () => {
   const {state, sent, replies} = await setup();
   const drag = state.drag(key);
   drag.update(80);
   const settled = drag.finish(true);
   replies.shift()({timeout:true});
-  await tick();
-  assert.deepEqual(sent, [[75,80],[80,75]]);
-  replies.shift()();
-  assert.equal(await settled, true);
-  assert.equal(state.snapshot().values.get(key),75);
+  assert.equal(await settled, false);
+  assert.deepEqual(sent, [[75,80]]);
+  assert.equal(state.snapshot().values.get(key),80);
   assert.equal(state.snapshot().canUndo,false);
 });
 
-test('cancellation restores the last acknowledged level when a later update never applied', async () => {
+test('after a lost reply cancellation preserves the actual level even when the last write was lost', async () => {
   const {state,sent,replies} = await setup();
   const drag = state.drag(key);
   drag.update(80);
   replies.shift()();
   await tick();
   drag.update(90);
+  await waitForReply(replies);
   const settled=drag.finish(true);
   replies.shift()({timeout:true, apply:false});
-  await tick();
-  assert.deepEqual(sent, [[75,80],[80,90],[80,75]]);
-  replies.shift()();
-  assert.equal(await settled,true);
-  assert.equal(state.snapshot().values.get(key),75);
+  assert.equal(await settled,false);
+  assert.deepEqual(sent, [[75,80],[80,90]]);
+  assert.equal(state.snapshot().values.get(key),80);
 });
 
 test('the latest intent replaces a write queued behind another transport request', async () => {
@@ -139,4 +140,37 @@ test('the latest intent replaces a write queued behind another transport request
   proceed();
   await drag.finish();
   assert.deepEqual(wire,[[75,90]]);
+});
+
+test('continuous sends, pan and master controls stream while stepped delay time still commits once', async () => {
+  const cases = [
+    {target:5,voice:0,parameter:1,max:127,continuous:true},
+    {target:5,voice:1,parameter:3,max:127,continuous:true},
+    {target:4,voice:0,parameter:14,max:127,continuous:true},
+    {target:6,voice:0,parameter:12,max:127,continuous:true},
+    {target:4,voice:0,parameter:8,max:12,continuous:false},
+  ];
+  for (const {target,voice,parameter,max,continuous} of cases) {
+    const key=`${target}:${voice}:${parameter}`, addr={kind:1,a:target,b:voice,c:parameter};
+    const groups = new Map([[key,{target,voice,parameter,min:0,max}]]);
+    const wire = [];
+    let value = 5;
+    const client = {
+      has:()=>true,
+      async paramGet() {return [{...addr,max,value}];},
+      async paramSet(address,next,expected) {
+        wire.push({address,next,expected}); value = next;
+        return {status:STATUS.OK,fields:{...addr,value}};
+      },
+    };
+    const provider=createDnr3MixProvider({client,current:()=>true,onNotify:()=>()=>{}},groups);
+    const state=createRuntimeMixState(groups);
+    await state.connect(provider);
+    if (!continuous) { assert.equal(state.drag(key),null); continue; }
+    const drag = state.drag(key);
+    assert.ok(drag,key);
+    drag.update(9);
+    assert.deepEqual(wire,[{address:addr,next:9,expected:5}]);
+    assert.equal(await drag.finish(),true);
+  }
 });

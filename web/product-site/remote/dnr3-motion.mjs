@@ -7,12 +7,13 @@ const voiceFor=part=>part==='chicago'?0:part==='miami'?1:-1;
 const raw=value=>Number.isInteger(value)&&value>=0&&value<=127;
 const point=value=>value===UNSET||raw(value);
 export function renderLiveMotion(part,caps) {
-  const title='<h2>Bass B · MIAMI · WAVE</h2>';
+  const voice=voiceFor(part);
+  const title=voice<0?'<h2>MOTION</h2>':`<h2>Bass ${voice===0?'A':'B'} · MIAMI · WAVE</h2>`;
   if (!(caps&CAP.MOTION_MIAMI_CARRIER))
     return title+'<p>Motion is not available on this firmware. Disconnect to edit the Draft.</p>';
-  if (voiceFor(part)<0)
+  if (voice<0)
     return title+'<p>Select Bass A or Bass B with a MIAMI preset to edit this lane.</p>';
-  const ref='1:2:'+voiceFor(part)+':0';
+  const ref='1:2:'+voice+':0';
   const descriptor=firmwareParam(ref,'MIAMI');
   if(!descriptor?.values)return title+'<p>Verified firmware value names are unavailable.</p>';
   // The native parameter has 128 encoded values but only three audible choices.

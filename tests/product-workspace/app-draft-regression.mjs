@@ -18,7 +18,7 @@ const views=['roll','drums','locks','sound','mix','patterns','song','files'].map
 const documentListeners={};
 globalThis.document={createElement:()=>({click(){}}),activeElement:null,getElementById:get,querySelectorAll:s=>s==='[data-view]'?views:s==='[data-mode]'?modes:[],querySelector:()=>new Node(),addEventListener(t,f){(documentListeners[t]??=[]).push(f)}};
 const windowListeners={};globalThis.window={addEventListener(t,f){(windowListeners[t]??=[]).push(f)}};
-globalThis.fetch=async p=>({ok:true,text:async()=>fs.readFileSync(new URL(p,base),'utf8'),json:async()=>JSON.parse(fs.readFileSync(new URL(p,base),'utf8'))});
+globalThis.fetch=async p=>new Response(fs.readFileSync(new URL(p,base)));
 get('zoom').value='1';get('lane-kind').value='velocity';get('part').value='chicago';get('part').selectedOptions=[{textContent:'Bass A Chicago'}];
 await import(new URL('app.mjs?correctionProbe='+(bootId++),base));
 const view=v=>views.find(x=>x.dataset.view===v).onclick();
@@ -28,8 +28,8 @@ return{get,view,changePart,press,windowListeners,documentListeners,download:asyn
 
 const event=(target,pointerId=1,extra={})=>({target,pointerId,button:0,clientX:0,clientY:40,preventDefault(){},...extra});
 function review(x){x.press('review');return x.get('changes').textContent}
-function drive(x,id=8,dx=14){x.view('mix');const controls=JSON.parse(fs.readFileSync(new URL('components.json',base),'utf8')).screens.find(s=>s.path.endsWith('/mix-master.svg')).controls;const target=Object.assign(new Node(),{dataset:{param:'current-state-and-reference/mix-master.svg|1:4:0:2',paramOccurrence:String(controls.findIndex(c=>c.identity==='1:4:0:2'))}});x.get('other-view').emit('pointerdown',event(target,id));const before=Number(x.get('parameter-value').value);x.get('other-view').emit('pointermove',event(target,id,{clientX:dx}));x.get('other-view').emit('pointerup',event(target,id));return{before,after:Number(x.get('parameter-value').value),target}}
-function motion(x,id=9){x.view('locks');const n=x.get('motion-grid'),e=event(n,id,{clientX:10,clientY:50});n.onpointerdown(e);n.onpointerup(e)}
+function drive(x,id=8,dx=14){x.view('mix');const controls=JSON.parse(fs.readFileSync(new URL('components.json',base),'utf8')).screens.find(s=>s.path.endsWith('/mix-master.svg')).controls;const target=Object.assign(new Node(),{dataset:{param:'current-state-and-reference/mix-master.svg|1:4:0:2',paramOccurrence:String(controls.findIndex(c=>c.identity==='1:4:0:2'))}});x.get('other-view').emit('pointerdown',event(target,id));const before=Number(x.get('parameter-value').value);x.get('other-view').emit('pointermove',event(target,id,{clientX:dx}));x.get('other-view').emit('pointerup',event(target,id,{clientX:dx}));return{before,after:Number(x.get('parameter-value').value),target}}
+function motion(x,id=9){x.view('locks');const n=x.get('motion-grid'),e=event(n,id,{clientX:10,clientY:50});n.onpointerdown({...e,clientY:65});n.onpointermove(e);n.onpointerup(e)}
 function song(x){x.view('patterns');for(let p=0;p<5;p++){const t=Object.assign(new Node(),{dataset:{launchPart:String(p),pattern:String(p+1)}});x.get('other-view').emit('click',{target:t})}x.view('song');x.get('other-view').emit('click',{target:new Node('song-add')})}
 
 const x=await boot();
@@ -38,7 +38,7 @@ drive(x);motion(x);song(x);x.changePart('chicago','Bass A');x.view('sound');
 const bank=Object.assign(new Node('sound-bank'),{value:'MIAMI'});x.get('other-view').emit('change',{target:bank});
 assert.match(x.get('other-view').innerHTML,/<h2>Bass A <small>MIAMI<\/small><\/h2>/);assert.match(x.get('other-view').innerHTML,/<h3><b>1<\/b>CARRIER<\/h3>/);assert.match(x.get('other-view').innerHTML,/<h3><b>2<\/b>XMOD<\/h3>/);
 const sound=JSON.parse(fs.readFileSync(new URL('source-sounds.json',base))).contexts.find(c=>c.bank==='MIAMI'&&c.bassSlot===0).controls.find(c=>c.kind===1&&c.sourceSection==='XMOD'&&c.name==='WAVE'),id='source-sound/MIAMI/0|'+[sound.kind,sound.target,sound.voice,sound.parameter,sound.sourceBank].join(':');
-const t=Object.assign(new Node(),{dataset:{param:id}});x.get('other-view').emit('pointerdown',event(t,71));x.get('other-view').emit('pointerup',event(t,71));x.get('parameter-value').value=String(sound.raw===127?126:sound.raw+1);x.get('parameter-value').onchange();assert.match(review(x),/MIAMI \/ XMOD.*WAVE/);
+const t=Object.assign(new Node(),{dataset:{param:id}});x.get('other-view').emit('pointerdown',event(t,71));x.get('other-view').emit('pointerup',event(t,71));x.get('parameter-value').value=String(sound.raw===127?126:sound.raw+1);x.get('parameter-apply').onclick();assert.match(review(x),/MIAMI \/ XMOD.*WAVE/);
 x.press('draft-save');const text=await x.download();assert.ok(text);const doc=JSON.parse(text);assert.equal(doc.parameters.length,2);assert.equal(doc.song.length,1);assert.ok(doc.motion.values.some(v=>v!==null));assert.equal(doc.soundBanks[0],'MIAMI');assert.match(x.get('status').textContent,/Download requested/);assert.equal(doc.context.view,'sound');const before=review(x);
 x.press('undo');assert.notEqual(review(x),before);x.press('undo');assert.notEqual(review(x),before);
 await x.get('draft-file').onchange({target:{files:[{size:Buffer.byteLength(text),text:async()=>text}]}});assert.equal(x.get('draft-dialog').open,true);assert.notEqual(review(x),before);x.press('draft-replace');assert.equal(review(x),before);assert.equal(x.get('undo').disabled,true);assert.equal(x.get('redo').disabled,true);assert.equal(x.get('part').value,'chicago');assert.match(x.get('other-view').innerHTML,/<h2>Bass A <small>MIAMI<\/small><\/h2>/);

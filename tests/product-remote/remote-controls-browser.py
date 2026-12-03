@@ -92,6 +92,32 @@ async def drums_default(page, w, h):
           const cells = [...row.querySelectorAll('.seq-step')];
           return cells.filter(c => { const r = c.getBoundingClientRect(); return r.width > 4 && r.left >= -0.5 && r.right <= vw + 0.5; }).length; }""")
         assert inview == 16, f'{kit} {w}x{h}: {inview} of 16 steps on screen'
+        if (w, h) == (844, 390):
+            voice_steps = await page.get_by_role('button', name='Voice steps').bounding_box()
+            assert min(voice_steps['width'], voice_steps['height']) >= 44, (kit, voice_steps)
+            grid = page.locator('#other-view .sequencer-grid')
+            geometry = await grid.evaluate("""grid => {
+                const bounds = grid.getBoundingClientRect();
+                const lane = document.querySelector('#drum-lane').getBoundingClientRect();
+                const rows = [...grid.querySelectorAll('.seq-row')];
+                return {
+                    visible: rows.filter(row => {
+                        const cells = [...row.querySelectorAll('.seq-step')];
+                        return cells.length === 16 && cells.every(cell => {
+                            const r = cell.getBoundingClientRect();
+                            return r.height > 4 && r.top >= bounds.top - 0.5 &&
+                                r.bottom <= Math.min(bounds.bottom, lane.top) + 0.5;
+                        });
+                    }).length,
+                    scroll: grid.scrollHeight - grid.clientHeight
+                };
+            }""")
+            assert geometry == {'visible': 12, 'scroll': 0}, (kit, geometry)
+        if (w, h) == (390, 844):
+            rows = await page.locator('#other-view .seq-steps').first.evaluate(
+                "row => [...row.children].flatMap(group => [...group.children]).reduce((counts, cell) => {"
+                "const y = cell.getBoundingClientRect().top; counts[y] = (counts[y] ?? 0) + 1; return counts;}, {})")
+            assert list(rows.values()) == [8, 8], (kit, rows)
     # Switching away and back keeps the default per track type.
     await page.locator('[data-engine="chicago"]').click()
     await expect(page.locator('#roll-grid')).to_be_visible()
@@ -187,18 +213,25 @@ async def keybed(page, w, h):
 async def reset_knob(page, w, h):
     await page.locator('[data-engine="chicago"]').click()
     await page.locator('.tab[data-view="sound"]').click()
-    # DAW map: Sound controls are cards (label + glyph + value + unit); Enter types a value, double-click resets.
+    # DAW map: Sound controls are cards (label + glyph + value + unit); Enter opens precision controls, including Reset.
     knob = page.locator('#other-view .fwc[data-param]').first
     await expect(knob).to_be_visible()
     level = lambda k: k.evaluate("e=>parseFloat(e.style.getPropertyValue('--v'))")
     start = await level(knob)
     await knob.press('Enter'); field = page.locator('#parameter-value')
     lo, hi = await field.get_attribute('min'), await field.get_attribute('max')
-    await field.fill(lo); await field.press('Tab')
+    await field.fill(lo); await field.press('Enter')
     if abs(await level(knob) - start) < 1e-6:
-        await knob.press('Enter'); await field.fill(hi); await field.press('Tab')
+        await knob.press('Enter'); await field.fill(hi); await field.press('Enter')
     assert abs(await level(knob) - start) > 1e-6
-    await knob.dblclick()
+    changed = await level(knob)
+    await knob.press('Enter')
+    dialog = page.locator('#parameter-inspector')
+    await dialog.get_by_role('button', name='Cancel').press('Control+z')
+    await expect(dialog).to_be_visible()
+    assert await level(knob) == changed
+    await page.get_by_role('button', name='Reset', exact=True).click()
+    await page.get_by_role('button', name='Apply', exact=True).click()
     await page.wait_for_function("s=>Math.abs(parseFloat(document.querySelector('#other-view .fwc[data-param]').style.getPropertyValue('--v'))-s)<1e-4", arg=start)
     # Step lanes: double-click (mouse) and double-tap (touch) reset the step to the default velocity 100.
     await page.locator('[data-engine="drum909"]').click()
@@ -337,17 +370,32 @@ async def preset_banks(page, w, h):
 # Spec-encoded Web MIDI fixture; this is not firmware evidence.
 TYPED_SEQUENCE_MOCK = MOCK.replace(
     'let bpmX10 = 1250;', """let bpmX10 = 1250;
-    const vals = [12, 12], ctl = [82, 162];
-    function ours(q) { return q.b <= 1 && q.kind === 112 + q.b &&
-      q.a === q.b + 2 && (ctl[q.b] & 127) === q.c; }
+    const vals = [12, 12], ctl = [82, 162], arp = [62, 63], active = [0, 1];
+    function id(q) {
+      return q.b <= 1 && (q.kind === 112 || q.kind === 113) && q.a === q.b + 2 ?
+        q.c + 128 * (q.kind - 112) : -1;
+    }
+    function ours(q) { return ctl[q.b] === id(q); }
+    function isArp(q) { return arp[q.b] === id(q); }
     """).replace(
     'caps: 0, npat', 'caps: d.CAP.PARAM|d.CAP.WATCH|d.CAP.BASS_BANK_GUARD|d.CAP.TYPED_SYNTH|d.CAP.SYNTH_OWNER, npat'
 ).replace(
-    '    const out = {', """    if (r.op === d.OP.SYNTH_OWNER) {reply(r.op,r.seq,{slot:f.slot,bank:f.slot+2,preset:0,settled:1,owner_generation:17});return;}
+    '    const out = {', """    if (r.op === d.OP.SYNTH_OWNER) {
+      if (f.slot === 1 && window.__observeBassBOwner) {
+        window.__observeBassBOwner = false;
+        window.__pendingBassBArp = {
+          hidden: document.getElementById('synth-sequence-nav').hidden,
+          lamp: document.getElementById('open-synth-sequence').getAttribute('data-on')
+        };
+      }
+      reply(r.op,r.seq,{slot:f.slot,bank:f.slot+2,preset:0,settled:1,owner_generation:17});
+      return;
+    }
+    if (r.op === d.OP.DESCRIBE && isArp(f)) {reply(r.op,r.seq,{name:'ARP ON',max:1,def:0,unit:96,names:[]});return;}
     if (r.op === d.OP.DESCRIBE && ours(f)) {reply(r.op,r.seq,{name:'STEP',max:24,def:12,unit:96,names:[]});return;}
     if (r.op === d.OP.PARAM_GET) {reply(r.op,r.seq,{params:f.params.map(q => ({...q,
-      value:q.kind===41?q.b+2:q.kind===42?0:q.kind===43?1:ours(q)?vals[q.b]:d.KEEP,
-      max:q.kind===41?3:q.kind===42?0:q.kind===43?1:ours(q)?24:0}))});return;}
+      value:q.kind===41?q.b+2:q.kind===42?0:q.kind===43?1:isArp(q)?active[q.b]:ours(q)?vals[q.b]:d.KEEP,
+      max:q.kind===41?3:q.kind===42?0:q.kind===43?1:isArp(q)?1:ours(q)?24:0}))});return;}
     if (r.op === d.OP.PARAM_SET && ours(f)) {
       if(f.owner_generation!==17||f.expect_bank!==f.a||f.expect!==vals[f.b])return;
       vals[f.b]=f.value;
@@ -356,24 +404,40 @@ TYPED_SEQUENCE_MOCK = MOCK.replace(
     const out = {"""
 )
 
+async def first_load_draft_arp(page, w, h):
+    await expect(page.locator('#roll-grid')).to_be_visible()
+    arp = page.locator('#open-synth-sequence')
+    await expect(arp).to_be_visible()
+    await expect(arp).to_have_attribute('aria-controls', 'other-view')
+    await expect(arp).to_have_attribute('data-on', 'true')
+
 async def adjacent_arp_steps(page, w, h):
     async def tap(selector):
         await page.locator(selector).tap()
     roll = page.locator('#roll-grid')
     panel = page.locator('#live-synth-sequence')
     nav = page.locator('#synth-sequence-nav')
-    await tap('[data-engine="chicago"]')
+    arp = page.locator('#open-synth-sequence')
+    await tap('[data-engine="miami"]')
     await expect(roll).to_be_visible()
     await expect(nav).to_be_hidden()
+    await tap('[data-engine="chicago"]')
+    await expect(roll).to_be_visible()
     await page.evaluate(TYPED_SEQUENCE_MOCK)
     await page.evaluate('window.__installDnbox(true)')
     await tap('#connect')
     await expect(page.locator('#conn-state')).to_have_text('Live')
     for track, slot, cid, target, raw in [('chicago',0,82,'1',13), ('miami',1,162,'11',11)]:
+        if slot == 1:
+            await page.evaluate('window.__observeBassBOwner = true')
         await tap(f'[data-engine="{track}"]')
+        if slot == 1:
+            await page.wait_for_function('window.__pendingBassBArp')
+            assert await page.evaluate('window.__pendingBassBArp') == {'hidden': True, 'lamp': None}
         await expect(roll).to_be_visible()
         await expect(panel).to_be_hidden()
         await expect(nav).to_be_visible()
+        await expect(arp).to_have_attribute('data-on', 'false' if slot == 0 else 'true')
         await tap('#open-synth-sequence')
         await expect(roll).to_be_hidden()
         await expect(panel).to_be_visible()
@@ -423,7 +487,7 @@ async def main():
             n = 0
             try:
                 for w, h in SIZES:
-                    for case in (drums_default, pages_and_params, accent_row, break_screen, tempo, keybed, reset_knob, midi_unavailable_and_denied, connection, draft_motion_feedback, preset_banks, adjacent_arp_steps):
+                    for case in (drums_default, pages_and_params, accent_row, break_screen, tempo, keybed, reset_knob, midi_unavailable_and_denied, connection, draft_motion_feedback, preset_banks, first_load_draft_arp, adjacent_arp_steps):
                         context, page, errors = await open_remote(browser, w, h)
                         await case(page, w, h)
                         assert not errors, errors

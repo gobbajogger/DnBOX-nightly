@@ -195,7 +195,7 @@ async def gesture_edits_at_size(page):
     await page.mouse.click(empty['x'],empty['y'])
     actions=page.get_by_role('button',name='Roll actions')
     await actions.click()
-    await page.get_by_role('button',name='Add at cursor').click()
+    await page.get_by_role('button',name='Add note').click()
     await expect(page.locator('#roll-grid .note')).to_have_count(count+1)
     await page.locator('#undo').click()
     await expect(page.locator('#roll-grid .note')).to_have_count(count)
@@ -369,9 +369,9 @@ async def reachable_navigation(page):
     for width, height in [(844,390), (667,375), (320,568)]:
         await page.set_viewport_size({'width':width, 'height':height})
         await tap_tab(page, projects)
-        for name in ('Save', 'Open', 'Review'):
+        for name in ('Download draft', 'Open draft', 'Review changes'):
             await expect(page.locator('#other-view').get_by_role('button', name=name, exact=True)).to_be_in_viewport(ratio=1)
-        review = page.locator('#other-view').get_by_role('button', name='Review', exact=True)
+        review = page.locator('#other-view').get_by_role('button', name='Review changes', exact=True)
         await tap_at_center(page, review)
         await expect(page.locator('#review-dialog')).to_be_visible()
         await page.keyboard.press('Escape')
@@ -412,6 +412,10 @@ async def keyboard_note_navigation(page):
     await page.keyboard.press('PageDown')
     await expect(terminal).to_be_focused()
     await expect(terminal).to_be_in_viewport()
+    await page.get_by_role('button',name='Roll actions').press('Enter')
+    await expect(page.get_by_role('combobox',name='Step')).to_have_value('16')
+    await page.keyboard.press('Escape')
+    await terminal.focus()
     await page.keyboard.press('PageDown')
     await expect(terminal).to_be_focused()
     await page.keyboard.press('PageUp')
@@ -446,8 +450,13 @@ async def redraw_keyboard_focus(page):
     await expect(lane).to_have_accessible_name(re.compile(r'^CHANCE\b'))
     await expect(lane).to_be_focused()
     # DAW map: the voice is picked from its row name in the grid, not a separate select.
-    await page.locator('[data-select-voice="1"]').click()
-    await expect(page.locator('[data-select-voice="1"]').locator('xpath=ancestor::*[contains(@class,"seq-row")][1]')).to_have_class(re.compile(r'\bsel\b'))
+    snare = page.get_by_role('button', name='SNARE', exact=True)
+    await snare.press('Enter')
+    voice_dialog = page.get_by_role('dialog', name='Voice steps')
+    await expect(voice_dialog.get_by_role('combobox', name='Voice')).to_have_value('1')
+    await voice_dialog.get_by_role('button', name='Close').press('Enter')
+    await expect(snare).to_be_focused()
+    await expect(snare.locator('xpath=ancestor::*[contains(@class,"seq-row")][1]')).to_have_class(re.compile(r'\bsel\b'))
 
     await page.locator('[data-engine="chicago"]').click()
     await page.locator('.tab[data-view="sound"]').click()
@@ -465,6 +474,8 @@ async def motion_keyboard_selection(page):
     await expect(page.locator('[data-engine="miami"]')).to_have_attribute('aria-pressed', 'true')
     lane = page.locator('#roll-motion')
     await expect(lane).to_contain_text('WAVE')
+    clear = lane.get_by_role('button', name='Clear the selected WAVE step')
+    assert (await clear.bounding_box())['height']>=24
     undo = page.locator('#undo')
     for number, key in [(6,'Enter'), (9,'Space')]:
         cell = page.get_by_role('button', name=f'Step {number}, unset', exact=True)
@@ -473,6 +484,92 @@ async def motion_keyboard_selection(page):
         await expect(cell).to_have_attribute('aria-pressed', 'true')
         await expect(page.locator('#motion-readout')).to_have_text(f'Step {number} · unset')
         await expect(undo).to_be_disabled()
+
+
+async def song_arrangement_table(page):
+    await page.locator('.tab[data-view="patterns"]').click()
+    for part, pattern in enumerate([2, 4, 6, 8, 10]):
+        await page.locator(f'[data-launch-part="{part}"][data-pattern="{pattern}"]').click()
+    await page.locator('.tab[data-view="song"]').click()
+    table = page.get_by_role('table', name='Arrangement')
+    await expect(table.get_by_role('columnheader')).to_have_text(
+        ['Row', '909', '808', 'BREAK', 'Bass A', 'Bass B', 'Repeats'])
+    add = page.get_by_role('button', name='Add row')
+    await add.click()
+    await add.click()
+    row = table.get_by_role('row').nth(1)
+    await expect(row.get_by_role('cell')).to_have_text(['P3', 'P5', 'P11', 'P7', 'P9', ''])
+    repeat = table.get_by_role('spinbutton', name='Row 1 repeats')
+    await repeat.fill('4')
+    await repeat.press('Enter')
+    await expect(repeat).to_be_focused()
+    await expect(repeat).to_have_value('4')
+    await expect(page.locator('.song-len')).to_have_text('2 rows · 5 bars', ignore_case=True)
+    await repeat.press('ArrowUp')
+    await repeat.press('Enter')
+    await expect(repeat).to_be_focused()
+    await expect(page.locator('.song-len')).to_have_text('2 rows · 6 bars', ignore_case=True)
+
+
+async def desktop_pattern_overview(page):
+    await page.set_viewport_size({'width': 1440, 'height': 900})
+    await page.locator('.tab[data-view="patterns"]').click()
+    await expect(page.locator('[data-launch-part]')).to_have_count(160)
+    await expect(page.get_by_role('group', name='Pattern bank')).to_have_count(0)
+    pad = page.get_by_role('button', name='909 P17, not loaded', exact=True)
+    await pad.click()
+    await expect(pad).to_have_count(0)
+    selected = page.get_by_role('button', name='909 P17, selected in Draft, not loaded', exact=True)
+    await expect(selected).to_be_focused()
+    await expect(selected).to_have_attribute('aria-pressed', 'true')
+
+
+async def motion_precision_entry(page):
+    await page.locator('.tab[data-view="locks"]').click()
+    step = page.locator('#motion-grid [data-motion-step="5"]')
+    await step.tap()
+    dialog = page.get_by_role('dialog', name='MIAMI WAVE · Step 6')
+    await expect(dialog).to_be_visible()
+    await expect(page.locator('#undo')).to_be_disabled()
+    value = dialog.get_by_role('spinbutton', name='Raw value')
+    await value.fill('73')
+    await dialog.get_by_role('button', name='Cancel').click()
+    await expect(step).to_be_focused()
+    await expect(step).to_have_accessible_name('Step 6, unset')
+    await step.tap()
+    await value.fill('73')
+    await dialog.get_by_role('button', name='Set point').click()
+    await expect(step).to_be_focused()
+    await expect(step).to_have_accessible_name(re.compile(r'Step 6, 73 '))
+    await expect(page.locator('#motion-selection span')).to_have_text('Step 6')
+    await page.locator('#undo').click()
+    await expect(step).to_have_accessible_name('Step 6, unset')
+    next_step = page.locator('#motion-grid [data-motion-step="6"]')
+    await next_step.press('ArrowUp')
+    await expect(next_step).to_be_focused()
+    await expect(next_step).to_have_accessible_name(re.compile(r'Step 7, 1 '))
+    await expect(step).to_have_accessible_name('Step 6, unset')
+    box = await step.bounding_box()
+    x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] - 3
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x, y - 13, steps=4)
+    await page.mouse.up()
+    await expect(dialog).to_be_hidden()
+    await expect(step).not_to_have_accessible_name('Step 6, unset')
+    await page.locator('#undo').click()
+    await expect(step).to_have_accessible_name('Step 6, unset')
+
+
+async def project_action_labels(page):
+    await page.locator('.tab[data-view="files"]').click()
+    await expect(page.get_by_role('button', name='Download draft')).to_be_enabled()
+    await expect(page.get_by_role('button', name='Open draft')).to_be_enabled()
+    review = page.get_by_role('button', name='Review changes')
+    await review.click()
+    await expect(page.get_by_role('dialog', name='Review changes')).to_be_visible()
+    await page.get_by_role('button', name='Close', exact=True).click()
+    await expect(review).to_be_focused()
 
 
 async def step_roll(page):
@@ -558,7 +655,8 @@ async def step_drums(page):
         await expect(cells).to_have_count(16)
         if kit=='808':
             await expect(page.locator('#drum-lane [data-lane-step]:disabled')).to_have_count(16)
-            await page.locator('[data-select-voice="1"]').click()  # DAW map: pick the voice from its row
+            await page.locator('[data-select-voice="1"]').click()
+            await page.get_by_role('dialog', name='Voice steps').get_by_role('button', name='Close').click()
         cell = page.locator('#drum-lane [data-lane-step]:not(:disabled)').first
         before = (await draft_state(page))['notes']
         for _ in range(4):
@@ -743,57 +841,100 @@ async def draft_arp_navigation(page):
 
 
 async def connection_notice_layout(page):
-    # Pass22 s63 at 844x390: no three-line permission-error message and no
-    # new row that takes space from the last pitch or lane. Mock MIDI only.
-    await page.set_viewport_size({'width':844, 'height':390})
-    await page.evaluate('document.fonts.ready.then(() => true)')
-    before = await page.locator('.strip-row').bounding_box()
+    shell = page.locator('.daw-top')
     button = page.locator('#connect')
-    original_width = (await button.bounding_box())['width']
-    await button.click()
+    status = page.locator('#conn-state')
     panel = page.locator('#connection-result')
-    await expect(page.locator('#conn-state')).to_have_text('Draft · MIDI blocked')
-    await expect(panel).to_be_visible()
-    await expect(panel).to_have_attribute('data-at', 'beside')
-    await expect(page.locator('#connection-message')).to_have_text('Browser rejected')
-    sizes = await page.evaluate("""() => {
-        const panel = document.querySelector('#connection-result');
-        const message = document.querySelector('#connection-message');
-        const heading = document.querySelector('#connection-heading');
-        const range = document.createRange();
-        range.selectNodeContents(message);
-        const box = panel.getBoundingClientRect(), text = range.getBoundingClientRect();
-        const redo = document.querySelector('#redo').getBoundingClientRect();
-        const status = document.querySelector('#conn-state').getBoundingClientRect();
-        const connect = document.querySelector('#connect').getBoundingClientRect();
-        return {lines:range.getClientRects().length, font:parseFloat(getComputedStyle(message).fontSize),
-            fits:text.top >= box.top + 2 && text.bottom <= box.bottom - 2,
-            headingFits:heading.getBoundingClientRect().top >= box.top,
-            statusClear:status.left >= redo.right + 8 && status.right <= box.left,
-            pointerClear:box.right < connect.left, buttonWidth:connect.width};
-    }""")
-    assert sizes['lines'] == 1 and sizes['font'] >= 11 and sizes['fits'], sizes
-    assert sizes['headingFits'] and sizes['statusClear'] and sizes['pointerClear'], sizes
-    assert sizes['buttonWidth'] >= 44, sizes
-    assert abs((await page.locator('.strip-row').bounding_box())['y'] - before['y']) < 1
-    await expect(page.locator('#close-connection')).to_be_focused()
-    await page.locator('#close-connection').press('Enter')
-    await expect(panel).to_be_hidden()
-    await expect(button).to_be_focused()
-    assert abs((await button.bounding_box())['width'] - original_width) < 1
-    for width,height in [(390,844),(320,568)]:
-        await page.set_viewport_size({'width':width,'height':height})
-        await button.click()
+    message = page.locator('#connection-message')
+    close = page.locator('#close-connection')
+
+    async def geometry():
+        return [await page.locator(selector).bounding_box() for selector in (
+            '.daw-top', '.transport-bar', '.strip-row', '#connect', '#roll-scroll', '#velocity',
+        )]
+
+    for width, height in [(844, 390), (390, 844), (320, 568), (667, 375), (1440, 900)]:
+        await page.set_viewport_size({'width': width, 'height': height})
+        await page.evaluate('document.fonts.ready.then(() => true)')
+        before = await geometry()
+        if (width, height) == (844, 390):
+            assert before[0]['height'] <= 82, before[0]
+            assert before[1]['y'] + before[1]['height'] <= before[2]['y'], before
+        await button.press('Enter')
         await expect(panel).to_be_visible()
-        await expect(panel).to_have_attribute('data-at','below')
-        await expect(page.locator('#connection-message')).to_have_text('Browser rejected')
-        bounds=await panel.bounding_box()
-        strip=await page.locator('.strip-row').bounding_box()
-        assert bounds['x']>=0 and bounds['x']+bounds['width']<=width+1, bounds
-        assert bounds['width']>=width-16 and bounds['y']+bounds['height']<=strip['y']+1, (bounds,strip)
-        assert await page.locator('#connection-message').evaluate("e => e.scrollWidth <= e.clientWidth+1")
-        await page.locator('#close-connection').click()
+        await expect(status).to_have_text('Draft · MIDI blocked')
+        await expect(message).to_have_text('Browser rejected')
+        bounds = await panel.bounding_box()
+        header = await shell.bounding_box()
+        assert bounds['x'] >= 0 and bounds['x'] + bounds['width'] <= width, bounds
+        assert bounds['y'] >= header['y'] + header['height'], (bounds, header)
+        assert bounds['y'] + bounds['height'] <= height, bounds
+        assert await geometry() == before, (width, height, before, await geometry())
+        assert await status.evaluate("""e => {
+            const r = document.createRange();
+            r.selectNodeContents(e);
+            const text = r.getBoundingClientRect(), box = e.getBoundingClientRect();
+            return text.left >= box.left && text.right <= box.right + 1 && text.right <= innerWidth;
+        }""")
+        await expect(close).to_be_focused()
+        await close.press('Escape')
         await expect(panel).to_be_hidden()
+        await expect(button).to_be_focused()
+        await button.click()
+        await close.click()
+        await expect(panel).to_be_hidden()
+        await expect(button).to_be_focused()
+
+    # Simulate the side padding that viewport-fit applies on a notched phone.
+    await page.set_viewport_size({'width': 844, 'height': 390})
+    await page.locator('body').evaluate("e => { e.style.paddingInline = '48px'; }")
+    before = await geometry()
+    help_box = await page.locator('#open-help').bounding_box()
+    assert before[0]['height'] <= 82 and help_box['x'] + help_box['width'] <= 844 - 48, (before[0], help_box)
+    await button.click()
+    bounds = await panel.bounding_box()
+    assert 48 <= bounds['x'] and bounds['x'] + bounds['width'] <= 844 - 48, bounds
+    assert await geometry() == before, (before, await geometry())
+    await close.click()
+    await page.locator('body').evaluate("e => { e.style.paddingInline = ''; }")
+
+    # Use the real unsupported-Web-MIDI diagnostic, which has enough text to
+    # expose horizontal clipping in a narrow portrait overlay.
+    await page.set_viewport_size({'width': 320, 'height': 568})
+    await page.evaluate("Object.defineProperty(navigator, 'requestMIDIAccess', {value: undefined})")
+    before = await geometry()
+    await button.click()
+    await expect(status).to_have_text('Draft · no Web MIDI')
+    await expect(message).to_contain_text('Web MIDI isn’t available')
+    assert await message.evaluate("""e => {
+        const r = document.createRange();
+        r.selectNodeContents(e);
+        const panel = e.closest('aside').getBoundingClientRect();
+        return [...r.getClientRects()].every(text =>
+            text.top >= panel.top && text.bottom <= panel.bottom &&
+            text.left >= panel.left && text.right <= panel.right
+        );
+    }""")
+    assert await geometry() == before, (before, await geometry())
+    await page.locator('[data-engine="miami"]').click()
+    await expect(panel).to_be_hidden()
+    await expect(page.locator('[data-engine="miami"]')).to_have_attribute('aria-pressed', 'true')
+
+
+async def visible_help(page):
+    for width, height in [(844, 390), (390, 844), (320, 568), (667, 375), (1440, 900)]:
+        await page.set_viewport_size({'width': width, 'height': height})
+        button = page.get_by_role('button', name='Help', exact=True)
+        await expect(button).to_be_visible(timeout=1000)
+        bounds = await button.bounding_box()
+        assert bounds['x'] >= 0 and bounds['x'] + bounds['width'] <= width, bounds
+        await button.press('Enter')
+        sheet = page.get_by_role('dialog', name='Help')
+        await expect(sheet).to_be_visible()
+        await expect(sheet).to_contain_text('Ctrl + wheel zooms the roll')
+        await page.keyboard.press('Escape')
+        await expect(sheet).to_be_hidden()
+        await expect(button).to_be_focused()
 
 
 async def sound_surface_layout(page):
@@ -854,6 +995,25 @@ async def sequence_surface_routing(page):
 async def touch_workspaces(page):
     assert await page.locator('#roll-scroll').evaluate('e=>e.clientHeight')>=16*16
     await expect(page.get_by_role('button', name='Draw', exact=True)).to_have_count(0)
+    roll_actions=page.get_by_role('button',name='Roll actions')
+    assert (await roll_actions.bounding_box())['height']>=24
+    await roll_actions.tap()
+    roll_dialog=page.get_by_role('dialog',name='Roll actions')
+    before=(await draft_state(page))['notes']
+    await roll_dialog.get_by_role('button',name='Raise pitch').tap()
+    assert (await draft_state(page))['notes']!=before
+    await page.locator('#undo').tap()
+    assert (await draft_state(page))['notes']==before
+    await roll_actions.press('Enter')
+    await roll_dialog.get_by_role('combobox',name='Step').select_option('6')
+    await roll_dialog.get_by_role('combobox',name='Pitch').select_option('84')
+    await roll_dialog.get_by_role('button',name='Add note').press('Enter')
+    added=page.get_by_role('button',name=re.compile(r'^C6, velocity'))
+    await expect(added).to_be_focused()
+    await expect(added).to_be_in_viewport()
+    assert len((await draft_state(page))['notes'])==len(before)+1
+    await page.locator('#undo').tap()
+    assert (await draft_state(page))['notes']==before
     await page.keyboard.press('1')
     await expect(page.locator('#part')).to_have_value('drum909')
     await expect(page.locator('#roll-view')).to_be_hidden()
@@ -870,6 +1030,16 @@ async def touch_workspaces(page):
     await expect(step).to_have_attribute('aria-pressed', 'false' if before=='true' else 'true')
     await voice_dialog.get_by_role('button',name='Close').tap()
     await expect(page.get_by_role('button',name='Voice steps')).to_be_focused()
+    await page.set_viewport_size({'width':320,'height':667})
+    for cell in (page.locator('.sequencer-grid [data-drum-note="36"]').first,
+                 page.locator('.sequencer-grid [data-drum-accent]').first):
+        assert (await cell.bounding_box())['height']>=16
+    accent=page.get_by_role('button',name='ACCENT',exact=True)
+    await accent.tap()
+    await expect(voice_dialog.get_by_role('combobox',name='Voice')).to_have_value('11')
+    await voice_dialog.get_by_role('button',name='Close').tap()
+    await expect(accent).to_be_focused()
+    await page.set_viewport_size({'width':844,'height':390})
     await page.keyboard.press('4')
     await expect(page.locator('#roll-view')).to_be_visible()
     patterns = page.locator('[data-tab][data-view=patterns]')
@@ -903,8 +1073,16 @@ async def browser_cases():
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(chromium_sandbox=True)
         try:
-            for case in (reachable_navigation, keyboard_note_navigation, redraw_keyboard_focus, motion_keyboard_selection, roll, sequencer, mixer, launcher, synth, gesture_edits, gesture_delete, gesture_navigation, shift_wheel_pan, no_tool_row, step_roll, step_drums, step_window_boundary, thin_step_lanes, break_and_tape, full_envelopes, draft_arp_navigation, connection_notice_layout, sound_surface_layout, sequence_surface_routing, touch_workspaces):
-                context = await browser.new_context(viewport={'width': 844, 'height': 390}, has_touch=True)
+            cases = (
+                reachable_navigation, keyboard_note_navigation, redraw_keyboard_focus, motion_keyboard_selection,
+                song_arrangement_table, desktop_pattern_overview, motion_precision_entry, project_action_labels,
+                roll, sequencer, mixer, launcher, synth, gesture_edits, gesture_delete, gesture_navigation,
+                shift_wheel_pan, no_tool_row, step_roll, step_drums, step_window_boundary, thin_step_lanes,
+                break_and_tape, full_envelopes, draft_arp_navigation, connection_notice_layout, visible_help,
+                sound_surface_layout, sequence_surface_routing, touch_workspaces,
+            )
+            for case in cases:
+                context = await browser.new_context(viewport={'width': 844, 'height': 390}, has_touch=case is not desktop_pattern_overview)
                 await context.route('**/*', serve)
                 page = await context.new_page()
                 errors = []
@@ -918,7 +1096,7 @@ async def browser_cases():
                 await context.close()
         finally:
             await browser.close()
-    print('FUNKYBEATS-BROWSER pages=25 failures=0')
+    print(f'FUNKYBEATS-BROWSER pages={len(cases)} failures=0')
 
 async def main():
     global SOURCE

@@ -5,6 +5,12 @@ Owner: Codex integration lead (sole Remote lane writer, assigned by the User on 
 
 The User selected desktop prototype A and touch prototype B. [Versioned design baseline](../design/remote-daw-baseline-20261203/README.md). Keep the old Rule 20/R1 reference and historical review evidence until the versioned rule transition is recorded. Both prototypes were independently tested in sandboxed Chromium at six viewport sizes. This checkpoint records the design and ownership handoff. Combined UI, firmware parity, native scheduling, stock qualification, and release gates are still open. Existing PRs remain drafts.
 
+## Draft v2 recovery checkpoint
+
+Projects now downloads a Draft v2 file and can reopen Draft v1 and v2. It preserves the expanded local tempo, kit, bass, preset and parameter state. Legacy BREAK data and the distinction between unset and zero Motion points survive migration. Draft import leaves device tempo and parameters unchanged. The existing 1,024-row codec limit is enforced when authoring Song rows, so the editor can recover every accepted row.
+
+Independent candidate checks passed the Remote and Workspace suites and the sandboxed download and reopen flow at desktop, phone portrait, and phone landscape. A connected simulated peer received no parameter or tempo edits during Draft import. Full gates and physical device acceptance remain open.
+
 ## BREAK audition recovery
 
 Restore browser audition for the five admitted starting BREAK samples on the Remote Sequence page. The local audition panel sits below the device step and generator controls. It uses the existing pinned sample contract, clears playback on route exit, and leaves the step editor available if previews fail.
@@ -135,6 +141,14 @@ required standard headless-shell executable is absent, its CDN download returns
 HTTP403, and the cloud test devices are offline. No sandbox or gate was changed.
 The Remote live overlay is held; the installer/package publication is separate.
 
+## 2026-12-02 Remote console finish
+
+Continue the approved DAW map and guarded-edit draft in [#216](https://github.com/gobbajogger/DnBOX-nightly/pull/216), based on the [#215](https://github.com/gobbajogger/DnBOX-nightly/pull/215) page map. The new built-browser sweep covers seven viewports and every exposed Sound voice and engine. Compact layouts keep all seven workspace tabs visible, give BREAK controls and dense bass Sound cards room for full labels, and keep the pane clear of phone safe areas. Motion tracks the piano roll's zoom and pan. Projects follows the visual order for keyboard navigation.
+
+Remote uses the approved R22 controls and firmware glyphs. For interaction references, see Ableton's [MIDI editor](https://www.ableton.com/en/live-manual/12/editing-midi/), [Session View](https://www.ableton.com/en/live-manual/12/session-view/), [Mixer](https://www.ableton.com/en/live-manual/12/mixing/), and [keyboard navigation](https://www.ableton.com/en/live-manual/12/accessibility-and-keyboard-navigation/).
+
+The baseline umbrella suite reproduces two iOS installer failures due to an undefined `packageXdata`. The legacy BREAK publication browser fixture waits for `Play BR1 1`; the current Remote uses the slice editor. Exact-head evidence belongs on #216. Physical Elite and Pro USB latency and audio timing still need device verification. No files deleted.
+
 ### Pass24 Remote UX candidate, 2026-12-02
 
 Continuation of draft PR #215 and the [Pass22 evidence](https://github.com/gobbajogger/DnBOX-nightly/tree/docs/remote-ux-pass22-evidence). Candidate addresses all seven visual findings: compact stage-specific connection notice, reserved portrait band (including 320px wrap), matched lane-switch spacing, responsive drum Sound groups, sparse RIMSHOT and BREAK Sound. The revised grouping is a candidate design choice, not owner visual approval. No control, parameter identity, glyph implementation, MIDI/DNR3 framing, device write, installer, or Pages change. Production browser regression coverage added for all 22 voices and sequence routing on all five parts. The reduced sandboxed Chromium fixture (representative markup and copied layout declarations, substitute font and placeholder glyph geometry) ran 49 drum/BREAK cases with no geometry failures and four header cases with no text clipping, no 844/1024 transport displacement. Production browser qualification and independent visual review remain open; the connector supplies exact files and prior screenshots, but cannot mount the full production checkout into the local browser runner and direct clone is unavailable. Corrected the prior unsubstantiated Chromium claim in the PR comment. No merge or publication.
@@ -167,3 +181,19 @@ Workspace and product tests passed. Eight Remote unit checks require
 optional native inputs. The installer continuity fixture (two failures)
 and the legacy visual gate's removed header selector also fail on the
 unmodified draft baseline.
+
+## 2026-12-02 full-console Remote follow-up
+
+This source update continues draft [#216](https://github.com/gobbajogger/DnBOX-nightly/pull/216)
+from `bc7aa607`. The shared transport keeps connection details below the shell.
+The 844×390 console fits both drum grids with Accent, the Bass roll,
+and five Mix strips with Master, Reverb and Delay. Touch layouts use the two
+pattern banks and desktop keeps all 32 columns. Precision edits, the Song
+table, Motion and Projects reuse the existing Draft and negotiated Live paths.
+
+Review covered the seven workspaces at 1440×900, 390×844 and 844×390 alongside
+the pinned 240×240 R22 reference. The follow-up includes regressions for
+connection overflow, portrait PAN labels, focused Motion steps, modal history,
+and focus restoration when device readback retires an edit. Exact-head test
+results are recorded on #216. Physical Elite and Pro USB/audio timing remains
+open alongside the existing lane qualification items.

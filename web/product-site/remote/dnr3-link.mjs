@@ -5,6 +5,7 @@
 import {Dnr3Client, webMidiTransport} from './dnr3-client.mjs';
 import * as d from './dnr3.mjs';
 import {createDnr3MixProvider} from './dnr3-mix.mjs';
+import {createLiveScalarGesture} from './live-scalar-gesture.mjs';
 import {createChicagoSession} from './dnr3-chicago.mjs';
 import {createSynthSession} from "./dnr3-typed-synth.mjs";
 
@@ -83,6 +84,8 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
   const button = $('connect'), label = $('conn-state'), draftProjectLabel = $('draft-project-label');
   const close = $('close-connection'); if (close) close.addEventListener('click', () => { const panel = $('connection-result'); if (panel) panel.hidden = true; button?.focus?.(); });
   let client = null, transport = null, busy = false, hello = null, noRemoteReply = false;
+  let offPorts;
+  let clientId = (globalThis.crypto?.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(Math.random()*0x10000000)) & 0x0FFFFFFF;
   const listeners = new Set(), notifications = new Set();
   // Header word for the session: Live only when connected; otherwise Draft plus why Connect failed.
   function shortReason(note, noReply) {
@@ -110,6 +113,7 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
     const c = client, t = transport;
     if (!c || !t) return;
     client = null; transport = null; hello = null;
+    offPorts?.(); offPorts = null;
     busy = true;
     show(STATE.DISCONNECTED, note);
     try { await c?.close(); } catch {}
@@ -132,18 +136,36 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
       }
       const [input] = inputs, [output] = outputs;
       await input.open?.(); await output.open?.();
+      let retired = false;
+      const current = () => !retired && dnbox(input) && dnbox(output) &&
+        Array.from(access.inputs.values()).includes(input) && Array.from(access.outputs.values()).includes(output);
+      if (!current()) throw Error('DnBOX MIDI port changed');
       stage = 'session';
-      transport = webMidiTransport(input, output);
-      const c = opening = new Dnr3Client({transport, clientId: 91, timeoutMs});
+      transport = webMidiTransport(input,output,current);
+      clientId = clientId % 0x0FFFFFFF + 1;
+      // Spread adjacent lease owners across the sequence space, since other
+      // tabs can see replies delivered to the same MIDI input.
+      const initialSeq = clientId * 7919 % 0x3FFF;
+      const c = opening = new Dnr3Client({transport,clientId,initialSeq,timeoutMs});
+      const onPorts = () => {
+        if (current()) return;
+        retired = true;
+        if (client === c) void disconnect('Connection lost');
+        else void c.close();
+      };
+      access.addEventListener?.('statechange',onPorts);
+      offPorts = () => access.removeEventListener?.('statechange',onPorts);
       c.onNotify(e => {
         if (client !== c) return;
         if (e?.type === 'lease-lost') { void disconnect('Connection lost'); return; }
         if (e?.type === 'notify' || e?.type === 'resync') for (const cb of notifications) { try { cb(e); } catch {} }
       });
-      hello = await c.connect();
+      hello = await c.connect({canSend:current});
+      if (!current()) throw Error('DnBOX MIDI port changed');
       client = c;
       show(STATE.CONNECTED);
     } catch (error) {
+      offPorts?.(); offPorts = null;
       try { await opening?.close(); } catch {}
       transport?.close(); transport = null; client = null; hello = null;
       const noReply = Boolean(opening && !opening.hello && error?.code === 'timeout');
@@ -177,6 +199,20 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
     const result = await operation(c);
     return c === client ? result : null;
   }
+  function beginTempoGesture(initial) {
+    const own=client;
+    if (!own?.has(d.CAP.TEMPO_GUARD)) return null;
+    const current=()=>client===own;
+    return createLiveScalarGesture({
+      initial,current,
+      async send(value,expect,canSend,priority) {
+        const reply=await own.tempo(value,{expect,canSend,priority});
+        if (!current() || reply.status!==d.STATUS.OK) throw Error('Tempo was not acknowledged');
+        return reply.fields.bpm_x10;
+      },
+      async read() { return (await own.state({priority:'interactive',canSend:current})).bpm_x10; }
+    });
+  }
   const bassClients = new WeakMap();
   function bassRollClient() {
     const c=client;
@@ -201,11 +237,14 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
     describe: pref => readSession(c => c.describe(pref)),
     record: command => readSession(c => c.record(command)),
     readTempo: () => readSession(async c => (await c.state()).bpm_x10),
-    writeTempo: value => readSession(async c => {
+    beginTempoGesture,
+    writeTempo: (value,expected) => readSession(async c => {
       const {bpm_x10}=tempoEdit(value);
-      const reply=(await c.tempo(bpm_x10)).fields.bpm_x10;
+      const canSend=()=>c===client;
+      const expect=c.has(d.CAP.TEMPO_GUARD)?expected:undefined;
+      const reply=(await c.tempo(bpm_x10,{expect,canSend})).fields.bpm_x10;
       if(c!==client||reply!==bpm_x10)throw Error('Tempo was not acknowledged');
-      const actual=(await c.state()).bpm_x10;
+      const actual=(await c.state({priority:'interactive',canSend})).bpm_x10;
       if(actual!==reply)throw Error('Tempo readback did not match');
       return actual;
     }),

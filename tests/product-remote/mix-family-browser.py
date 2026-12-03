@@ -24,6 +24,13 @@ async def main():
      assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(w,'mix')
      assert await page.locator('.mixer .mix-strip:not(.master)').count()==5
      for target in await page.locator('.mixer [data-param]').all():assert (await target.bounding_box())['height']>=38,(w,await target.get_attribute('aria-label'))
+     pans=page.locator('.mixer [data-mix-param-label$=" PAN"] .fwc-label')
+     await expect(pans).to_have_count(5)
+     assert await pans.evaluate_all('''labels => labels.every(label => {
+      const box=label.getBoundingClientRect();
+      const hit=document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);
+      return box.height>=10 && hit?.closest('button')===label.closest('button');
+     })'''),(w,'PAN labels must be visible above their fader-adjacent controls')
      out=ROOT/'test-results/mix-family';out.mkdir(parents=True,exist_ok=True);await page.screenshot(path=str(out/f'mix-{w}x{h}.png'),full_page=True)
      async def nudge(target):
       identity=await target.get_attribute('data-param');prior=await state(page);await target.scroll_into_view_if_needed();await target.focus();await target.press('+');edited=await state(page)

@@ -37,6 +37,17 @@ async def cases():
                 bar_style = await bar.evaluate('e=>[getComputedStyle(e).fontWeight,getComputedStyle(e).color]')
                 beat_style = await beats.first.evaluate('e=>[getComputedStyle(e).fontWeight,getComputedStyle(e).color]')
                 assert bar_style != beat_style and int(bar_style[0]) > int(beat_style[0]), (bar_style, beat_style)
+                assert await beats.first.evaluate('e => parseFloat(getComputedStyle(e).fontSize) >= 12')
+                assert await head.evaluate('e => e.getBoundingClientRect().width >= 2')
+                lane = page.locator('#lane-param')
+                labels = await lane.evaluate('''lane => {
+                    const r = lane.getBoundingClientRect();
+                    return [...lane.children].map(label => {
+                        const b = label.getBoundingClientRect();
+                        return b.top >= r.top && b.bottom <= Math.min(r.bottom, innerHeight);
+                    });
+                }''')
+                assert labels == [True, True, True], (width, height, labels)
                 start = await offset(head)
                 # DAW map: the transport is inactive until Live. Draft cannot pretend to play.
                 await expect(page.locator('#play')).to_be_disabled()

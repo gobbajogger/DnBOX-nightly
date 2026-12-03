@@ -18,7 +18,7 @@ const views=['roll','drums','locks','sound','mix','patterns','song','files'].map
 const documentListeners={};
 globalThis.document={activeElement:null,getElementById:get,querySelectorAll:s=>s==='[data-view]'?views:s==='[data-mode]'?modes:[],querySelector:()=>new Node(),addEventListener(t,f){(documentListeners[t]??=[]).push(f)}};
 const windowListeners={};globalThis.window={addEventListener(t,f){(windowListeners[t]??=[]).push(f)}};
-globalThis.fetch=async p=>({ok:true,text:async()=>fs.readFileSync(new URL(p,base),'utf8'),json:async()=>JSON.parse(fs.readFileSync(new URL(p,base),'utf8'))});
+globalThis.fetch=async p=>new Response(fs.readFileSync(new URL(p,base)));
 get('zoom').value='1';get('lane-kind').value='velocity';get('part').value='chicago';get('part').selectedOptions=[{textContent:'Bass A Chicago'}];
 await import(new URL('app.mjs?correctionProbe='+(bootId++),base));
 const view=v=>views.find(x=>x.dataset.view===v).onclick();
@@ -68,7 +68,7 @@ test('Mix family retains all28 captured native controls across reachable modes',
  for(let voice=0;voice<5;voice++)for(const param of[1,2])assert.ok(html.includes('fx-reverb-direct.svg|1:5:'+voice+':'+param));
 });
 test('rendered parameter inspector supplies the span dereferenced by edits',async()=>{
- const x=await boot();let inserted='';x.get('other-view').insertAdjacentHTML=(_,html)=>{inserted=html};x.view('mix');assert.match(inserted,/<label><span><\/span><output id="parameter-readout"/);
+ const x=await boot();let inserted='';x.get('other-view').insertAdjacentHTML=(_,html)=>{inserted=html};x.view('mix');assert.match(inserted,/<dialog id="parameter-inspector" aria-labelledby="parameter-title">/);assert.match(inserted,/<h2 id="parameter-title"><span><\/span><\/h2>/);
  x.get('parameter-inspector').querySelector=s=>s==='span'&&inserted.includes('<span></span>')?new Node():null;
  const id='current-state-and-reference/mix-master.svg|1:4:0:2',target=Object.assign(new Node(),{dataset:{param:id}});
  assert.doesNotThrow(()=>x.get('other-view').emit('keydown',{target,key:'ArrowUp',preventDefault(){}}));
@@ -82,6 +82,6 @@ test('cancelled native touch keeps baseline and creates no Undo',async()=>{
 });
 test('generic alias drag after normalized edit stays coherent and Undo restores previous value',async()=>{
  const x=await boot();x.view('mix');const id='current-state-and-reference/mix-parts-live.svg|1:5:0:1',native=nativeInput(id,20,7);input(x,native);input(x,native,'change');const original=changes(x);const target=Object.assign(new Node(),{dataset:{param:id,paramOccurrence:'7'}}),e={target,button:0,pointerId:28,clientX:0,clientY:50,preventDefault(){}};
- x.get('other-view').emit('pointerdown',e);x.get('other-view').emit('pointermove',{...e,clientX:25});x.get('other-view').emit('pointerup',e);assert.notEqual(changes(x),original);x.press('undo');assert.equal(changes(x),original);
+ x.get('other-view').emit('pointerdown',e);x.get('other-view').emit('pointermove',{...e,clientX:25});x.get('other-view').emit('pointerup',{...e,clientX:25});assert.notEqual(changes(x),original);x.press('undo');assert.equal(changes(x),original);
  x.get('other-view').emit('pointerdown',{...e,pointerId:29});x.get('other-view').emit('pointermove',{...e,pointerId:29,clientX:25});x.get('other-view').emit('pointercancel',{...e,pointerId:29});assert.equal(changes(x),original);
 });

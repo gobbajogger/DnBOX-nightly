@@ -10,6 +10,7 @@ import {firmwarePages} from '../../web/product-site/remote/firmware-labels.mjs';
 import {FIRMWARE_ENGINES, bankValues, engineOptions, presetSelect, presetBanksFor, firmwareSoundControls, publicName} from '../../web/product-site/remote/bass-engines.mjs';
 import {drumOptions, optionEdit, formatOption, renderDrumParams, renderDrumNav, PAGES, PAGE_STEPS, optionDefaults} from '../../web/product-site/remote/drum-options.mjs';
 import {renderFunkyBeatsDrums} from '../../web/product-site/remote/funkybeats-view.mjs';
+import {renderLiveMotion} from '../../web/product-site/remote/dnr3-motion.mjs';
 import {bpmFromTaps} from '../../web/product-site/remote/tempo-control.mjs';
 import {noteAtRail} from '../../web/product-site/remote/keybed-scroll.mjs';
 import {laneDefault, velocityFromLane, chanceFromLane, pitchOffsetFromLane} from '../../web/product-site/remote/lane.mjs';
@@ -17,6 +18,12 @@ const remote = new URL('../../web/product-site/remote/', import.meta.url);
 const vectors = JSON.parse(readFileSync(new URL('dnr3-vectors.json', import.meta.url), 'utf8'));
 const hex = b => Buffer.from(b).toString('hex');
 const roundTrip = edit => d.decodeRequest(encodeEdit(edit, {epoch: 1, seq: 9}));
+
+test('Live Motion identifies the bass slot whose points it edits', () => {
+  assert.match(renderLiveMotion('chicago', d.CAP.MOTION_MIAMI_CARRIER), /<h2>Bass A · MIAMI · WAVE<\/h2>/);
+  assert.match(renderLiveMotion('miami', d.CAP.MOTION_MIAMI_CARRIER), /<h2>Bass B · MIAMI · WAVE<\/h2>/);
+  assert.doesNotMatch(renderLiveMotion('drum909', d.CAP.MOTION_MIAMI_CARRIER), /<h2>Bass [AB]/);
+});
 
 test('Remote engine list is the firmware list (BENGINE_N at the pinned tip)', () => {
   assert.deepEqual(FIRMWARE_ENGINES.bassEngines.map(e => e.name), ['CHICAGO', 'MIAMI', 'SYNTH ONE', 'SUPERJ6']);
@@ -62,7 +69,7 @@ test('no extra connection mode; unsupported Drum controls are explicitly Draft',
   assert.match(html, /id="edit-scope" class="sr-only"><\/p>/, 'the Draft scope is announced, not printed as a sentence');
   assert.doesNotMatch(html, /<(?:button|option)[^>]*>\s*Draft\s*<\/(?:button|option)>/i, 'Draft is edit scope, not an extra connection mode; named local file actions remain available');
   assert.doesNotMatch(html, /Start emulator|Stop emulator|Apply to instrument|Not connected/);
-  assert.match(html, /id="draft-open"[^>]*>Open<\/button>/, 'one Save / Open / Review in the overflow');
+  assert.match(html, /id="draft-open"[^>]*>Open draft<\/button>/, 'the shared action keeps the Open draft label');
   assert.match(html, /id="conn-state"[^>]*>Draft</);
   assert.match(app, /data-drum-source="draft">Draft</);
   assert.doesNotMatch(app, /mountFirmwareLink|' · Draft|Simulator connected/);

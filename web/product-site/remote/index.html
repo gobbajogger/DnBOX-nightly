@@ -15,15 +15,20 @@
 <div class="transport-bar" role="toolbar" aria-label="Transport">
 <div class="transport" data-live="false"><button id="play" class="btn" type="button" aria-label="Play" disabled>Play</button><button id="stop" class="btn" type="button" aria-label="Stop" disabled>Stop</button><button id="rec" class="btn" type="button" aria-label="Record" aria-pressed="false" disabled>REC</button></div>
 <span class="tempo-ctl" role="group" aria-label="BPM controls"><button type="button" class="tempo-btn" data-tempo="down" aria-label="Decrease BPM" title="Decrease BPM">−</button><span class="tempo-center"><span id="tempo" class="tempo-value" title="Adjust tempo" aria-haspopup="dialog">125 BPM</span><span class="tempo-state sr-only" id="tempo-state" role="status">Local</span></span><button type="button" class="tempo-btn" data-tempo="up" aria-label="Increase BPM" title="Increase BPM">+</button><button type="button" class="tempo-btn tap" data-tempo="tap" aria-label="Tap tempo" aria-pressed="false" title="Tap to set BPM">TAP</button><button type="button" id="tempo-reset" class="tempo-btn" data-tempo="reset" aria-label="Reset BPM" hidden>↺</button></span>
+<div class="transport-readouts">
 <span class="position" aria-label="Position"><output id="bar-beat" aria-label="Bar and beat">1.1</output><strong id="pattern-no">P1</strong></span>
 <div class="history"><button id="undo" class="btn icon" type="button" aria-label="Undo" title="Undo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4 2.5 7.5 6 11M3 7.5h6.5a3.5 3.5 0 0 1 0 7H8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="redo" class="btn icon" type="button" aria-label="Redo" title="Redo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 4l3.5 3.5L10 11M13 7.5H6.5a3.5 3.5 0 0 0 0 7H8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+<div class="session-controls">
 <span id="conn-state" class="conn-state" data-session="disconnected" role="status">Draft</span>
-<button id="connect" class="btn connect" type="button">Connect</button>
-<!-- DAW map: Save / Open / Review live once, on Projects. These are their shared actions, not a second menu. -->
+<button id="connect" class="btn connect" type="button" aria-controls="connection-result">Connect</button>
+<button id="open-help" class="btn" type="button" aria-haspopup="dialog" aria-controls="help-sheet">Help</button>
+</div>
+</div>
+<!-- Shared draft actions for the Projects workspace. -->
 <div id="draft-actions" hidden>
-<button id="draft-save" class="btn" type="button" tabindex="-1">Save</button>
-<button id="draft-open" class="btn" type="button" tabindex="-1">Open</button><input id="draft-file" type="file" accept=".json,application/json" hidden>
-<button id="review" class="btn" type="button" tabindex="-1">Review</button>
+<button id="draft-save" class="btn" type="button" tabindex="-1">Download draft</button>
+<button id="draft-open" class="btn" type="button" tabindex="-1">Open draft</button><input id="draft-file" type="file" accept=".json,application/json" hidden>
+<button id="review" class="btn" type="button" tabindex="-1">Review changes</button>
 </div>
 <span class="project-name sr-only" id="draft-project-label">Example project</span>
 </div>
@@ -64,8 +69,8 @@
 <button type="button" id="zoom-step" hidden>Zoom</button>
 <input id="zoom" type="range" min="1" max="4" step=".25" value="1" hidden aria-label="Zoom">
 </div>
-</header>
 <aside id="connection-result" aria-labelledby="connection-heading" hidden><h2 id="connection-heading">Connection</h2><p id="connection-message" role="status"></p><button type="button" id="close-connection">Close</button></aside>
+</header>
 <main aria-describedby="edit-scope">
 <p id="edit-scope" class="sr-only"></p>
 
@@ -77,7 +82,7 @@
 </nav>
 <section id="roll-view">
 <div class="roll-panel">
-<div class="roll-head"><span class="key-head"><button type="button" id="roll-actions" aria-label="Roll actions" aria-haspopup="dialog">…</button></span><div class="beat-ruler" id="beat-ruler" aria-hidden="true"></div></div>
+<div class="roll-head"><span class="key-head"><button type="button" id="roll-actions" aria-label="Roll actions" aria-haspopup="dialog">Edit</button></span><div class="beat-ruler" id="beat-ruler" aria-hidden="true"></div></div>
 <div class="roll-body">
 <div id="pitch-rail" aria-hidden="true"></div>
 <p id="roll-shortcuts" class="sr-only">Click a note to select it, drag it to move it, drag its edge to change length. Double-click empty to add a note, double-click a note to delete it. Drag on empty selects the notes in that span. Open Roll actions for single-tap editing, zoom and pan. Page Up and Page Down select notes in time order. Arrow keys change pitch and time; Shift with Up or Down moves an octave, Shift with Left or Right changes length. Delete or Backspace removes the focused note.</p>
@@ -121,8 +126,12 @@
 </dialog>
 <dialog id="roll-actions-dialog" aria-label="Roll actions">
 <form method="dialog" class="roll-actions-form">
+<div class="roll-place" role="group" aria-label="Place a note">
+<label>Step <select id="roll-add-step"></select></label>
+<label>Pitch <select id="roll-add-pitch"></select></label>
+<button type="button" data-note-action="Add">Add note</button>
+</div>
 <div class="roll-actions-grid">
-<button type="button" data-note-action="Add">Add at cursor</button>
 <button type="button" data-note-action="Delete">Delete note</button>
 <button type="button" data-note-action="ArrowLeft">Move earlier</button>
 <button type="button" data-note-action="ArrowRight">Move later</button>
@@ -140,9 +149,17 @@
 <button type="submit">Close</button>
 </form>
 </dialog>
-<dialog id="help-sheet" aria-labelledby="help-title"><h2 id="help-title">HELP</h2><div id="help-body"></div><form method="dialog"><button type="submit">Close</button></form></dialog>
-<dialog id="review-dialog" aria-labelledby="review-title"><form method="dialog"><h2 id="review-title">Review</h2><div id="changes"></div><button type="submit">Close</button></form></dialog>
-<dialog id="draft-dialog" aria-labelledby="draft-title" aria-describedby="draft-preview"><h2 id="draft-title">Open draft</h2><p id="draft-preview"></p><button id="draft-cancel" type="button" autofocus>Cancel</button><button id="draft-replace" type="button" disabled>Replace local draft</button></dialog>
+<dialog id="help-sheet" aria-labelledby="help-title"><h2 id="help-title">Help</h2><div id="help-body"></div><form method="dialog"><button type="submit">Close</button></form></dialog>
+<dialog id="motion-dialog" class="workspace-dialog" aria-labelledby="motion-title">
+<form id="motion-form" method="dialog">
+<h2 id="motion-title"></h2>
+<label class="motion-entry-label">Raw value <input id="motion-entry" type="number" min="0" max="127" step="1" required autofocus></label>
+<output id="motion-entry-value" for="motion-entry"></output>
+<div class="workspace-dialog-actions"><button type="button" id="motion-cancel">Cancel</button><button type="submit" value="set" class="workspace-primary">Set point</button></div>
+</form>
+</dialog>
+<dialog id="review-dialog" class="workspace-dialog" aria-labelledby="review-title"><form method="dialog"><h2 id="review-title">Review changes</h2><div id="changes"></div><div class="workspace-dialog-actions"><button type="submit" autofocus>Close</button></div></form></dialog>
+<dialog id="draft-dialog" class="workspace-dialog" aria-labelledby="draft-title" aria-describedby="draft-preview"><h2 id="draft-title">Open draft</h2><p id="draft-preview"></p><div class="workspace-dialog-actions"><button id="draft-cancel" type="button" autofocus>Cancel</button><button id="draft-replace" class="workspace-primary" type="button" disabled>Replace local draft</button></div></dialog>
 <script type="module" src="startup.mjs"></script>
 </body>
 </html>

@@ -33,14 +33,12 @@ SITE = ['index.html', 'install/index.html', 'breaks/index.html', 'starting-break
         'presets/index.html', 'presets/legacy/index.html', 'manual/index.html', 'manual/original/index.html',
         'manual/legacy.html', 'manual/projects-guide.html', 'manual/protocol.html',
         'builds/index.html', 'tools/index.html', 'help/index.html', 'new/index.html', 'remote/identity/index.html']
+REMOTE_ALIASES = {'remote/identity/index.html', 'remote/device/index.html'}
 OFFLINE = ['x0x_installer.html', 'x0x_breaks.html', 'x0x_projects.html']
 # The web/x0x_*.html files are templates (/*LIB*/, /*CATALOG*/); npm run build compiles
 # them into docs/. The offline edition is the compiled page, so that is what is captured.
 OFFLINE_BUILT = {'x0x_installer.html': 'install/index.html', 'x0x_breaks.html': 'breaks/index.html',
                  'x0x_projects.html': 'projects/index.html'}
-PAGE01 = {'bg': '#050a0d', 'panel': '#101a1f', 'line': '#293d43', 'ink': '#dde7de', 'muted': '#99aaa9', 'amber': '#ffb337'}
-# Firmware 73749f55 part colours (firmware-glyphs.json colours.parts).
-ENGINES = {'909': '#ff9628', '808': '#ff4840', 'BASS A': '#82f05a', 'BASS B': '#46cdff', 'BREAK': '#d678ff'}
 FREEZE_JS = """
 (()=>{const T=1794790800000;let n=0;const D=Date;class FD extends D{constructor(...a){super(...(a.length?a:[T]))}static now(){return T}}
 globalThis.Date=FD;let s=42;Math.random=()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648};})();
@@ -55,17 +53,24 @@ def remote_states():
         def f(pg):
             for _ in range(n): pg.click('#lane-param')
         return f
-    def tab(name):
-        def f(pg): pg.click(f'[data-view="{name}"]')
+    def show(*selectors):
+        def f(pg):
+            for selector in selectors: pg.click(selector)
         return f
+    def no_midi(pg):
+        pg.evaluate("Object.defineProperty(navigator,'requestMIDIAccess',{value:undefined,configurable:true})")
+        pg.click('#connect')
+        pg.wait_for_selector('#connection-result:not([hidden])')
     st = [('sequence', None), ('lane-chance', lane(1)), ('lane-pitch', lane(2)), ('lane-pan', lane(3))]
-    for t in ['sound', 'mix', 'patterns', 'files']:
-        st.append((t, tab(t)))
+    for label, view in [('sound', 'sound'), ('mix', 'mix'), ('patterns', 'patterns'),
+                        ('song', 'song'), ('motion', 'locks'), ('files', 'files')]:
+        st.append((label, show(f'[data-view="{view}"]')))
+    parts = ('drum909', 'drum808', 'breaks', 'miami')
+    st.extend((f'{part}-sequence', show(f'[data-engine="{part}"]')) for part in parts)
+    st.extend((f'{part}-sound', show(f'[data-engine="{part}"]', '[data-view="sound"]')) for part in parts)
+    st.append(('projects-review', show('[data-view="files"]', '[data-project-action="review"]')))
+    st.append(('connection-unavailable', no_midi))
     return st
-
-def rgb(css):
-    m = re.match(r'rgba?\((\d+),\s*(\d+),\s*(\d+)', css or '')
-    return '#%02x%02x%02x' % tuple(int(x) for x in m.groups()) if m else css
 
 def ssim(a, b):
     """Gaussian-window SSIM on grayscale float arrays (Wang et al. 2004)."""
@@ -145,89 +150,25 @@ def compare(name, png_bytes, results):
         tmp.unlink(missing_ok=True)
         results.append((name, 'PASS', ratio))
 
-HEADER_JS = """
-() => {
- const q=s=>document.querySelector(s), box=e=>e&&e.getBoundingClientRect(), cs=e=>e&&getComputedStyle(e);
- const vis=e=>{if(!e)return false;const r=box(e),s=cs(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
- const clipped=e=>{const r=box(e);return r.left<-0.5||r.right>innerWidth+0.5||e.scrollWidth>e.clientWidth+1};
- const lines=e=>{const tops=new Set(),tw=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);while(tw.nextNode()){if(!tw.currentNode.nodeValue.trim())continue;const rg=document.createRange();rg.selectNodeContents(tw.currentNode);for(const r of rg.getClientRects())if(r.width>0.5)tops.add(Math.round(r.top/4));}return tops.size};
- const tabs=[...document.querySelectorAll('nav.tabs [data-view]')].filter(vis);
- const engines=[...document.querySelectorAll('.engines [data-part], .engines .engine')].filter(vis);
- const active=tabs.find(t=>t.getAttribute('aria-current')||t.classList.contains('active')||t.getAttribute('aria-selected')==='true');
- return {
-  brand:(q('.hdr .brand')?.innerText||'').replace(/\\s+/g,' ').trim(),
-  project:vis(q('.hdr .project-name, #project-name'))?q('.hdr .project-name, #project-name').innerText.trim():'',
-  readout:(q('.hdr .pattern-readout')?.innerText||'').replace(/\\s+/g,' ').trim(),
-  connect:vis(q('#connect'))?q('#connect').innerText.trim():'',
-  connState:vis(q('#conn-state'))?q('#conn-state').innerText.trim():'', connRow:box(q('#conn-state'))?.top, connectRow:box(q('#connect'))?.top,
-  connWrapped:lines(q('#conn-state')||document.body)>1, rowOneOverflow:[...document.querySelectorAll('.hdr details, .hdr summary')].filter(vis).length+[...document.querySelectorAll('.hdr *')].filter(e=>vis(e)&&e.children.length===0&&e.textContent.trim()==='…').length,
-  tabs:tabs.map(t=>t.innerText.trim()), tabClipped:tabs.filter(clipped).map(t=>t.innerText.trim()),
-  tabWrapped:tabs.filter(t=>lines(t)>1).map(t=>t.innerText.trim()),
-  activeTabUnderline: active? (cs(active).borderBottomColor||'')+'|'+(cs(active).textDecorationColor||'')+'|'+cs(active).boxShadow+'|'+(cs(active,'::after'),getComputedStyle(active,'::after').backgroundColor): '',
-  engines:engines.map(e=>e.innerText.replace(/\\s+/g,' ').trim()), engWrapped:engines.filter(e=>lines(e)>1).map(e=>e.innerText.trim()),
-  engClipped:engines.filter(clipped).map(e=>e.innerText.trim()),
-  engineColors:Object.fromEntries(engines.map(e=>{const lane=e.querySelector('.fw-lane');return[e.innerText.trim(),lane?getComputedStyle(lane).backgroundColor:getComputedStyle(e.querySelector('svg')||e).color];})),
-  partTitle:vis(q('#part-title'))?q('#part-title').innerText.trim():'',
-  transport:['#play','#stop','#rec'].map(s=>vis(q(s))?q(s).innerText.trim():''),
-  undoRedo:['#undo','#redo'].map(s=>vis(q(s))),
-  rows:{hdr:box(q('.hdr'))?.top, tabs:box(q('nav.tabs'))?.top, eng:box(q('.engines'))?.top},
-  font:cs(q('.hdr .brand')||document.body).fontFamily, fontsLoaded:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family+' '+f.weight),
-  bodyBg:cs(document.body).backgroundColor, ink:cs(document.body).color, line:cs(q('.hdr')).borderBottomColor,
-  connectBg:cs(q('#connect'))?.backgroundColor, connectBorder:cs(q('#connect'))?.borderTopColor,
-  amber:cs(active)?.color, scrollW:document.documentElement.scrollWidth, innerW:innerWidth,
-  pageScrollable:document.documentElement.scrollHeight>innerHeight+1
- };
-}
-"""
-
-def header_checks(h, w, fails):
-    def need(cond, msg):
-        if not cond: fails.append(f'{w}: {msg}')
-    need(h['brand'].upper().startswith('DNBOX') and 'REMOTE' in h['brand'].upper(), f"brand {h['brand']!r}")
-    need(bool(h['project']), 'project name missing')
-    need('P01' in h['readout'] and '125 BPM' in h['readout'] and 'TAP' in h['readout'], f"readout {h['readout']!r}")
-    need(h['connect'] == 'Connect', f"connect {h['connect']!r}")
-    need(h['connState'] in ('Connected', 'Disconnected'), f"connection state {h['connState']!r}")
-    need(not h['connWrapped'], 'connection state wraps')
-    need(h['connRow'] is not None and h['connectRow'] is not None and abs(h['connRow'] - h['connectRow']) < 24, f"connection state not in row 1 with Connect ({h['connRow']} vs {h['connectRow']})")
-    need(h['rowOneOverflow'] == 0, "overflow '…' present in row 1")
-    need(h['tabs'] == ['Sequence', 'Sound', 'Mix & FX', 'Patterns & Song', 'Projects'], f"tabs {h['tabs']}")
-    need(not h['tabClipped'] and not h['tabWrapped'], f"tabs clipped {h['tabClipped']} wrapped {h['tabWrapped']}")
-    need([e.replace(' ', '') for e in h['engines']] == ['909', '808', 'BREAK', 'BASSA', 'BASSB'], f"engines {h['engines']}")
-    need(not h['engWrapped'] and not h['engClipped'], f"engines wrapped {h['engWrapped']} clipped {h['engClipped']}")
-    for k, v in ENGINES.items():
-        got = rgb(h['engineColors'].get(k, ''))
-        need(got == v, f'engine {k} colour {got} != {v}')
-    need(h['partTitle'] == 'CHICAGO / P01', f"part title {h['partTitle']!r}")
-    need(h['transport'] == ['Play', 'Stop', 'REC'], f"transport {h['transport']}")
-    need(all(h['undoRedo']), 'undo/redo not visible')
-    r = h['rows']; need(r['hdr'] is not None and r['tabs'] is not None and r['eng'] is not None and r['hdr'] < r['tabs'] < r['eng'], f'row order {r}')
-    need('Barlow' in h['font'], f"font {h['font']}")
-    need(any(f.startswith('Barlow') for f in h['fontsLoaded']), f"Barlow not loaded {h['fontsLoaded']}")
-    need(rgb(h['bodyBg']) == PAGE01['bg'], f"bg {rgb(h['bodyBg'])}")
-    need(rgb(h['ink']) == PAGE01['ink'], f"ink {rgb(h['ink'])}")
-    need(rgb(h['line']) == PAGE01['line'], f"divider {rgb(h['line'])}")
-    need(rgb(h['connectBg']) == PAGE01['panel'] and rgb(h['connectBorder']) == PAGE01['line'], f"connect {rgb(h['connectBg'])}/{rgb(h['connectBorder'])}")
-    need(rgb(h['amber']) == PAGE01['amber'], f"active tab {rgb(h['amber'])}")
-    need(PAGE01['amber'] in [rgb(x) for x in h['activeTabUnderline'].split('|')] or 'rgb(255, 179, 55)' in h['activeTabUnderline'], f"underline {h['activeTabUnderline']}")
-    need(h['scrollW'] <= h['innerW'], f"horizontal overflow {h['scrollW']}>{h['innerW']}")
-    need(not h['pageScrollable'], 'page scrolls')
-
 CURRENT_HEADER_JS = Path(__file__).with_name('remote_header_contract.js').read_text()
 
 def current_header_actions(page):
     """Exercise the actual header, not an aria-current-only inspection."""
-    for view in ('sound', 'mix', 'patterns', 'files', 'roll'):
+    for view in ('sound', 'mix', 'patterns', 'song', 'locks', 'files', 'roll'):
         tab = page.locator(f'nav.tabs [data-view="{view}"]')
         tab.click()
         if tab.get_attribute('aria-current') != 'page':
             raise AssertionError(f'{view} navigation did not select its workspace')
     # No browser/firmware permissions: this visual gate runs Draft. The real native
     # Web MIDI flow exercises the same rendered predicates in the scoped WASM test.
-    for key, expected in (('up', '126 BPM'), ('down', '125 BPM'), ('up', '126 BPM'), ('reset', '125 BPM')):
+    for key, expected in (('up', '126 BPM'), ('down', '125 BPM'), ('up', '126 BPM')):
         page.locator(f'[data-tempo="{key}"]').click()
         if page.locator('#tempo').inner_text() != expected:
             raise AssertionError(f'BPM {key} did not produce {expected} in Draft')
+    page.locator('#tempo').press('Enter')
+    page.locator('#tempo-dialog-reset').click()
+    if page.locator('#tempo').inner_text() != '125 BPM':
+        raise AssertionError('The tempo dialog did not reset Draft BPM')
 
 
 def exit_status(results, header_fails, errors):
@@ -345,12 +286,21 @@ def main():
     try:
         with sync_playwright() as pw, closing(viewport_contexts(pw)) as viewports:
             attach_installer_responses = installer_responses()
-            def settle(pg, url, name):
+            def settle(pg, url, name, *, expected_url=None):
                 try:
                     inflight = network_tracker(pg)
-                    pg.goto(url)
+                    if expected_url:
+                        # Meta refresh replaces the compatibility document. Freeze only the
+                        # canonical Remote after the expected document has loaded and started.
+                        pg.goto(url, wait_until='commit')
+                        pg.wait_for_url(expected_url, wait_until='load')
+                        pg.locator('main[aria-busy="false"]').wait_for()
+                    else:
+                        pg.goto(url)
                     pg.add_style_tag(content=FREEZE_CSS)
                     pg.evaluate('document.fonts.ready'); wait_network_quiet(pg, inflight); pg.wait_for_timeout(250)
+                    if expected_url and pg.url != expected_url:
+                        raise AssertionError(f'Expected canonical Remote at {expected_url}, got {pg.url}')
                 except Exception as error:
                     raise RuntimeError(f'{name} failed to settle at {url}: {error}') from error
             for w, h, c in viewports:
@@ -362,22 +312,17 @@ def main():
                     pg = c.new_page(); pg.on('pageerror', lambda e, n=full: errors.append(f'{n}: {e}'))
                     settle(pg, base + '/product-site/remote/index.html', full)
                     if name == 'sequence':
-                        header_checks(pg.evaluate(HEADER_JS), tag, header_fails)
+                        header_fails.extend(f'{tag}: {issue}' for issue in pg.evaluate(CURRENT_HEADER_JS, 'draft'))
                         try:
                             coverage=assert_grid_continuity(pg);results.append((f'grid-continuity-{tag}', 'PASS', coverage['samples']))
                         except AssertionError as error:
                             header_fails.append(f'grid-continuity-{tag}: {error}')
                         if (w, h) == (1024, 640):
-                            # Perceptual: Gaussian blur r=2 (viewing distance), page-01 scaled to 1024 css px, compared on
-                            # x 0..720; connection status and Connect are asserted structurally on the right.
-                            # Undo/Redo live in the engine row, not an overflow menu.
+                            # The retired reference is reported for historical comparison only.
                             from PIL import ImageFilter
                             shot = Image.open(__import__('io').BytesIO(pg.screenshot(clip={'x': 0, 'y': 0, 'width': 1024, 'height': 148}))).convert('L')
                             ref = Image.open(FIX).convert('L'); s = ref.width / 1024
                             ref = ref.crop((0, 0, ref.width, round(148 * s))).resize((1024, 148), Image.LANCZOS)
-                            # Pixels cover the header and tab rows (y 0..100). The engine row is checked structurally in
-                            # header_checks: BREAK moved to 3rd (firmware PART_ORDER, owner request 2026-11-24), which
-                            # page-01 predates.
                             prep = lambda im: np.asarray(im.crop((0, 0, 720, 100)).filter(ImageFilter.GaussianBlur(2)))
                             score = ssim(prep(shot), prep(ref))
                             historical['page01_header_ssim_1024x640'] = {'score': score, 'previous_minimum': .90}
@@ -389,7 +334,6 @@ def main():
                         raise RuntimeError(f'{full} interaction or screenshot failed: {error}') from error
                     compare(full, screenshot, results)
                     if name == 'sequence':
-                        header_fails.extend(f'{tag}: {issue}' for issue in pg.evaluate(CURRENT_HEADER_JS, 'draft'))
                         try:
                             current_header_actions(pg)
                         except AssertionError as error:
@@ -401,7 +345,8 @@ def main():
                     pg = c.new_page(); pg.on('pageerror', lambda e, n=full: errors.append(f'{n}: {e}'))
                     if rel == 'install/index.html':
                         attach_installer_responses(pg)
-                    settle(pg, base + '/product-site/' + rel, full)
+                    expected_url = base + '/product-site/remote/' if rel in REMOTE_ALIASES else None
+                    settle(pg, base + '/product-site/' + rel, full, expected_url=expected_url)
                     scroll_width = pg.evaluate('document.documentElement.scrollWidth')
                     if scroll_width > w:
                         errors.append(f'{full}: page extends to {scroll_width}px in a {w}px viewport')

@@ -130,3 +130,52 @@ test('a queued guarded write is dropped when its session retires before transmis
   await rejected;
   assert.deepEqual(t.sent.map(f=>f[5]),[d.OP.HELLO]);
 });
+
+test('Stop and final edits go ahead of queued drag and snapshot requests', async () => {
+  const t = peer({handler: q => q.op === d.OP.HELLO ? null : d.encodeReply(q.op,q.seq,d.STATUS.BAD,1,{})});
+  const c = new Dnr3Client({transport:t,timeoutMs:1000});
+  const first = c.request(d.OP.HELLO,{client_proto:3});
+  await Promise.resolve();
+  const address = {kind:1,a:5,b:0,c:0};
+  const rest = Promise.allSettled([
+    c.state(), c.paramSet(address,80,75,{priority:'gesture'}),
+    c.paramSet({...address,b:1},90,85,{priority:'interactive'}), c.transportAction(1), c.transportAction(0)
+  ]);
+  assert.equal(t.sent.length,1);
+  const {seq} = d.decodeRequest(t.sent[0]);
+  t.push(d.encodeReply(d.OP.HELLO,seq,d.STATUS.OK,1,hello));
+  await first;
+  await rest;
+  assert.deepEqual(t.sent.slice(1).map(d.decodeRequest).map(q=>[q.op,q.fields.action??q.fields.value]),
+    [[d.OP.TRANSPORT,1],[d.OP.TRANSPORT,0],[d.OP.PARAM_SET,90],[d.OP.PARAM_SET,80],[d.OP.STATE,undefined]]);
+});
+
+test('closing retires queued unguarded edits before releasing the lease', async () => {
+  const t = peer({handler: firmware({[d.OP.TEMPO]: () => null})});
+  const c = new Dnr3Client({transport:t,timers:fast});
+  await c.connect({watch:0});
+  const inflight = c.tempo(1250);
+  await Promise.resolve();
+  const queued = c.mute(0,1);
+  const settled = Promise.allSettled([inflight,queued]);
+  await c.close();
+  assert.equal((await settled)[1].status,'rejected');
+  assert.deepEqual(t.sent.slice(2).map(d.decodeRequest).map(q=>q.op),[d.OP.TEMPO,d.OP.CLOSE]);
+});
+
+test('only peers advertising guarded tempo get the exact expected tenths extension', async () => {
+  const guarded = 1 << 14;
+  const t = peer({handler: firmware({[d.OP.HELLO]: q => d.encodeReply(q.op,q.seq,0,1,{...hello,caps:guarded})})});
+  const c = new Dnr3Client({transport:t,timers:fast});
+  await c.connect({watch:0});
+  await c.tempo(1251,{expect:1249});
+  const request = d.decodeRequest(t.sent.at(-1));
+  assert.deepEqual(request.fields,{epoch:77,bpm_x10:1251,expect:1249});
+  assert.equal(d.decodeFrame(t.sent.at(-1)).payload.length,8);
+  const unguarded = peer({handler:firmware()});
+  const old = new Dnr3Client({transport:unguarded,timers:fast});
+  await old.connect({watch:0});
+  await assert.rejects(old.tempo(1251,{expect:1249}),/cannot guard/i);
+  await old.tempo(1251);
+  assert.equal(d.decodeFrame(unguarded.sent.at(-1)).payload.length,6);
+});

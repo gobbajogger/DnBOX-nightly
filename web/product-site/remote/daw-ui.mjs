@@ -65,13 +65,15 @@ export function refLabel(ref, engine, {part, sel} = {}) {
 export function refText(ref, raw, engine) { return unitText(firmwareValue(ref, raw, engine) ?? String(raw)); }
 // One control card: label + live glyph + value (with unit) on one row. data-param drives the shared
 // drag/wheel/keyboard gesture; the glyph is the shared R22 role glyph for that label.
-export function card({id, occurrence, label, glyph = label, engine = 'chicago', frac = 0, text = '', cls = '', draftOnly = false, title = '', attrs = ''}) {
+export function card({id, occurrence, label, glyph = label, engine = 'chicago', frac = 0, text = '', cls = '', draftOnly = false, title = '', attrs = '', scope = ''}) {
   const f = Math.max(0, Math.min(1, Number(frac) || 0));
+  const fader = cls === 'fader';
+  const liveGlyph = '<span class="glyph"'+(fader?'':' data-scalar-drag')+' aria-hidden="true" data-glyph-fn="' + esc(glyph) + '" data-glyph-engine="' + esc(engine) + '" data-glyph-domain="normalized" data-glyph-value="' + f + '">' + renderSvg(glyph, f, engine, {live: false, valueDomain: 'normalized'}) + '</span>';
   return '<button type="button" class="fwc' + (cls ? ' ' + cls : '') + '" data-param="' + esc(id) + '"' + (occurrence !== undefined ? ' data-param-occurrence="' + esc(occurrence) + '"' : '') +
-    (draftOnly ? ' data-draft-only' : '') + ' style="--v:' + f.toFixed(4) + '" aria-label="' + esc((title ? title + ' ' : '') + label + ' ' + text) + '"' + attrs + '>' +
+    (draftOnly ? ' data-draft-only' : '') + ' style="--v:' + f.toFixed(4) + '" aria-label="' + esc((title ? title + ' ' : '') + label + ' ' + text + (scope ? ' · ' + scope : '')) + '"' + attrs + '>' +
     '<span class="fwc-label">' + esc(label) + '</span>' +
-    '<span class="glyph" data-glyph-fn="' + esc(glyph) + '" data-glyph-engine="' + esc(engine) + '" data-glyph-domain="normalized" data-glyph-value="' + f + '">' + renderSvg(glyph, f, engine, {live: false, valueDomain: 'normalized'}) + '</span>' +
-    '<output data-param-value="' + esc(id) + '">' + esc(text) + '</output></button>';
+    (fader ? '<span class="fader-rail" data-scalar-drag aria-hidden="true">'+liveGlyph+'</span>' : liveGlyph) +
+    '<output'+(fader?'':' data-scalar-drag')+' data-param-value="' + esc(id) + '">' + esc(text) + '</output></button>';
 }
 // A non-editable honest state (missing / no loop / not connected) uses words, never "—" or INVALID.
 export function stateCard(label, text, cls = '', glyphSvg = '') {
@@ -81,10 +83,10 @@ export function sectionsHtml(sections, current = 0) {
   return '<div class="fw-sections">' + sections.map((s, i) => '<section class="fw-section' + (i === current ? ' current' : '') + '" data-fw-section="' + i + '" aria-label="' + esc(s.n + ' ' + s.title) + '"><h3><b>' + s.n + '</b>' + esc(s.title) + '</h3><div class="fw-cards">' + s.cards.join('') + '</div></section>').join('') + '</div>';
 }
 export const HELP_ROWS = Object.freeze([
-  ['TAP:', 'a step or clip toggles it; a card selects it'],
-  ['DRAG:', 'a card up or down changes its value'],
-  ['HOLD + DRAG:', 'moves in fine steps (or Shift + drag)'],
-  ['DOUBLE TAP:', 'a card resets its value\non the roll, empty adds a note and a note deletes it'],
+  ['STEPS & CLIPS', 'Tap to toggle a step or clip.'],
+  ['SOUND & MIX', 'Drag the graphic or value to adjust it. Drag the fader rail for Level. Swipe elsewhere on a card to scroll. Tap an editable card or fader for precise adjustment.'],
+  ['FINE ADJUST', 'Use Shift + drag or tap + and − in the precision editor.'],
+  ['ROLL', 'Double-tap empty space to add a note or a note to delete it. Drag a note to move it or drag its edge to resize it. Open Roll actions for more controls.'],
   ['WHEEL:', 'nudges the card under the pointer · Ctrl + wheel zooms the roll'],
   ['SPACE:', 'play / stop when Live · R or Shift + Space record'],
   ['1–5:', '909 · 808 · BREAK · Bass A · Bass B'],
@@ -92,7 +94,7 @@ export const HELP_ROWS = Object.freeze([
   ['+ / −:', 'nudge · ENTER types a value · ESC cancels'],
   ['[ ]  PGUP / PGDN:', 'previous / next section'],
   ['CMD/CTRL + Z:', 'undo · Shift + Cmd/Ctrl + Z redo · Cmd/Ctrl + C / V copy and paste notes'],
-  ['HOLD H  or  /:', 'this sheet']
+  ['HELP', 'Open Help with / or temporarily show it by holding H.']
 ]);
 export function helpHtml() { return '<dl class="help-rows">' + HELP_ROWS.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl>'; }
 // Spatial focus move across every visible control in a root.

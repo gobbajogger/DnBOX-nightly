@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import {groupSynthRows} from './dnr3-synth-catalog.mjs';
+import {firmwareGlyph,roleGlyph} from './daw-ui.mjs';
+import {familyOf} from './glyph-render.mjs';
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const title=bank=>bank===2?'Synth One':bank===3?'SuperJ6':null;
@@ -15,9 +17,20 @@ function field(x,busy){
  if(x.choices&&!offset)return '<select'+common+'>'+x.choices.map((name,n)=>'<option value="'+n+'" '+(n===x.value?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select>';
  return '<input type="number" min="'+offset+'" max="'+(x.max+offset)+'" step="1"'+common+' value="'+(x.value+offset)+'">';
 }
-function group(rows,busy){
- return groupSynthRows(rows).map(g=>'<h3>'+esc(g.title)+'</h3><div class="encoder-grid">'+g.rows.map(x=>
-   x.presentation?.type==='action'?'<div class="mix-panel">'+field(x,busy)+'</div>':'<label class="mix-panel"><span>'+esc(x.label)+'</span> '+field(x,busy)+'</label>').join('')+'</div>').join('');
+function soundCard(row,busy,engine){
+ const role=firmwareGlyph(row.label,{engine})??roleGlyph(row.label);
+ const glyph=row.max===1?'POWER':familyOf(role)==='LEVEL'&&role!=='LEVEL'?'RAIL':role;
+ const fraction=row.max>0?row.value/row.max:0;
+ return '<label class="fwc typed-synth-card"><span class="fwc-label">'+esc(row.label)+'</span>'+
+  '<span class="glyph" aria-hidden="true" data-glyph-fn="'+esc(glyph)+'" data-glyph-engine="'+esc(engine)+'" data-glyph-value="'+fraction+'"></span>'+
+  '<span class="typed-synth-value">'+field(row,busy)+'</span></label>';
+}
+function group(rows,busy,engine){
+ return groupSynthRows(rows).map(g=>'<h3>'+esc(g.title)+'</h3><div class="encoder-grid">'+g.rows.map(x=>{
+  if(x.presentation?.type==='action')return '<div class="mix-panel">'+field(x,busy)+'</div>';
+  if(engine)return soundCard(x,busy,engine);
+  return '<label class="mix-panel"><span>'+esc(x.label)+'</span> '+field(x,busy)+'</label>';
+ }).join('')+'</div>').join('');
 }
 function matrix(rows,busy){
  const steps=new Map(rows.map(x=>[x.presentation.step+':'+x.presentation.stepRole,x]));
@@ -41,7 +54,7 @@ export function renderSynthEditor(state,section='sound'){
     content=group(controls.filter(x=>x.presentation.step===undefined),state.busy)+matrix(controls.filter(x=>x.presentation.step!==undefined),state.busy);
    }else if(!state.typed){
     content='<div class="encoder-grid">'+controls.map(x=>'<label class="mix-panel"><span>'+esc(x.label)+'</span> '+field(x,state.busy)+'</label>').join('')+'</div>';
-   }else content=group(controls,state.busy);
+   }else content=group(controls,state.busy,engine.toLowerCase());
  }
  const caption=state.busy?'Verifying firmware readback…':controls.length?controls.length+' controls confirmed':'No controls for this view were reported by this firmware.';
  return '<section data-synth-editor="'+section+'" data-sound-source="firmware"><h2>'+label+' · '+engine+slot+'</h2><p role="status">'+esc(caption)+'</p>'+
