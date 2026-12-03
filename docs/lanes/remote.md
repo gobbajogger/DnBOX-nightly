@@ -11,6 +11,12 @@ Projects now downloads a Draft v2 file and can reopen Draft v1 and v2. It preser
 
 Independent candidate checks passed the Remote and Workspace suites and the sandboxed download and reopen flow at desktop, phone portrait, and phone landscape. A connected simulated peer received no parameter or tempo edits during Draft import. Full gates and physical device acceptance remain open.
 
+## BREAK audition recovery
+
+Restore browser audition for the five admitted starting BREAK samples on the Remote Sequence page. The local audition panel sits below the device step and generator controls. It uses the existing pinned sample contract, clears playback on route exit, and leaves the step editor available if previews fail.
+
+Independent sandboxed Chromium checks played the admitted WAVs, verified cancellation and failure isolation, and saw no outgoing frames during audition with a connected simulated device. Baseline-versus-candidate checks preserved the existing BREAK editor geometry at desktop and phone sizes. Installer and publication remain on their existing delivery paths.
+
 ## Delivered footer correction and current native scope
 - Fix #167 feedback layout regression: reserve a stable compact status row so Undo does not shrink the piano roll or hide a resize edge; keep real errors visible and keyboard reachable.
 - Independent baseline browser negatives reproduce the geometry loss and end-edge hit failure. Candidate all14 FunkyBeats cases and seven recovery cases pass, with Undo/resize at 1440x900, 390x844 and 844x390. Evidence: `evidence/remote-feedback-20261118/`.

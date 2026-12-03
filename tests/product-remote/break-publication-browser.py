@@ -56,6 +56,29 @@ async def check_breaks(site):
             await page.locator('[data-break-loop="0"][data-break-value=""]').click()
             await remote.load_draft(page, saved)
             await expect(page.locator('[data-break-slot="0"] [data-break-loop-name]')).to_have_text('Hot Pants')
+
+            # Leaving BREAK pauses the actual media element and drops its object URL.
+            await page.get_by_role('button', name='Play BR1 1', exact=True).click()
+            await expect(page.get_by_role('button', name='Stop BR1 1', exact=True)).to_be_visible()
+            audio = await page.locator('#break-sequence audio').element_handle()
+            await page.locator('[data-view="mix"]').click()
+            assert await audio.evaluate("audio => audio.paused && !audio.hasAttribute('src')")
+            await page.locator('[data-view="roll"].tab').click()
+            await expect(page.get_by_role('button', name='Play BR1 1', exact=True)).to_be_visible()
+
+            # A bad contract denies previews without disabling the step editor.
+            async def bad_contract(route):
+                await route.fulfill(body='{"assets":[]}', content_type='application/json')
+
+            await page.route('**/sample-contract.json', bad_contract)
+            await page.reload()
+            await page.locator('[data-engine=breaks]').click()
+            await expect(page.locator('.break-auditions')).to_have_text(
+                'Starting break audio previews unavailable.')
+            await expect(page.locator('#break-sequence [data-action="play"]')).to_have_count(0)
+            step = page.locator('[data-break-on="0"]')
+            await step.click()
+            await expect(step).to_have_attribute('aria-pressed', 'true')
         finally:
             await browser.close()
 
@@ -71,7 +94,7 @@ def main():
             subprocess.run(['node', 'scripts/build-product-site.mjs', '--output', str(site)],
                            cwd=ROOT, check=True)
             asyncio.run(check_breaks(site))
-    print('BREAK publication PASS: five labels, five auditions, saved assignment')
+    print('BREAK publication PASS: five labels, five auditions, saved assignment, route teardown, invalid contract isolation')
 
 
 if __name__ == '__main__':

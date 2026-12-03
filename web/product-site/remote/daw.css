@@ -619,9 +619,20 @@ body[data-part=drum909] .daw-patterns [data-launch-label="0"],body[data-part=dru
 
 /* BREAK Sequence generator (fw-ux ui.c V_SEQ breaks): GROOVE | RETRIG | MORE under the step grid, the same
    label + glyph + value tiles and legend headers as Sound. Rate and the three hold keys share one row above. */
-#break-sequence:not([hidden]){display:flex;flex-direction:column;flex:1 1 0;min-height:0}
-#break-sequence > .break-editor{flex:0 0 auto;margin-bottom:8px}
+#break-sequence:not([hidden]){flex:1 1 0;min-height:0}
+.break-editor-layout{display:flex;flex-direction:column;min-height:100%}
+#break-sequence .break-editor{flex:0 0 auto;margin-bottom:8px}
 .break-gen-host{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+/* Keep browser audition controls separate from the BREAK slice picker and generator. */
+.break-auditions{min-width:0;margin-top:8px}
+.break-auditions > .break-picker{display:block;max-width:440px;padding-top:8px;border-top:1px solid var(--line)}
+.break-auditions h2{margin:0 0 6px;font-size:16px}
+.break-auditions .break-rows{list-style:none;padding:0;margin:6px 0 0}
+.break-auditions .break-rows li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+#break-sequence .break-auditions label{display:flex;align-items:center;gap:6px;min-height:44px}
+.break-auditions button{font:inherit;min-height:44px;padding:0 10px;color:var(--fg);background:var(--control);border:1px solid var(--line);border-radius:var(--r-control)}
+.break-auditions button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.break-auditions audio{width:100%}
 /* Rate sits in the step's action row; the three hold keys are one row of equal pads across the page. */
 #break-sequence .break-holds{grid-column:1/-1;flex-wrap:nowrap}
 .break-holds .break-chip{flex:1 1 0;min-width:0;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -654,7 +665,7 @@ body[data-part=drum909] .daw-patterns [data-launch-label="0"],body[data-part=dru
  /* A short pane: the three pages in one row under the grid, as compact as the label, glyph and value allow. */
  #break-sequence .break-gen .fw-sections{--cap:11}
  #break-sequence .break-holds{padding-block:0}
- #break-sequence > .break-editor{margin-bottom:2px}
+ #break-sequence .break-editor{margin-bottom:2px}
  #break-sequence .break-gen .fwc{min-height:44px;padding:2px 2px 3px}
  #break-sequence .break-gen .fwc .fwc-label{font-size:10px;line-height:1}
  #break-sequence .break-gen .fwc output{font-size:11px;line-height:1}
@@ -674,7 +685,7 @@ body[data-part=drum909] .daw-patterns [data-launch-label="0"],body[data-part=dru
  #break-sequence .break-gen .fwc{min-height:84px}
  #break-sequence .break-gen .fw-sections{--cap:4}
  /* Closed sequencer: MORE glyphs were on the first screen and Off / 1 / 1 sat 33px below the fold. Take the unused space above, keep the 84px tiles, keep the value under the glyph. Loop summary matches the 44px landscape chip. */
- #break-sequence > .break-editor{margin-bottom:2px;gap:4px}
+ #break-sequence .break-editor{margin-bottom:2px;gap:4px}
  #break-sequence .break-loop summary{min-height:44px}
  #break-sequence .break-gen .fw-sections{padding-top:3px}
  /* Open Loop A/B picker only: the choice-row padding was parking the MORE section title
@@ -802,17 +813,17 @@ body #other-view #drum-lane .step-slider{border-right:0}
    step rows are 44px like 844 in every state (pass15 #2/#3), and GROOVE / RETRIG / MORE rows keep one height, so their
    pictures never shrink when the picker or pad opens; the page scrolls instead. */
 @media (orientation:landscape) and (min-width:900px) and (min-height:501px){
- #break-sequence:not([hidden]){display:grid;grid-template-columns:repeat(22,minmax(0,1fr));grid-template-rows:auto auto auto auto 150px 150px;gap:0 8px;align-content:start}
- #break-sequence > .break-editor > *{margin-bottom:8px}
- #break-sequence > .break-editor > .break-grid{grid-template-rows:repeat(2,44px)!important;align-self:start}
- #break-sequence > .break-editor > .break-grid .seq-step{height:44px!important;min-height:44px}
- #break-sequence > .break-editor,#break-sequence .break-gen-host,#break-sequence .break-gen,#break-sequence .break-gen .fw-sections{display:contents}
- #break-sequence > .break-editor > [data-break-source],#break-sequence > .break-editor > [data-break-limit]{grid-column:1/-1;grid-row:1}
- #break-sequence > .break-editor > .break-loops{grid-column:1 / span 11;grid-row:1;align-self:start}
- #break-sequence > .break-editor > .break-actions{grid-column:12 / span 11;grid-row:1;align-self:start;flex-wrap:nowrap}
- #break-sequence > .break-editor > .break-grid{grid-column:1/-1;grid-row:2}
- #break-sequence > .break-editor > .break-pad{grid-column:1/-1;grid-row:3;margin:0;grid-template-columns:repeat(16,minmax(0,1fr))}
- #break-sequence > .break-editor > .break-holds{grid-column:1/-1;grid-row:4}
+ #break-sequence .break-editor-layout{display:grid;grid-template-columns:repeat(22,minmax(0,1fr));grid-template-rows:auto auto auto auto 150px 150px;gap:0 8px;align-content:start}
+ #break-sequence .break-editor > *{margin-bottom:8px}
+ #break-sequence .break-editor > .break-grid{grid-template-rows:repeat(2,44px)!important;align-self:start}
+ #break-sequence .break-editor > .break-grid .seq-step{height:44px!important;min-height:44px}
+ #break-sequence .break-editor,#break-sequence .break-gen-host,#break-sequence .break-gen,#break-sequence .break-gen .fw-sections{display:contents}
+ #break-sequence .break-editor > [data-break-source],#break-sequence .break-editor > [data-break-limit]{grid-column:1/-1;grid-row:1}
+ #break-sequence .break-editor > .break-loops{grid-column:1 / span 11;grid-row:1;align-self:start}
+ #break-sequence .break-editor > .break-actions{grid-column:12 / span 11;grid-row:1;align-self:start;flex-wrap:nowrap}
+ #break-sequence .break-editor > .break-grid{grid-column:1/-1;grid-row:2}
+ #break-sequence .break-editor > .break-pad{grid-column:1/-1;grid-row:3;margin:0;grid-template-columns:repeat(16,minmax(0,1fr))}
+ #break-sequence .break-editor > .break-holds{grid-column:1/-1;grid-row:4}
  #break-sequence .break-gen .fw-section{grid-row:5;grid-column:span 11;min-height:0}
  #break-sequence .break-gen .fw-section:nth-child(3){grid-row:6;grid-column:1 / span 8;margin-top:8px}
 }
