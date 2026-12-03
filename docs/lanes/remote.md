@@ -1,5 +1,13 @@
-# Lane: remote   (copy to docs/lanes/remote.md; update in every push)
-Owner: Classic Remote (sole lane writer; Dot Remote frozen). Branch: `lane/remote`. Previous PR: #167, merged as `dd3e2cfb7a0cde404415029e6d1bca3aefb7960a`; next Chicago/R22 slice uses the same lane. Intake head: `fd6bcf8fee2841466de3291ea46a78952c440ee7`; current consolidated base: `dd3e2cfb7a0cde404415029e6d1bca3aefb7960a`.
+# Lane: remote
+
+## Current ownership and scope — 2026-12-04
+
+The owner-appointed Codex integration lead coordinates writes to existing draft [#215](https://github.com/gobbajogger/DnBOX-nightly/pull/215) and stacked [#216](https://github.com/gobbajogger/DnBOX-nightly/pull/216), as recorded in the [December 3 lane handoff](https://github.com/gobbajogger/DnBOX-nightly/blob/b9d8621316d3cc5d2562f1d6e65d5499826d1a56/docs/lanes/remote.md). Authorized independent subagents can prepare isolated patches, research and tests; no competing product branch or simultaneous active-branch writers. No automatic ready, merge or publication. Read the [current execution baseline](../design/REMOTE-DAW-EXECUTION-BASELINE.md) before work. The previous Classic/Dot assignments and old PDF-specific acceptance text below are historical. The A desktop/B touch reference is already selected, not a new design-selection task. Native firmware visual and protocol qualification, actual Session/Arrangement/Motion functionality, all-page parity and physical/mobile proof remain open. No old test or result is promoted by this documentation change.
+
+## Historical lane evidence (retained; not current ownership, layout or acceptance instruction)
+
+Historical owner entry (superseded): Owner: Classic Remote (sole lane writer; Dot Remote frozen). Branch: `lane/remote`. Previous PR: #167, merged as `dd3e2cfb7a0cde404415029e6d1bca3aefb7960a`; next Chicago/R22 slice uses the same lane. Intake head: `fd6bcf8fee2841466de3291ea46a78952c440ee7`; current consolidated base: `dd3e2cfb7a0cde404415029e6d1bca3aefb7960a`.
+
 
 ## Delivered footer correction and current native scope
 - Fix #167 feedback layout regression: reserve a stable compact status row so Undo does not shrink the piano roll or hide a resize edge; keep real errors visible and keyboard reachable.

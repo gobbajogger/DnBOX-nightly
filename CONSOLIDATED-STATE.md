@@ -1,5 +1,9 @@
 # Consolidated source ledger
 
+## 2026-12-04 Remote direction and source checkpoint
+
+Remote remains WORKING. [Current execution baseline](docs/design/REMOTE-DAW-EXECUTION-BASELINE.md). Already selected desktop A/touch B replaces the retired layout target; #215/#216 and paired firmware #1037/#1039 are open drafts, not qualified/merged work. Observed firmware integration f087d5edc1d17a691cd62f1ea93151be464f3011, website integration 10f0e835d15cb2c2142d816824e707012f83df52; verify heads again before action. Prior state block, dated receipts and merged items below retain historical evidence. No product completion or deployment is claimed.
+
 Inherited consolidated baseline: `9165adb92fcdaab756c4e59e3d4a8ee22437ca5a`.
 This tree contains the supplied RULES.md v2 start-file/removal payload for PR #136. The eventual normal merge SHA is recorded by GitHub on that PR; no complete lane, full Local gate, product release or Pages publication is asserted here.
 
@@ -20,7 +24,7 @@ Generated views: `docs/roadmap/{Complete,Working,Pending}.md` via `python3 tools
       "merge_sha": "",
       "owner": "remote",
       "dependencies": [],
-      "next_action": "Baseline within 2% of OWNER-BASELINE-1836, 844x390 fit, Remote/TouchOSC 0 unbound (FINAL-GOAL row 12)"
+      "next_action": "Continue #215/#216 and paired #1037 under docs/design/REMOTE-DAW-EXECUTION-BASELINE.md: approved desktop A/touch B, all-page firmware parity, native Session/Arrangement/Motion, device and responsive verification; remain working."
     },
     {
       "id": "M3-R1",

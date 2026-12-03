@@ -1,5 +1,5 @@
 # DnBOX finish-line checklists
-Rules: `RULES.md` (v2). A lane is finished when every line of its section is PASS at one SHA, with the log path or PR comment link written next to it in `docs/lanes/<lane>.md`. A check that did not run is not PASS; write NOT_RUN and the reason. For the full gate before a `gh-pages` fast-forward or `main`, and for the site-only gate (RULES 16), NOT_RUN = FAIL. Never weaken a threshold to make a check pass; if a check is wrong, the fix and its reason go in the lane file and `test-and-merge` reviews it.
+Rules: current owner decisions and active RULES.md header; Remote-specific [execution baseline](docs/design/REMOTE-DAW-EXECUTION-BASELINE.md). Historical v2 references do not revive superseded policy. A lane is finished when every line of its section is PASS at one SHA, with the log path or PR comment link written next to it in `docs/lanes/<lane>.md`. A check that did not run is not PASS; write NOT_RUN and the reason. For the full gate before a `gh-pages` fast-forward or `main`, and for the site-only gate (RULES 16), NOT_RUN = FAIL. Never weaken a threshold to make a check pass; if a check is wrong, the fix and its reason go in the lane file and `test-and-merge` reviews it.
 
 Common to every lane (C1–C6)
 - C1 The lane's focused tests PASS at the lane PR head SHA (plus Elite and Pro builds when firmware changed); result posted as a PR comment naming the SHA. The full Local gate runs on the combined branch after the final lane merge (RULES 9), not per lane PR.
@@ -7,7 +7,7 @@ Common to every lane (C1–C6)
 - C3 Independent Review per RULES 9(c), only when the lane changes screens.
 - C4 Hard-limit scan clean: no Secrets, no `.github/workflows`, no SuperJ6 installer, no PSRAM, no file ≥ 50 MB outside LFS (gate step `limits`).
 - C5 `docs/lanes/<lane>.md` lists every item below with PASS + evidence; "What's left" is empty.
-- C6 Draft PR marked ready, merged into `integration/dnbox-consolidated` by `integ` after the three checks (RULES 9).
+- C6 Draft PR marked ready, merged into `integration/dnbox-consolidated` by `integ` after the three checks (RULES 9). Explicit existing draft holds must be lifted by the owner; design approval or passing focused tests alone is not permission to mark ready or merge.
 
 ## sound — Synth One, SuperJ6, Chicago, Miami, presets, A/B
 - S1 Synth One renderer rebuilt from 56079bbd; host renders all factory programs with 0 NaN/Inf and 0 xruns in the host test.
@@ -31,20 +31,23 @@ Common to every lane (C1–C6)
 - I0 First job: both consolidated branches pass their own Local gate (green baseline). Until then, list every failing test at the consolidated SHA in `docs/lanes/integ.md`; merges are judged by RULES 9 (no test that passes on consolidated may fail after). Nightly today: 43 visual-gate screens have no baseline (generate with `npm run test:visual:update` at the consolidated SHA, then Review them) and `tests/qualified-catalog.test.mjs` needs its output dir outside the repo.
 - I1 `integration/dnbox-consolidated` + `CONSOLIDATED-STATE.md` in both repos, listing every merged branch/PR with SHAs.
 - I2 Combined Elite/Pro firmware (PR #869 work) builds from the consolidated branch with all lanes merged; full host suite 0 FAIL / 0 NOT_RUN (today 426 ok / 28 FAIL).
-- I3 Zero dropouts: heavy-playback host measurement with all engines, 0 dropouts, Chicago coefficient cache and Miami options kept (R013/R014).
+- I3 Zero dropouts: dropped by the user 2026-11-23 23:36 VLAT (the 10-minute heavy-playback host measurement is not a gate or host-suite item). Chicago coefficient cache and Miami options kept (R013/R014).
 - I4 compact-programs run clean under LeakSanitizer (run outside a tracer), log at SHA.
 - I5 BREAK: the User's 5 samples embedded, preview before choosing works, `/private-audio/` 404 on Pages fixed.
 - I6 Roadmap files (Complete/Working/Pending, PR #887) match the consolidated SHA; #120 voting works at runtime (test).
 - I7 Cleanup batch (after all lanes merge): every stale branch tagged `archive/<branch>` then deleted, stale PRs closed with a link, protected list untouched (RULES 10), before/after counts and reachability proof committed; repos renamed `DnBOX` / `DnBOX-nightly`, links/Pages/README/remotes updated, old URLs redirect.
 
 ## remote — FunkyBeats port, browser Remote, TouchOSC
-- R1 Every Remote page matches its page in `docs/design/OWNER-BASELINE-1836.pdf` and fixes the 8 gaps in `OWNER-BASELINE-1836-NOTES.md` (visual test per page).
+- R1 Every Remote page/state follows the selected December 3 desktop A/touch B reference and latest owner-approved source-pinned firmware UI. Verify real glyph/label/unit/domain/state parity; keep all applicable eight historical correction-note regressions. Old PDF/header SSIM is diagnostic only; missing new baselines are open, not PASS.
 - R2 FunkyBeats ported (roll, step sequencer, mixer, clip launcher, synth editor), restyled R22, MIT notice in `LICENSES/` and file headers.
 - R3 No tool modes: no Select/Draw/Erase row; gesture tests for create, move, resize, delete, zoom, pan on the roll.
 - R4 Thin per-step slider lane (velocity, chance, pitch, pan) under roll and drums, switched by tapping the lane label; no selected-note panel (tests).
-- R5 Phone landscape usable on every page (844x390 visual test, no overflow).
-- R6 Browser control + TouchOSC bound to the real firmware protocol (protocol test against the host simulator).
+- R5 All pages usable at desktop, phone portrait and landscape (including 390x844 and 844x390), and tablet; one model across auto/manual presentation and orientation; no clipped/unreachable controls. Actual touch and keyboard tests; 40 CSS px minimum, aim 44 where practical.
+- R6 Bidirectional browser control and existing TouchOSC scope bound to real negotiated firmware; device readback/observations, session retirement, conflict handling and external clock. Distinguish host/actual native runtime/physical USB or BLE; responsive mockups and declared codec capability do not establish device support.
 - R7 Structural browser fixtures (`tests/visual/fixtures/web-structural/browser_fixtures.py`) PASS with Chromium at the PR head.
+- R8 Session/Arrangement: approved A/B share one model and device authority; independent per-track pending launch, scene No change/Stop, supported quantization, capture at device time and explicit return to Arrangement; preserve unaffected material and project/history on layout switch. Test actual acknowledgements and both presentations.
+- R9 Motion: source-backed continuous, discrete, curved and relative envelopes, track/clip scope, independent loops, live recording, override/restore, unset vs zero and bounded native storage. Verify actual playback, ownership, readback, migration and timing; unsupported capabilities are not live.
+- R10 Complete delivery: all-page glyph/control parity and prior requirements crosswalk, exact-head focused and independent review, actual phone/tablet connectivity and Elite/Pro qualification; real implementation previews with simulation/host/device evidence distinguished. Draft and release holds remain until explicitly lifted.
 
 ## web — website, installer, emulator, nightly page
 - W1 All 19 routes + redirects build and pass `npm test`; the 2 firmware-link test failures fixed.
