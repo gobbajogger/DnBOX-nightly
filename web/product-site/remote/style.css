@@ -92,7 +92,7 @@ main{min-height:0;min-width:0;display:flex;flex-direction:column;padding:12px va
 #roll-grid .black-key{position:absolute;left:0;right:0;background:#0a1216;pointer-events:none}
 .note{position:absolute;min-width:6px;padding:0 4px;background:var(--muted);border:0;border-radius:var(--r-note);color:var(--accent-ink);font-size:11px;font-weight:700;text-align:left;overflow:hidden;white-space:nowrap;touch-action:none;z-index:1}
 .note[aria-selected=true]{background:var(--accent);color:var(--accent-ink)}
-.note.pulse{border-radius:2px}
+.note.pulse{border-radius:2px;padding:0}
 .resize-edge{position:absolute;right:-8px;top:0;bottom:0;width:20px;cursor:ew-resize}
 .resize-start{left:-8px;right:auto}
 
@@ -172,6 +172,8 @@ dialog::backdrop{background:#000a}
 #motion-step,#motion-value{width:70px}
 .resize-edge{position:absolute;right:0;top:0;bottom:0;width:8px;cursor:ew-resize}
 .resize-start{left:0;right:auto}
+/* A pulse note is 6px wide: no padding and half-width resize edges, so a pulse at the bar end ends at the roll edge (no +2px). */
+.note.pulse .resize-edge{width:50%}
 .launch-scroll{overflow:auto;max-width:100%}
 .launch-row{display:grid;grid-template-columns:90px repeat(32,76px);gap:5px;margin-bottom:6px}
 .launch-row strong{position:sticky;left:0;background:var(--bg);z-index:1;padding:10px}
@@ -372,7 +374,7 @@ dialog::backdrop{background:#000a}
 .break-steps {grid-template-columns:repeat(8,minmax(0,1fr));}
 #break-sequence label {display:grid;gap:4px;}
 #break-sequence select, #close-connection {color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:var(--hit);min-width:0;}
-#connection-result {position:fixed;z-index:10;top:64px;right:var(--margin);padding:16px;max-width:min(400px,90vw);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-panel);}
+#connection-result {position:fixed;z-index:10;top:calc(var(--head-h,64px) + 6px);right:var(--margin);padding:16px;max-width:min(400px,90vw);background:var(--panel);border:1px solid var(--line);border-radius:var(--r-panel);}
 #connection-result h2 {margin:0;}
 @media(max-width:600px) {.break-steps {grid-template-columns:repeat(4,minmax(0,1fr));}}
 
@@ -450,14 +452,15 @@ summary.break-chip::-webkit-details-marker{display:none}
 .break-step-number{font-size:10px;color:var(--muted)}
 .break-cell-value{font-size:13px}
 .break-grid .break-on.hit{background:var(--track);border-color:var(--track)}
-.break-grid .break-slice.selected{outline:2px solid var(--track);outline-offset:-2px;color:var(--track)}
+.break-grid .break-slice[aria-pressed=true]{outline:2px solid var(--track);outline-offset:-2px;color:var(--track)}
 .break-actions{position:relative}
 .break-picker{display:contents}
 .break-pad{display:grid;grid-template-columns:repeat(8,minmax(44px,1fr));gap:4px;margin-block:6px;width:100%;order:10}
-.break-picker:not([open]) .break-pad{display:none}
+.break-editor>.break-pad{grid-column:1/-1;width:100%;order:0}
+.break-picker:not([open]) .break-pad,.break-editor:not(:has(.break-picker[open])) > .break-pad{display:none}
 /* Accepted native BREAK pulses stay visible when the slice picker is closed. */
-.break-picker:has(.device-voice) summary{outline:2px solid var(--track);outline-offset:-2px}
-@media (max-width:500px){.break-pad{grid-template-columns:repeat(6,minmax(44px,1fr))}}
+.break-picker:has(.device-voice) summary,.break-editor:has(> .break-pad .device-voice) .break-picker summary{outline:2px solid var(--track);outline-offset:-2px}
+@media (max-width:500px){.break-pad{grid-template-columns:repeat(8,minmax(44px,1fr));gap:2px}}
 .break-scroll-hint{display:none}
 @media (max-width:800px){.break-scroll-hint{display:inline}}
 /* Keep both loop names and the primary editing controls above the grid in a short viewport. */
@@ -467,14 +470,8 @@ summary.break-chip::-webkit-details-marker{display:none}
  .break-loops{grid-column:1;grid-row:2}
  .break-loop summary{min-height:44px}
  .break-actions{grid-column:2;grid-row:1 / span 2;align-self:center}
- .break-help,.break-grid,.break-rate,.break-editor>[data-break-limit]{grid-column:1/-1}
- .break-pad{position:absolute;z-index:4;top:100%;right:0;box-sizing:border-box;width:min(544px,calc(100vw - 30px));
-  grid-template-columns:repeat(11,minmax(44px,1fr));padding:6px;background:var(--panel);
-  border:1px solid var(--line);border-radius:var(--r-control,4px);max-height:156px;overflow-y:auto}
-}
-
-@media (orientation:landscape) and (min-width:820px) and (max-height:500px){
- .break-pad{width:780px;grid-template-columns:repeat(16,minmax(44px,1fr))}
+ .break-help,.break-grid,.break-rate,.break-editor>.break-pad,.break-editor>[data-break-limit]{grid-column:1/-1}
+ .break-editor>.break-pad{order:0}
 }
 /* Firmware-table bass engines (SYNTH ONE): same typed cells as the other engines. */
 .firmware-sound{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
@@ -488,7 +485,7 @@ summary.break-chip::-webkit-details-marker{display:none}
 .funkybeats-sequencer .seq-step.beyond{opacity:.35}
 .drum-nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0 0 8px}
 .drum-nav button{min-height:30px;padding:0 10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:var(--r-control,4px);font:inherit;font-size:12px;font-variant-numeric:tabular-nums}
-.drum-nav button.beyond{opacity:.55}
+.drum-nav button[style*='--beyond']{opacity:.55}
 .drum-nav button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
 .drum-nav .drum-len{margin-left:auto;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .drum-params{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}

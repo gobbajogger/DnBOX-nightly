@@ -5,55 +5,49 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>DnBOX Remote</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="../components/break-panel/panel.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="bass-live-roll.css">
+<link rel="stylesheet" href="daw.css">
 </head>
 <body>
 <section id="workspace-error" role="alert" hidden><h1>Remote couldn’t open</h1><p>Reload to try again. Your saved project files are unchanged.</p><button id="workspace-retry" class="btn" type="button">Reload Remote</button></section>
-<header class="top">
-<div class="hdr">
-<a class="brand" href="../">DnBOX <small>REMOTE</small></a>
-<span class="project-name" id="draft-project-label">Example project</span>
-<div class="pattern-readout"><strong id="pattern-no">P01</strong><i class="pattern-mark" aria-hidden="true"></i><span class="tempo-ctl" role="group" aria-label="BPM controls"><button type="button" class="tempo-btn" data-tempo="down" aria-label="Decrease BPM" title="Decrease BPM">−</button><span class="tempo-center"><span id="tempo" class="tempo-value">125 BPM</span><span class="tempo-state" id="tempo-state" role="status">Local</span></span><button type="button" class="tempo-btn" data-tempo="up" aria-label="Increase BPM" title="Increase BPM">+</button><button type="button" class="tempo-btn tap" data-tempo="tap" aria-label="Tap tempo" aria-pressed="false" title="Tap to set BPM">TAP</button><button type="button" class="tempo-btn" data-tempo="reset" aria-label="Reset BPM" title="Reset BPM to default">↺</button></span></div>
-<span id="conn-state" class="conn-state" data-session="disconnected">Disconnected</span>
-<div class="hdr-actions">
+<header class="top daw-top">
+<div class="transport-bar" role="toolbar" aria-label="Transport">
+<div class="transport" data-live="false"><button id="play" class="btn" type="button" aria-label="Play" disabled>Play</button><button id="stop" class="btn" type="button" aria-label="Stop" disabled>Stop</button><button id="rec" class="btn" type="button" aria-label="Record" aria-pressed="false" disabled>REC</button></div>
+<span class="tempo-ctl" role="group" aria-label="BPM controls"><button type="button" class="tempo-btn" data-tempo="down" aria-label="Decrease BPM" title="Decrease BPM">−</button><span class="tempo-center"><span id="tempo" class="tempo-value" title="Adjust tempo" aria-haspopup="dialog">125 BPM</span><span class="tempo-state sr-only" id="tempo-state" role="status">Local</span></span><button type="button" class="tempo-btn" data-tempo="up" aria-label="Increase BPM" title="Increase BPM">+</button><button type="button" class="tempo-btn tap" data-tempo="tap" aria-label="Tap tempo" aria-pressed="false" title="Tap to set BPM">TAP</button><button type="button" id="tempo-reset" class="tempo-btn" data-tempo="reset" aria-label="Reset BPM" hidden>↺</button></span>
+<span class="position" aria-label="Position"><output id="bar-beat" aria-label="Bar and beat">1.1</output><strong id="pattern-no">P1</strong></span>
+<div class="history"><button id="undo" class="btn icon" type="button" aria-label="Undo" title="Undo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4 2.5 7.5 6 11M3 7.5h6.5a3.5 3.5 0 0 1 0 7H8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="redo" class="btn icon" type="button" aria-label="Redo" title="Redo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 4l3.5 3.5L10 11M13 7.5H6.5a3.5 3.5 0 0 0 0 7H8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+<span id="conn-state" class="conn-state" data-session="disconnected" role="status">Draft</span>
 <button id="connect" class="btn connect" type="button">Connect</button>
+<!-- DAW map: Save / Open / Review live once, on Projects. These are their shared actions, not a second menu. -->
+<div id="draft-actions" hidden>
+<button id="draft-save" class="btn" type="button" tabindex="-1">Save</button>
+<button id="draft-open" class="btn" type="button" tabindex="-1">Open</button><input id="draft-file" type="file" accept=".json,application/json" hidden>
+<button id="review" class="btn" type="button" tabindex="-1">Review</button>
 </div>
+<span class="project-name sr-only" id="draft-project-label">Example project</span>
+</div>
+<div class="strip-row">
+<div class="engines">
+<div class="engine-list" role="group" aria-label="Tracks">
+<button type="button" class="engine" data-engine="drum909" style="--engine:#ff9628"><i class="fw-lane" aria-hidden="true"></i><span>909</span></button>
+<button type="button" class="engine" data-engine="drum808" style="--engine:#ff4840"><i class="fw-lane" aria-hidden="true"></i><span>808</span></button>
+<button type="button" class="engine" data-engine="breaks" style="--engine:#d678ff"><i class="fw-lane" aria-hidden="true"></i><span>BREAK</span></button>
+<button type="button" class="engine" data-engine="chicago" style="--engine:#82f05a" aria-pressed="true"><i class="fw-lane" aria-hidden="true"></i><span>Bass A</span><small class="engine-name" data-engine-name="0">CHICAGO</small></button>
+<button type="button" class="engine" data-engine="miami" style="--engine:#46cdff"><i class="fw-lane" aria-hidden="true"></i><span>Bass B</span><small class="engine-name" data-engine-name="1">MIAMI</small></button>
+</div>
+<strong id="part-title" class="sr-only">Bass A</strong>
+<select id="part" class="part" aria-label="Part" tabindex="-1"><option value="drum909">909</option><option value="drum808">808</option><option value="breaks">BREAK</option><option value="chicago" selected>Bass A</option><option value="miami">Bass B</option></select>
 </div>
 <nav class="tabs" aria-label="Workspace">
 <button class="tab" type="button" data-tab="1" data-view="roll" aria-current="page">Sequence</button>
 <button class="tab" type="button" data-tab="1" data-view="sound">Sound</button>
-<button class="tab" type="button" data-tab="1" data-view="mix">Mix &amp; FX</button>
-<button class="tab" type="button" data-tab="1" data-view="patterns">Patterns &amp; Song</button>
+<button class="tab" type="button" data-tab="1" data-view="mix">Mix</button>
+<button class="tab" type="button" data-tab="1" data-view="patterns">Patterns</button>
+<button class="tab" type="button" data-tab="1" data-view="song">Song</button>
+<button class="tab" type="button" data-tab="1" data-view="locks">Motion</button>
 <button class="tab" type="button" data-tab="1" data-view="files">Projects</button>
 </nav>
-<div class="engines">
-<div class="engine-list">
-<button type="button" class="engine" data-engine="drum909" style="--engine:#ff9628"><i class="fw-lane" aria-hidden="true"></i><span>909</span></button>
-<button type="button" class="engine" data-engine="drum808" style="--engine:#ff4840"><i class="fw-lane" aria-hidden="true"></i><span>808</span></button>
-<button type="button" class="engine" data-engine="breaks" style="--engine:#d678ff"><i class="fw-lane" aria-hidden="true"></i><span>BREAK</span></button>
-<button type="button" class="engine" data-engine="chicago" style="--engine:#82f05a" aria-pressed="true"><i class="fw-lane" aria-hidden="true"></i><span>BASS A</span></button>
-<button type="button" class="engine" data-engine="miami" style="--engine:#46cdff"><i class="fw-lane" aria-hidden="true"></i><span>BASS B</span></button>
-</div>
-<strong id="part-title">CHICAGO / P01</strong>
-<select id="part" class="part" aria-label="Part" tabindex="-1"><option value="drum909">909</option><option value="drum808">808</option><option value="breaks">BREAK</option><option value="chicago" selected>Bass A</option><option value="miami">Bass B</option></select>
-<div class="transport">
-<button id="play" class="btn" type="button">Play</button>
-<button id="stop" class="btn" type="button">Stop</button>
-<button id="rec" class="btn" type="button" aria-pressed="false">REC</button>
-</div>
-<div class="history"><button id="undo" class="btn icon" type="button" aria-label="Undo" title="Undo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4 2.5 7.5 6 11M3 7.5h6.5a3.5 3.5 0 0 1 0 7H8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="redo" class="btn icon" type="button" aria-label="Redo" title="Redo"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 4l3.5 3.5L10 11M13 7.5H6.5a3.5 3.5 0 0 0 0 7H8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
-<details class="overflow" id="more-actions">
-<summary class="btn" id="more-actions-toggle" aria-label="More actions">…</summary>
-<div class="overflow-list">
-<button id="review" class="btn" type="button">Review</button>
-<button id="draft-save" class="btn" type="button">Download draft</button>
-<button id="draft-open" class="btn" type="button">Open draft</button><input id="draft-file" type="file" accept=".json,application/json" hidden>
-<button class="btn" type="button" data-view="locks">Motion</button>
-<button class="btn" type="button" data-view="song">Song</button>
-</div>
-</details>
 </div>
 <span id="context-title" hidden></span>
 <div id="mode-tools" hidden>
@@ -73,20 +67,20 @@
 </header>
 <aside id="connection-result" aria-labelledby="connection-heading" hidden><h2 id="connection-heading">Connection</h2><p id="connection-message" role="status"></p><button type="button" id="close-connection">Close</button></aside>
 <main aria-describedby="edit-scope">
-<p id="edit-scope">Draft · Connect via USB MIDI to edit your DnBOX</p>
-<nav id="break-views" aria-label="BREAK editor" hidden><button type="button" data-break-view="slices" aria-pressed="true">Slices</button><button type="button" data-break-view="notes" aria-pressed="false">Notes</button></nav>
-<nav id="drum-views" class="view-switch" aria-label="Drum editor" hidden><button type="button" data-drum-view="drums" aria-pressed="true">Steps</button><button type="button" data-drum-view="roll" aria-pressed="false">Notes</button></nav>
-<nav id="pattern-views" class="view-switch" aria-label="Patterns and song" hidden><button type="button" data-pattern-view="patterns" aria-pressed="true">Patterns</button><button type="button" data-pattern-view="song" aria-pressed="false">Song</button></nav>
+<p id="edit-scope" class="sr-only"></p>
+
+<nav id="drum-views" class="view-switch" aria-label="Drum editor" hidden></nav>
+<nav id="pattern-views" class="view-switch" aria-label="Patterns and song" hidden></nav>
 <nav id="synth-sequence-nav" aria-label="Bass sequence views" hidden>
-<button id="open-synth-sequence" type="button" aria-controls="live-synth-sequence">ARP &amp; steps</button>
-<button id="return-bass-roll" type="button" aria-controls="roll-view" hidden>Back to Piano Roll</button>
+<button id="open-synth-sequence" type="button" aria-controls="live-synth-sequence">ARP</button>
+<button id="return-bass-roll" type="button" aria-controls="roll-view" hidden>Roll</button>
 </nav>
 <section id="roll-view">
 <div class="roll-panel">
-<div class="roll-head"><span class="key-head"></span><div class="beat-ruler" id="beat-ruler" aria-hidden="true"></div></div>
+<div class="roll-head"><span class="key-head"><button type="button" id="roll-actions" aria-label="Roll actions" aria-haspopup="dialog">…</button></span><div class="beat-ruler" id="beat-ruler" aria-hidden="true"></div></div>
 <div class="roll-body">
 <div id="pitch-rail" aria-hidden="true"></div>
-<p id="roll-shortcuts" class="sr-only">Page Up and Page Down select notes in time order. Arrow keys change pitch and time. Delete or Backspace removes the focused note.</p>
+<p id="roll-shortcuts" class="sr-only">Click a note to select it, drag it to move it, drag its edge to change length. Double-click empty to add a note, double-click a note to delete it. Drag on empty selects the notes in that span. Open Roll actions for single-tap editing, zoom and pan. Page Up and Page Down select notes in time order. Arrow keys change pitch and time; Shift with Up or Down moves an octave, Shift with Left or Right changes length. Delete or Backspace removes the focused note.</p>
 <div id="roll-scroll" tabindex="0" aria-label="Piano roll" aria-describedby="roll-shortcuts" aria-keyshortcuts="PageUp PageDown ArrowUp ArrowDown ArrowLeft ArrowRight Delete Backspace"><div id="roll-grid"></div></div>
 </div>
 <div class="lane">
@@ -99,6 +93,7 @@
 </select>
 <div id="velocity" aria-label="Velocity"></div>
 </div>
+<div id="roll-motion" class="roll-motion" hidden></div>
 </div>
 <aside class="sound-panel" hidden><div class="glyph-card" id="glyph-card"></div><button type="button" id="open-sound" class="btn">Sound</button></aside>
 </section>
@@ -107,7 +102,46 @@
 <section id="other-view" hidden></section>
 </main>
 <footer id="status" class="sr-only" role="status" aria-live="polite"></footer>
-<dialog id="review-dialog" aria-labelledby="review-title"><form method="dialog"><h2 id="review-title">Local changes</h2><div id="changes"></div><button type="submit">Return</button></form></dialog>
+<dialog id="tempo-dialog" aria-label="Tempo">
+<form method="dialog" class="tempo-dialog-form">
+<label>Tempo <input type="number" id="tempo-entry" step="0.1" required> BPM</label>
+<div>
+<button type="button" id="tempo-dialog-reset">Reset</button>
+<button type="submit" value="set">Apply</button>
+<button type="submit" value="close" formnovalidate>Close</button>
+</div>
+</form>
+</dialog>
+<dialog id="voice-steps-dialog" aria-label="Voice steps">
+<form method="dialog" class="voice-steps-form">
+<label>Voice <select id="voice-steps-voice"></select></label>
+<div id="voice-steps-grid" role="group" aria-label="Steps"></div>
+<button type="submit">Close</button>
+</form>
+</dialog>
+<dialog id="roll-actions-dialog" aria-label="Roll actions">
+<form method="dialog" class="roll-actions-form">
+<div class="roll-actions-grid">
+<button type="button" data-note-action="Add">Add at cursor</button>
+<button type="button" data-note-action="Delete">Delete note</button>
+<button type="button" data-note-action="ArrowLeft">Move earlier</button>
+<button type="button" data-note-action="ArrowRight">Move later</button>
+<button type="button" data-note-action="ArrowUp">Raise pitch</button>
+<button type="button" data-note-action="ArrowDown">Lower pitch</button>
+<button type="button" data-note-action="ArrowLeft" data-resize>Shorten</button>
+<button type="button" data-note-action="ArrowRight" data-resize>Lengthen</button>
+<button type="button" data-roll-zoom="-.25">Zoom out</button>
+<button type="button" data-roll-zoom=".25">Zoom in</button>
+<button type="button" data-roll-pan="earlier">Pan earlier</button>
+<button type="button" data-roll-pan="later">Pan later</button>
+<button type="button" data-roll-pan="higher">Pan up</button>
+<button type="button" data-roll-pan="lower">Pan down</button>
+</div>
+<button type="submit">Close</button>
+</form>
+</dialog>
+<dialog id="help-sheet" aria-labelledby="help-title"><h2 id="help-title">HELP</h2><div id="help-body"></div><form method="dialog"><button type="submit">Close</button></form></dialog>
+<dialog id="review-dialog" aria-labelledby="review-title"><form method="dialog"><h2 id="review-title">Review</h2><div id="changes"></div><button type="submit">Close</button></form></dialog>
 <dialog id="draft-dialog" aria-labelledby="draft-title" aria-describedby="draft-preview"><h2 id="draft-title">Open draft</h2><p id="draft-preview"></p><button id="draft-cancel" type="button" autofocus>Cancel</button><button id="draft-replace" type="button" disabled>Replace local draft</button></dialog>
 <script type="module" src="startup.mjs"></script>
 </body>

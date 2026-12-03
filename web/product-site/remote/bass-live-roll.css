@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* The source strip sits above the existing Draft roll, never alongside it. */
 #roll-view[data-bass-roll-source]{flex-direction:column;gap:4px}
-#roll-view[data-bass-roll-source=firmware]>.roll-panel{display:none}
+/* LIST 17: Live edits on the same R22 roll as Draft; the source strip, status and step fields sit above it. */
 .bass-live-roll{min-width:0;min-height:0;padding:4px}
-#roll-view[data-bass-roll-source=firmware]>.bass-live-roll{flex:1;overflow:auto;overscroll-behavior:contain}
+#roll-view[data-bass-roll-source=firmware]>.bass-live-roll{flex:none;max-height:45%;overflow:auto;overscroll-behavior:contain}
 #roll-view[data-bass-roll-source=draft]>.bass-live-roll{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bass-live-roll header,.bass-live-pages,.bass-live-fields{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
 .bass-live-roll p{margin:5px 0;color:var(--muted)}

@@ -33,29 +33,33 @@ const idOf=(group,c)=>'source-sound/'+group.bank+'/'+group.bassSlot+'|'+[c.kind,
 function nativeInput(id,value,occurrence){return Object.assign(new Node(),{value:String(value),dataset:{nativeParam:id,param:id,...(occurrence===undefined?{}:{paramOccurrence:String(occurrence)})}})}
 function input(x,t,type='input'){x.get('other-view').emit(type,{target:t})}
 function changes(x){x.press('review');return x.get('changes').textContent}
-test('FunkyBeats synth input commits one raw draft and supports shared Undo/Redo',async()=>{
+// DAW map (2026-12-01): every Sound control is one label + glyph + value card driven by the shared
+// drag / wheel / +/- gesture; the card commits one raw Draft value and shares Undo/Redo.
+const card=(id,occurrence)=>Object.assign(new Node(),{dataset:{param:id,...(occurrence===undefined?{}:{paramOccurrence:String(occurrence)})}});
+const nudge=(x,t,up=true)=>x.get('other-view').emit('keydown',{key:up?'+':'-',target:t,preventDefault(){}});
+test('FunkyBeats synth WAVE card commits one raw draft and supports shared Undo/Redo',async()=>{
  const x=await boot();x.view('sound');
- const g=data.contexts.find(g=>g.bank==='CHICAGO'&&g.bassSlot===0),c=g.controls.find(c=>c.name.toUpperCase()==='WAVE'),id=idOf(g,c),next=c.raw<c.max?c.raw+1:c.raw-1,t=nativeInput(id,next);
- assert.match(x.get('other-view').innerHTML,/funkybeats-typed-param/);
- input(x,t);input(x,t,'change');assert.notEqual(changes(x),'No changes.');
+ const g=data.contexts.find(g=>g.bank==='CHICAGO'&&g.bassSlot===0),c=g.controls.find(c=>c.name.toUpperCase()==='WAVE'),id=idOf(g,c);
+ assert.ok(x.get('other-view').innerHTML.includes('class="fwc" data-param="'+id+'"'));
+ nudge(x,card(id),c.raw<c.max);assert.notEqual(changes(x),'No changes.');
  x.press('undo');assert.equal(changes(x),'No changes.');x.press('redo');assert.notEqual(changes(x),'No changes.');
 });
 test('FunkyBeats mixer fader commits its source-domain value without firmware access',async()=>{
- const x=await boot();x.view('mix');assert.equal((x.get('other-view').innerHTML.match(/class="mixer-fader"/g)||[]).length,5);
+ const x=await boot();x.view('mix');assert.equal((x.get('other-view').innerHTML.match(/class="fwc fader"/g)||[]).length,5);
  const components=JSON.parse(fs.readFileSync(new URL('components.json',base),'utf8')),screen=components.screens.find(s=>s.path.endsWith('/mix-parts-live.svg')),c=screen.controls[0],id=screen.path+'|'+c.identity;
- const m=x.get('other-view').innerHTML.match(/class="mixer-fader"[^>]*value="(\d+)"/);assert.ok(m);const before=Number(m[1]),t=nativeInput(id,before===127?126:before+1,0);
- input(x,t);input(x,t,'change');assert.notEqual(changes(x),'No changes.');x.press('undo');assert.equal(changes(x),'No changes.');
+ assert.ok(x.get('other-view').innerHTML.includes('data-param="'+id+'" data-param-occurrence="0"'));
+ nudge(x,card(id,0),Number(c.context.raw)<127);assert.notEqual(changes(x),'No changes.');x.press('undo');assert.equal(changes(x),'No changes.');
 });
 test('FunkyBeats native preview is cancelled when navigation interrupts editing',async()=>{
  const x=await boot();x.view('sound');const g=data.contexts.find(g=>g.bank==='CHICAGO'&&g.bassSlot===0),c=g.controls.find(c=>c.name.toUpperCase()==='WAVE'),t=nativeInput(idOf(g,c),c.raw<c.max?c.raw+1:c.raw-1);
  input(x,t);x.view('patterns');assert.equal(Number(t.value),c.raw);assert.equal(changes(x),'No changes.');assert.equal((x.get('other-view').innerHTML.match(/data-launch-part=/g)||[]).length,160);
 });
 test('owner visual corrections: sound uses concise heading and captured units; projects show real local work actions',async()=>{
- const x=await boot();x.view('sound');assert.doesNotMatch(x.get('other-view').innerHTML,/local bank preview/i);assert.match(x.get('other-view').innerHTML,/14 %/);
+ const x=await boot();x.view('sound');assert.doesNotMatch(x.get('other-view').innerHTML,/local bank preview/i);assert.match(x.get('other-view').innerHTML,/14%/);
  x.view('files');assert.match(x.get('other-view').innerHTML,/data-project-action="save"/);assert.match(x.get('other-view').innerHTML,/data-project-action="open"/);assert.match(x.get('other-view').innerHTML,/notes/);
 });
 test('owner visual corrections: Mix has labeled controls instead of captured CPU telemetry',async()=>{
- const x=await boot();x.view('mix');assert.doesNotMatch(x.get('other-view').innerHTML,/CPU/);assert.match(x.get('other-view').innerHTML,/Master/);assert.equal((x.get('other-view').innerHTML.match(/class="mixer-fader"/g)||[]).length,5);
+ const x=await boot();x.view('mix');assert.doesNotMatch(x.get('other-view').innerHTML,/CPU/);assert.match(x.get('other-view').innerHTML,/Master/);assert.equal((x.get('other-view').innerHTML.match(/class="fwc fader"/g)||[]).length,5);
 });
 test('Mix family retains all28 captured native controls across reachable modes',async()=>{
  const x=await boot();x.view('mix');let html='';for(const mode of['levels','pan','sends','fx']){const target=Object.assign(new Node(),{dataset:{mixMode:mode}});x.get('other-view').emit('click',{target});html+=x.get('other-view').innerHTML;}

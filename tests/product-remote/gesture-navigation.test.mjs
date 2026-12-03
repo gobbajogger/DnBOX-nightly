@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import {SequenceDraft} from '../../web/product-site/remote/sequence.mjs';
 import {RollGesture} from '../../web/product-site/remote/roll.mjs';
 import {bindRollPointers} from '../../web/product-site/remote/workspace.mjs';
-function setup(){
+function setup(mode='auto'){
  const model=new SequenceDraft({trace:{sampleRate:44100,endSample:16000,events:[]}});
  const id=model.add({track:'chicago',note:60,start:1000,end:3000});
  const listeners={},captured=new Set();let scale=1;
  const viewport={scrollLeft:100,scrollTop:100,addEventListener:(n,f)=>listeners[n]=f,removeEventListener:n=>delete listeners[n],setPointerCapture:id=>captured.add(id),hasPointerCapture:id=>captured.has(id),releasePointerCapture:id=>captured.delete(id),getBoundingClientRect:()=>({left:0,top:0})};
  const gesture=new RollGesture(model,{select:id=>model.selectIds([id])});
- const binding=bindRollPointers(viewport,{gesture,mode:()=> 'auto',point:e=>({sample:e.clientX*10,note:60}),paint:()=>{},getScale:()=>scale,setScale:v=>{scale=v;},remove:id=>{model.selectIds([id]);model.deleteSelected();}});
+ const binding=bindRollPointers(viewport,{gesture,mode:()=>mode,point:e=>({sample:e.clientX*10,note:60}),paint:()=>{},getScale:()=>scale,setScale:v=>{scale=v;},remove:id=>{model.selectIds([id]);model.deleteSelected();}});
  const event=(name,x,y=40,pointerId=1,note=null,time=100)=>listeners[name]({button:0,pointerId,clientX:x,clientY:y,timeStamp:time,preventDefault(){},target:{closest:s=>s==='[data-note]'&&note?{dataset:{note}}:null}});
  return {model,id,viewport,event,scale:()=>scale,listeners,binding};
 }
@@ -34,8 +34,8 @@ test('pinch preserves draft-compatible quarter-step zoom',()=>{
  const s=setup();s.event('pointerdown',100);s.event('pointerdown',200,40,2);s.event('pointermove',237,40,2);assert.equal(s.scale(),1.25);
 });
 
-test('lifecycle cancel clears viewport owners before next draw',()=>{
- const s=setup(),before=s.model.notes.length;s.event('pointerdown',100);s.event('pointerdown',200,40,2);s.binding.cancel();s.event('pointerdown',300,40,3);s.event('pointerup',300,40,3);assert.equal(s.model.notes.length,before+1);
+test('lifecycle cancel clears viewport owners before next draw (Draw on)',()=>{
+ const s=setup('draw-on'),before=s.model.notes.length;s.event('pointerdown',100);s.event('pointerdown',200,40,2);s.binding.cancel();s.event('pointerdown',300,40,3);s.event('pointerup',300,40,3);assert.equal(s.model.notes.length,before+1);
 });
 test('modeless note body moves rather than resizing end',()=>{
  const s=setup(),before=s.model.notes[0];s.event('pointerdown',150,40,1,s.id);s.event('pointermove',200,40,1,s.id);s.event('pointerup',200,40,1,s.id);

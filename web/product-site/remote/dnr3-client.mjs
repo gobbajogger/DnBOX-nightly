@@ -46,9 +46,10 @@ export class Dnr3Client {
     p.done(reply);
   }
   refused(result) { this.pending?.done(null, new Dnr3Unavailable(result === -3 ? 'This firmware has no DNR3 handler' : `SysEx refused (${result})`)); }
-  request(op, fields = {}, {allow = [], retry = true} = {}) {
+  request(op, fields = {}, {allow = [], retry = true, canSend} = {}) {
     const run = () => new Promise((resolve, reject) => {
       if (this.closed) { reject(Error('DNR3 client closed')); return; }
+      if (canSend && !canSend()) { reject(Error('DNR3 session changed')); return; }
       const seq = this.nextSeq(), frame = d.encodeRequest(op, seq, fields);
       let tries = 0, timer = null;
       const p = {seq, op, done: (reply, error) => {
@@ -92,7 +93,7 @@ export class Dnr3Client {
     if (!this.has(d.CAP.SYNTH_OWNER)) return Promise.reject(new Dnr3Unavailable('Firmware cannot confirm the synth owner'));
     return this.request(d.OP.SYNTH_OWNER, {epoch:this.epoch,slot}, {retry:false}).then(r=>r.fields);
   }
-  paramSet(addr, value, expect = d.KEEP, {bank,retry,ownerGeneration} = {}) {
+  paramSet(addr, value, expect = d.KEEP, {bank,retry,ownerGeneration,canSend} = {}) {
     if (bank!==undefined && !this.has(d.CAP.BASS_BANK_GUARD)) return Promise.reject(new Dnr3Unavailable('Firmware cannot guard the live bass bank'));
     const typed=addr.kind===112||addr.kind===113;
     if (typed && (!this.has(d.CAP.TYPED_SYNTH) || !this.has(d.CAP.SYNTH_OWNER) || bank===undefined ||
@@ -101,7 +102,7 @@ export class Dnr3Client {
     if(!typed&&ownerGeneration!==undefined)
       return Promise.reject(new Dnr3Unavailable('Owner token requires a typed synth control'));
     return this.request(d.OP.PARAM_SET, {epoch: this.epoch, ...addr, expect, value, expect_bank:bank,
-      owner_generation:ownerGeneration}, {retry:typed?false:retry});
+      owner_generation:ownerGeneration}, {retry:typed?false:retry,canSend});
   }
   stepGet(part, pat, step, track) { return this.request(d.OP.STEP_GET, {part, pat, step, track}).then(r => r.fields); }
   stepSet(part, pat, step, record, expectCrc = d.KEEP) { return this.request(d.OP.STEP_SET, {epoch: this.epoch, part, pat, step, expect_crc: expectCrc, record}); }

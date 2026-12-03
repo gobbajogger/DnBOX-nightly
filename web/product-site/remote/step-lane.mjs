@@ -49,8 +49,17 @@ export class StepLaneGesture{
  cancelPointer(owner){this.owners.delete(owner);this.cancel(false);}
 }
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function renderStepSliders(groups,{kind='velocity',base=n=>n.note,selected=null}={}){
+// perNote (roll Velocity / Chance lane): every note has its own marker, so a chord step shows one marker per note,
+// side by side in that step (lowest pitch first). Dragging a marker changes only its note.
+function noteMarkers(step,notes,count,{kind,base,selected}){
+ const ordered=[...notes].sort((a,b)=>a.note-b.note||a.start-b.start),w=100/count/ordered.length;
+ return ordered.map((n,k)=>{const value=laneText(kind,n,base(n)),level=laneFraction(kind,n,base(n)),ok=supports([n],kind);
+  const label=`Step ${step+1}, note ${k+1} of ${ordered.length}, ${kind} ${value||'empty'}`;
+  return `<button class="step-slider note-marker" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(level*100)}" aria-valuetext="${escape(value||'empty')}" data-lane-step="${step}" data-lane-note="${escape(n.id)}"${ok?` data-select="${escape(n.id)}"`:' disabled'} style="left:${(step/count*100+k*w).toFixed(4)}%;width:${w.toFixed(4)}%;--v:${level.toFixed(4)}" aria-label="${escape(label)}" aria-pressed="${n.id===selected}"><i class="step-slider-fill"></i><output>${escape(value)}</output></button>`;}).join('');
+}
+export function renderStepSliders(groups,{kind='velocity',base=n=>n.note,selected=null,perNote=false}={}){
  return groups.map(({step,notes})=>{
+  if(perNote&&notes.length)return noteMarkers(step,notes,groups.length,{kind,base,selected});
   const values=notes.map(n=>kind==='pitch'&&['drum909','drum808'].includes(n.track)?`${(n.pitchOffset??0)>0?'+':''}${n.pitchOffset??0}st`:laneText(kind,n,base(n)));
   const mixed=new Set(values).size>1,value=mixed?'Mixed':values[0]??'',active=notes.some(n=>n.id===selected),level=notes.length?notes.reduce((sum,n)=>sum+(kind==='pitch'&&['drum909','drum808'].includes(n.track)?clamp(.5+(n.pitchOffset??0)/48,0,1):laneFraction(kind,n,base(n))),0)/notes.length:0;
   const label=`Step ${step+1}, ${notes.length} notes, ${kind} ${value||'empty'}`;

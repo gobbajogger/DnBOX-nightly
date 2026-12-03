@@ -49,9 +49,9 @@ async def roll(page):
     await expect(target).to_have_attribute('aria-label', before)
 
 async def sequencer(page):
-    await page.locator('.overflow summary').click()
-    await page.locator('[data-view="drums"]').click()
-    await expect(page.locator('.overflow-list')).to_be_hidden()
+    # DAW map: 909/808 Sequence is the step grid (no separate drums view in the overflow).
+    await page.locator('[data-engine="drum909"]').click()
+    await page.locator('.tab[data-view="roll"]').click()
     cells = page.locator('.funkybeats-sequencer [data-drum-note]')
     await expect(cells).to_have_count(176)
     cell = cells.first
@@ -63,24 +63,23 @@ async def sequencer(page):
 
 async def mixer(page):
     await page.locator('[data-view="mix"]').click()
-    faders = page.locator('input.mixer-fader[data-native-param]')
+    # DAW map: one mixer; part-coloured LEVEL faders are cards nudged with +/-.
+    faders = page.locator('.mixer .fwc.fader')
     await expect(faders).to_have_count(5)
     slider = faders.first
-    before = await slider.input_value()
-    await slider.press('ArrowRight')
-    await expect(slider).not_to_have_value(before)
-    after = await slider.input_value()
+    before = await slider.locator('output').text_content()
+    await slider.focus(); await slider.press('+')
+    await expect(slider.locator('output')).not_to_have_text(before)
+    after = await slider.locator('output').text_content()
     await page.locator('[data-view="roll"]').click()
     await page.locator('[data-view="mix"]').click()
-    await expect(faders.first).to_have_value(after)
+    await expect(faders.first.locator('output')).to_have_text(after)
     await page.locator('#undo').click()
-    await expect(faders.first).to_have_value(before)
+    await expect(faders.first.locator('output')).to_have_text(before)
 
-    # FX controls live in the explicit FX workspace; exercise its actual navigation.
-    await page.locator('[data-mix-mode="fx"]').click()
-    await expect(page.locator('[data-mix-mode="fx"]')).to_have_attribute("aria-pressed", "true")
+    # FX Reverb and Delay are fully visible beside the strips.
     # Actual painted readout changes for an edited delay control.
-    feedback = page.locator('.mix-panel button[aria-label^="Delay FEEDBACK"]')
+    feedback = page.locator('.mix-fx button[aria-label^="DELAY FEEDBACK"]')
     canvas = feedback.locator('canvas')
     await expect(canvas).to_be_visible()
     original = await canvas.evaluate('(c) => c.toDataURL()')
@@ -92,13 +91,13 @@ async def mixer(page):
     await field.press('Enter')
     await field.blur()
     await page.wait_for_function(
-        "before => document.querySelector('.mix-panel button[aria-label^=\"Delay FEEDBACK\"] canvas').toDataURL() !== before",
+        "before => document.querySelector('.mix-fx button[aria-label^=\"DELAY FEEDBACK\"] canvas').toDataURL() !== before",
         arg=original)
     await page.locator('#undo').click()
 
 async def launcher(page):
     await page.locator('[data-view="patterns"]').click()
-    await expect(page.locator('[data-launch-part]')).to_have_count(160)
+    await expect(page.locator('[data-launch-part]')).to_have_count(80)
     cell = page.locator('[data-launch-part="0"][data-pattern="1"]')
     await cell.click()
     await expect(cell).to_have_attribute('aria-pressed', 'true')
@@ -106,18 +105,33 @@ async def launcher(page):
     await page.locator('[data-view="patterns"]').click()
     await expect(cell).to_have_attribute('aria-pressed', 'true')
     await expect(page.locator('[data-launch-part="0"][aria-pressed="true"]')).to_have_count(1)
+    # LIST 8 / 9, app.mjs wiring: assigned cells carry the Song part colour per launcher row; the current mark follows
+    # the header rule (Draft: the held target, else P1) per part, not P1 on every row.
+    song = ['#ff9628','#ff4840','#82f05a','#46cdff','#d678ff']
+    for ch,color in enumerate(song):
+        assert color in (await page.locator(f'[data-launch-part="{ch}"][data-pattern="0"]').get_attribute('style') or ''), ch
+    await expect(cell).to_have_attribute('data-current','true')
+    await expect(page.locator('[data-launch-part="0"][data-pattern="0"]')).not_to_have_attribute('data-current','true')
+    for ch in (1,2,3,4):
+        await expect(page.locator(f'[data-launch-part="{ch}"][data-pattern="0"]')).to_have_attribute('data-current','true')
+        await expect(page.locator(f'[data-launch-part="{ch}"][data-current="true"]')).to_have_count(1)
+    other = page.locator('[data-launch-part="3"][data-pattern="4"]')
+    await other.click()
+    await expect(other).to_have_attribute('data-current','true')
+    await expect(page.locator('[data-launch-part="3"][data-current="true"]')).to_have_count(1)
 
 async def synth(page):
     await page.locator('[data-engine="chicago"]').click()
     await page.locator('[data-view="sound"]').click()
-    slider = page.locator('.funkybeats-typed-unit input[data-native-param]').first
+    # DAW map: Sound controls are label + glyph + value + unit cards; + nudges, Undo restores.
+    slider = page.locator('#other-view .fwc[data-param]').first
     await expect(slider).to_be_visible()
-    before = await slider.input_value()
-    await slider.press('ArrowRight')
-    await expect(slider).not_to_have_value(before)
-    await expect(slider).not_to_have_attribute('aria-valuetext', '—')
+    before = await slider.locator('output').text_content()
+    await slider.focus(); await slider.press('+')
+    await expect(slider.locator('output')).not_to_have_text(before)
+    await expect(slider.locator('output')).not_to_have_text('—')
     await page.locator('#undo').click()
-    await expect(slider).to_have_value(before)
+    await expect(slider.locator('output')).to_have_text(before)
 
 async def edit_geometry(page, note):
     # Do not scroll here: that would conceal the Undo clipping regression.
@@ -133,7 +147,7 @@ async def gesture_edits(page):
     for width,height in [(844,390),(390,844),(1440,900)]:
         await page.set_viewport_size({'width':width,'height':height})
         await page.reload()
-        await page.wait_for_function('document.getElementById("status").textContent.includes("Disconnected")')
+        await page.wait_for_function('document.getElementById("status").textContent.startsWith("Draft")')
         await gesture_edits_at_size(page)
         print(f'PASS Undo + resize stable geometry {width}x{height}',flush=True)
 
@@ -170,7 +184,18 @@ async def gesture_edits_at_size(page):
     await expect(note).to_have_attribute('aria-label',before)
     empty = await page.locator('#roll-scroll').evaluate("e=>{const r=e.getBoundingClientRect();for(let y=r.y+10;y<r.bottom-12;y+=15)for(let x=r.x+20;x<r.right-30;x+=25){const t=document.elementFromPoint(x,y);if(t?.closest('#roll-grid')&&!t.closest('[data-note]'))return{x,y};}throw Error('No empty visible roll cell');}")
     count = await page.locator('#roll-grid .note').count()
+    # LIST 17 (Ableton Live 12 manual, Editing MIDI): Draw off, a drag on empty selects a span and adds nothing;
+    # a double-click on empty adds a note; Draw on, a drag on empty adds a note.
     await page.mouse.move(empty['x'],empty['y']); await page.mouse.down(); await page.mouse.move(empty['x']+15,empty['y'],steps=3); await page.mouse.up()
+    await expect(page.locator('#roll-grid .note')).to_have_count(count)
+    await page.mouse.dblclick(empty['x'],empty['y'])
+    await expect(page.locator('#roll-grid .note')).to_have_count(count+1)
+    await page.locator('#undo').click()
+    await expect(page.locator('#roll-grid .note')).to_have_count(count)
+    await page.mouse.click(empty['x'],empty['y'])
+    actions=page.get_by_role('button',name='Roll actions')
+    await actions.click()
+    await page.get_by_role('button',name='Add at cursor').click()
     await expect(page.locator('#roll-grid .note')).to_have_count(count+1)
     await page.locator('#undo').click()
     await expect(page.locator('#roll-grid .note')).to_have_count(count)
@@ -244,9 +269,8 @@ async def gesture_navigation(page):
     assert await page.locator('#roll-grid .note').evaluate_all('(ns)=>ns.map(n=>n.getAttribute("aria-label"))') == snapshot
     await client.detach()
     zoomed_width = await page.locator('#roll-grid').evaluate('(e)=>e.offsetWidth')
-    await page.locator('.overflow summary').click()
     async with page.expect_download() as requested:
-        await page.locator('#draft-save').click()
+        await page.evaluate("document.getElementById('draft-save').click()")
     download = await requested.value
     draft = Path(await download.path()).read_bytes()
     await page.locator('#zoom').evaluate('(el)=>{el.value="1";el.dispatchEvent(new Event("input"))}')
@@ -311,13 +335,12 @@ async def no_tool_row(page):
     await page.screenshot(path=str(screenshots / '1440x900.png'))
 
 async def draft_state(page):
-    menu = page.locator('.overflow')
-    if not await menu.evaluate('e=>e.open'):
-        await page.locator('.overflow summary').click()
+    # DAW map: Save lives once, on Projects; the helper triggers that same shared Save action without leaving the page.
+    # Chromium drops an 11th download inside about a second, so the helper paces itself the way the old menu clicks did.
     async with page.expect_download() as requested:
-        await page.locator('#draft-save').click()
+        await page.evaluate("document.getElementById('draft-save').click()")
     result = json.loads(Path(await (await requested.value).path()).read_text())
-    await page.locator('.overflow summary').click()
+    await page.wait_for_timeout(250)
     return result
 
 async def load_draft(page, state):
@@ -333,53 +356,39 @@ async def tap_at_center(page, control):
     await page.touchscreen.tap(x, y)
 
 
+async def tap_tab(page, control):
+    # The view tab strip scrolls sideways on the narrowest phones (320 px); bring the tab in, then tap its centre.
+    await control.scroll_into_view_if_needed()
+    await tap_at_center(page, control)
+
+
 async def reachable_navigation(page):
-    menu = page.locator('.overflow')
-    more = menu.get_by_label('More actions')
-    action_list = menu.locator('.overflow-list')
+    # DAW map: no overflow menu; Save / Open / Review are reachable once, on Projects, at every phone size.
+    await expect(page.locator('.overflow')).to_have_count(0)
+    projects = page.locator('.tab[data-view="files"]')
     for width, height in [(844,390), (667,375), (320,568)]:
         await page.set_viewport_size({'width':width, 'height':height})
-        await tap_at_center(page, more)
-        rect = await action_list.bounding_box()
-        assert rect and rect['x'] >= 0 and rect['x'] + rect['width'] <= width, (width, height, rect)
-        assert rect['y'] >= 0 and rect['y'] + rect['height'] <= height, rect
-        if await action_list.evaluate('el => el.scrollHeight > el.clientHeight'):
-            client = await page.context.new_cdp_session(page)
-            x, y = rect['x'] + rect['width'] / 2, rect['y'] + rect['height'] - 25
-            await client.send('Input.dispatchTouchEvent', {'type':'touchStart', 'touchPoints':[{'x':x,'y':y}]})
-            for delta in range(20, 181, 20):
-                await client.send('Input.dispatchTouchEvent', {'type':'touchMove', 'touchPoints':[{'x':x,'y':y-delta}]})
-            await client.send('Input.dispatchTouchEvent', {'type':'touchEnd', 'touchPoints':[]})
-            await client.detach()
-            await page.wait_for_function('document.querySelector(".overflow-list").scrollTop > 0')
-        menu_song = menu.get_by_role('button', name='Song', exact=True)
-        await expect(menu_song).to_be_in_viewport(ratio=1)
-        await tap_at_center(page, menu_song)
-        await expect(page.get_by_role('button', name='Add launch selection')).to_be_visible()
-        await expect(action_list).to_be_hidden()
-
-        await tap_at_center(page, more)
-        await menu.get_by_role('button', name='Review', exact=True).focus()
+        await tap_tab(page, projects)
+        for name in ('Save', 'Open', 'Review'):
+            await expect(page.locator('#other-view').get_by_role('button', name=name, exact=True)).to_be_in_viewport(ratio=1)
+        review = page.locator('#other-view').get_by_role('button', name='Review', exact=True)
+        await tap_at_center(page, review)
+        await expect(page.locator('#review-dialog')).to_be_visible()
         await page.keyboard.press('Escape')
-        await expect(action_list).to_be_hidden()
-        await expect(more).to_be_focused()
+        await expect(page.locator('#review-dialog')).to_be_hidden()
+        await expect(review).to_be_focused()
 
-        await tap_at_center(page, more)
-        await tap_at_center(page, page.get_by_role('button', name='Patterns & Song'))
-        await expect(action_list).to_be_hidden()
-        await tap_at_center(page, page.get_by_role('button', name='Song', exact=True))
-        await expect(page.get_by_role('button', name='Add launch selection')).to_be_visible()
-        await tap_at_center(page, page.get_by_role('button', name='Patterns', exact=True))
-        await expect(page.locator('[data-launch-part]')).to_have_count(160)
+        await tap_tab(page, page.locator('.tab[data-view="song"]'))
+        await expect(page.locator('#song-add')).to_be_visible()
+        await tap_tab(page, page.locator('.tab[data-view="patterns"]'))
+        await expect(page.locator('[data-launch-part]')).to_have_count(80)
 
         for kit in ['909','808']:
             await tap_at_center(page, page.get_by_role('button', name=kit, exact=True))
-            await tap_at_center(page, page.get_by_role('button', name='Sequence', exact=True))
+            await tap_tab(page, page.get_by_role('button', name='Sequence', exact=True))
             await expect(page.locator('[data-drum-note]')).to_have_count(176)
-            await tap_at_center(page, page.get_by_role('button', name='Notes', exact=True))
-            await expect(page.get_by_label('Piano roll')).to_be_visible()
-            await tap_at_center(page, page.get_by_role('button', name='Steps', exact=True))
-            await expect(page.locator('[data-drum-note]')).to_have_count(176)
+            # DAW map: no 909/808 Notes piano roll; the 11x16 step grid is the drum editor.
+            await expect(page.get_by_role('button', name='Notes', exact=True)).to_have_count(0)
 
 
 async def keyboard_note_navigation(page):
@@ -434,16 +443,14 @@ async def redraw_keyboard_focus(page):
     await expect(cell).to_be_in_viewport()
     lane = page.locator('[data-lane-cycle]')
     await lane.press('Space')
-    await expect(lane).to_have_accessible_name('CHANCE')
+    await expect(lane).to_have_accessible_name(re.compile(r'^CHANCE\b'))
     await expect(lane).to_be_focused()
-    voice = page.get_by_role('combobox', name='Sound voice')
-    await voice.focus()
-    await voice.select_option('1')
-    await expect(voice).to_have_value('1')
-    await expect(voice).to_be_focused()
+    # DAW map: the voice is picked from its row name in the grid, not a separate select.
+    await page.locator('[data-select-voice="1"]').click()
+    await expect(page.locator('[data-select-voice="1"]').locator('xpath=ancestor::*[contains(@class,"seq-row")][1]')).to_have_class(re.compile(r'\bsel\b'))
 
-    await page.get_by_role('button', name='BASS A', exact=True).click()
-    await page.get_by_role('button', name='Sound', exact=True).click()
+    await page.locator('[data-engine="chicago"]').click()
+    await page.locator('.tab[data-view="sound"]').click()
     bank = page.get_by_role('combobox', name='Engine')
     await bank.focus()
     await bank.select_option('JUNO')
@@ -452,18 +459,19 @@ async def redraw_keyboard_focus(page):
 
 
 async def motion_keyboard_selection(page):
-    await page.get_by_label('More actions').click()
-    await page.get_by_role('button', name='Motion', exact=True).click()
-    step = page.get_by_role('spinbutton', name='Step')
-    value = page.get_by_role('spinbutton', name='Value')
-    undo = page.locator('#motion-undo')
+    # DAW map: Motion is the labeled MIAMI WAVE lane under the Bass B roll (one transport Undo).
+    await page.locator('.tab[data-view="locks"]').click()
+    await expect(page.locator('#roll-view')).to_be_visible()
+    await expect(page.locator('[data-engine="miami"]')).to_have_attribute('aria-pressed', 'true')
+    lane = page.locator('#roll-motion')
+    await expect(lane).to_contain_text('WAVE')
+    undo = page.locator('#undo')
     for number, key in [(6,'Enter'), (9,'Space')]:
         cell = page.get_by_role('button', name=f'Step {number}, unset', exact=True)
         await cell.press(key)
         await expect(cell).to_be_focused()
         await expect(cell).to_have_attribute('aria-pressed', 'true')
-        await expect(step).to_have_value(str(number))
-        await expect(value).to_have_value('')
+        await expect(page.locator('#motion-readout')).to_have_text(f'Step {number} · unset')
         await expect(undo).to_be_disabled()
 
 
@@ -475,14 +483,21 @@ async def step_roll(page):
     await load_draft(page, state)
     before = (await draft_state(page))['notes']
     cell = page.locator('#velocity [data-lane-step="0"]')
-    await expect(page.locator('#velocity [data-lane-step]')).to_have_count(16)
-    await expect(cell).to_have_attribute('aria-label', re.compile('2 notes.*Mixed'))
+    # LIST 17 (Ableton Live 12 manual, Editing MIDI): Velocity and Chance have one marker per note, so the chord step has two.
+    await expect(page.locator('#velocity [data-lane-step]')).to_have_count(17)
+    await expect(cell).to_have_count(2)
+    marker = page.locator(f'#velocity [data-lane-note="{chord["id"]}"]')
+    await expect(marker).to_have_attribute('aria-valuetext','80')
+    await expect(page.locator(f'#velocity [data-lane-note="{first["id"]}"]')).not_to_have_attribute('aria-valuetext','80')
     for kind, key in [('velocity','velocity'),('chance','chance'),('pan','pan'),('pitch','note')]:
         await page.locator('#lane-kind').evaluate('(e,k)=>{e.value=k;e.dispatchEvent(new Event("change"))}',kind)
         original = (await draft_state(page))['notes']
-        await cell.press('ArrowDown' if kind=='chance' else 'ArrowUp')
+        per_note = kind in ('velocity','chance')
+        if not per_note:
+            await expect(cell).to_have_attribute('aria-label', re.compile('2 notes'))
+        await (marker if per_note else cell).press('ArrowDown' if kind=='chance' else 'ArrowUp')
         edited = (await draft_state(page))['notes']
-        ids = {first['id'],chord['id']}
+        ids = {chord['id']} if per_note else {first['id'],chord['id']}
         for old,new in zip(original,edited):
             if old['id'] in ids:
                 assert old.get(key) != new.get(key), (kind,old,new)
@@ -496,19 +511,17 @@ async def step_roll(page):
         await page.locator('#undo').click()
     assert (await draft_state(page))['notes'] == before
     await page.locator('#lane-kind').evaluate('(e)=>{e.value="velocity";e.dispatchEvent(new Event("change"))}')
-    await cell.scroll_into_view_if_needed()
+    await marker.scroll_into_view_if_needed()
     track = await page.locator('#velocity .lane-track').bounding_box()
     lane_box = await page.locator('#velocity').bounding_box()
-    x0 = track['x']+track['width']/32
-    x4 = track['x']+track['width']*4.5/16
-    await page.mouse.move(x0,lane_box['y']+lane_box['height']-10)
+    # Draw off: a marker drag changes only its own note, even when the pointer crosses into other steps.
+    mb = await marker.bounding_box()
+    await page.mouse.move(mb['x']+mb['width']/2,lane_box['y']+lane_box['height']-10)
     await page.mouse.down()
-    await page.mouse.move(x4,lane_box['y']+10,steps=1)
+    await page.mouse.move(track['x']+track['width']*4.5/16,lane_box['y']+10,steps=3)
     await page.mouse.up()
-    ramp = (await draft_state(page))['notes']
-    changed = [(a,b) for a,b in zip(before,ramp) if a!=b]
-    assert len(changed)>=3, changed
-    assert {b['velocity'] for a,b in changed if a['id'] in {first['id'],chord['id']}}=={1}
+    one = (await draft_state(page))['notes']
+    assert [b['id'] for a,b in zip(before,one) if a!=b]==[chord['id']], [(a,b) for a,b in zip(before,one) if a!=b]
     await page.locator('#undo').click()
     assert (await draft_state(page))['notes']==before
     await page.locator('#lane-kind').evaluate('(e)=>{e.value="pan";e.dispatchEvent(new Event("change"))}')
@@ -545,7 +558,7 @@ async def step_drums(page):
         await expect(cells).to_have_count(16)
         if kit=='808':
             await expect(page.locator('#drum-lane [data-lane-step]:disabled')).to_have_count(16)
-            await page.locator('#sound-voice').select_option('1')
+            await page.locator('[data-select-voice="1"]').click()  # DAW map: pick the voice from its row
         cell = page.locator('#drum-lane [data-lane-step]:not(:disabled)').first
         before = (await draft_state(page))['notes']
         for _ in range(4):
@@ -560,9 +573,8 @@ async def step_drums(page):
                 assert (a['note'],a['start'],a['end'])==(b['note'],b['start'],b['end'])
                 if kind=='pitch': assert b['pitchOffset']==1
             if kind=='pitch':
-                await page.get_by_role('button', name='Notes', exact=True).click()
-                await expect(page.locator('#lane-value')).to_have_text('+1st')
-                await page.get_by_role('button', name='Steps', exact=True).click()
+                # DAW map: no 909/808 Notes roll; pitch stays a lane under the steps.
+                await expect(page.locator('#drum-lane')).to_contain_text('+1')
             await page.locator('#undo').click()
             assert (await draft_state(page))['notes']==before
             await page.locator('[data-lane-cycle]').click()
@@ -604,10 +616,10 @@ async def thin_step_lanes(page):
         await page.screenshot(path=str(target/f'{width}x{height}.png'))
 
 async def full_envelopes(page):
+    # DAW map: the envelope is a numbered firmware section of four label + glyph + value + unit cards.
     await page.locator('[data-view="sound"]').click()
-    graph = page.locator('#other-view .envelope-graph')
-    root = page.locator('#other-view .envelope-controls')
-    buttons = root.locator('.envelope-stage')
+    root = page.locator('#other-view .fw-section', has=page.locator('h3', has_text='ENVELOPE'))
+    buttons = root.locator('.fwc[data-param]')
     for part in ['chicago','miami']:
         await page.locator('[data-engine="'+part+'"]').click()
         for bank in ['CHICAGO','JUNO']:
@@ -615,37 +627,30 @@ async def full_envelopes(page):
             await expect(buttons).to_have_count(4)
             for width,height in [(390,844),(844,390),(1440,900)]:
                 await page.set_viewport_size({'width':width,'height':height})
-                assert (await graph.bounding_box())['width'] >= (await root.bounding_box())['width'] - 18
+                await expect(root).to_be_visible()
             for button in await buttons.all():
-                before = await graph.screenshot()
-                original_shape = await graph.locator('path').get_attribute('d')
                 initial = await button.locator('output').inner_text()
+                start = await button.evaluate("e=>e.style.getPropertyValue('--v')")
                 await button.press('Enter')
                 field = page.locator('#parameter-value')
                 await field.fill('115')
                 await field.press('Enter')
-                await expect(button.locator('output')).to_have_text('91%')
-                assert await graph.screenshot() != before
+                await expect(button.locator('output')).not_to_have_text(initial)
+                assert await button.evaluate("e=>e.style.getPropertyValue('--v')") != start
                 await page.locator('#undo').click()
                 await expect(button.locator('output')).to_have_text(initial)
-                assert await graph.locator('path').get_attribute('d') == original_shape
-            await buttons.first.press('ArrowRight')
+            await buttons.first.focus(); await buttons.first.press('+')
             saved = await draft_state(page)
-            shape = await graph.locator('path').get_attribute('d')
+            shown = await buttons.first.locator('output').inner_text()
             await load_draft(page,saved)
-            assert shape == await graph.locator('path').get_attribute('d')
-    await page.locator('#sound-bank').select_option('MIAMI')
-    await expect(graph).to_have_count(0)
+            await expect(buttons.first.locator('output')).to_have_text(shown)
 
 async def break_and_tape(page):
     await page.locator('[data-engine="breaks"]').click()
     await expect(page.locator('[data-break-step]')).to_have_count(16)
-    await expect(page.locator('#break-sequence [data-action="play"]')).to_have_count(5)
-    preview = page.locator('#break-sequence [data-action="play"]').first
-    await preview.click()
-    await expect(preview).to_have_attribute('aria-pressed','true')
-    await expect(preview).to_have_attribute('aria-pressed','false',timeout=7000)
-    await expect(preview).to_have_text('Play')
+    # Browser sample previews stay outside the firmware steps and holds surface.
+    await expect(page.locator('#break-sequence .break-editor [data-action="play"]')).to_have_count(0)
+    await expect(page.locator('#break-sequence .break-editor')).not_to_contain_text('Starting break')
     await expect(page.locator('[data-break-loop="0"][data-break-value=""]')).to_have_attribute('aria-pressed','true')
     await page.locator('[data-break-slot="0"] summary').click()
     await page.locator('[data-break-loop="0"][data-break-value="personal-br1-zone2"]').click()
@@ -659,9 +664,7 @@ async def break_and_tape(page):
     await expect(page.locator('[data-break-step="15"]')).to_have_attribute('data-value','0')
     await page.locator('#redo').click()
     await expect(page.locator('[data-break-step="15"]')).to_have_attribute('data-value','32')
-    await page.locator('[data-view="mix"]').click()
-    await page.locator('[data-mix-mode="fx"]').click()
-    await expect(page.locator('[data-mix-mode="fx"]')).to_have_attribute('aria-pressed', 'true')
+    await page.locator('[data-view="mix"]').click()  # DAW map: FX are always visible beside the mixer
     wear = page.locator('button[data-mix-param-label="Tape Wear"]')
     await expect(wear.locator('output')).to_have_text('50%')
     painted = await wear.locator('canvas').evaluate('el => el.toDataURL()')
@@ -690,29 +693,209 @@ async def break_and_tape(page):
     await expect(page.locator('[data-break-step="15"]')).to_have_attribute('data-value','0')
     await expect(page.locator('[data-break-loop="0"][data-break-value=""]')).to_have_attribute('aria-pressed','true')
     assert not await page.locator('#roll-view').is_visible()
-    await page.get_by_label('More actions').click()
-    await page.locator('[data-break-view="notes"]').click()
-    await expect(page.locator('.overflow-list')).to_be_hidden()
-    legacy = page.locator('[data-note="draft998"]')
-    await expect(legacy).to_be_visible()
-    await legacy.press('ArrowUp')
+    # DAW map: BREAK Sequence is the 16 slice + HIT view only; there is no BREAK Notes roll.
+    await expect(page.locator('[data-break-view]')).to_have_count(0)
+    await expect(page.locator('[data-note="draft998"]')).to_be_hidden()
     legacy_file = await draft_state(page)
-    assert next(n for n in legacy_file['notes'] if n['id']=='draft998')['note'] == 61
+    assert next(n for n in legacy_file['notes'] if n['id']=='draft998')['note'] == 60  # kept untouched in the Draft
     assert 'breakSequence' not in legacy_file
-    await page.locator('[data-break-view="slices"]').click()
     await page.locator('[data-engine="chicago"]').click()
     await expect(page.locator('#roll-view')).to_be_visible()
     await page.locator('#connect').click()
-    await expect(page.locator('#conn-state')).to_have_text('Disconnected')
-    await page.route('**/sample-contract.json', lambda route:route.fulfill(status=200,body='{}'))
+    await expect(page.locator('#conn-state')).to_have_text(re.compile(r'^Draft( · .+)?$'))
     await page.locator('[data-engine="breaks"]').click()
-    await expect(page.locator('#break-sequence')).to_contain_text('Starting break audio previews unavailable')
-    await expect(page.locator('#break-sequence [data-action="play"]')).to_have_count(0)
+    await expect(page.locator('#break-sequence .break-editor')).not_to_contain_text('Starting break')
+    await expect(page.locator('#break-sequence .break-editor [data-action="play"]')).to_have_count(0)
     await page.locator('[data-break-step="2"]').click()
     await page.locator('[data-break-open-slices]').click()
     await page.locator('[data-break-slice="6"]').click()
     await expect(page.locator('[data-break-step="2"]')).to_have_attribute('data-value','6')
     assert await page.locator('#apply').count() == 0
+
+async def draft_arp_navigation(page):
+    # Pass22 s18 was Miami Sequence + WAVE, not ARP. Use all source-backed ARP engines,
+    # and explicitly prove that Miami does not advertise an ARP shortcut.
+    for width, height in [(844,390), (390,844), (1024,640)]:
+        await page.set_viewport_size({'width':width, 'height':height})
+        await page.locator('[data-engine="chicago"]').click()
+        await page.locator('.tab[data-view="sound"]').click()
+        for engine in ['CHICAGO', 'SUPERJ6', 'SYNTH ONE']:
+            await page.locator('#sound-bank').select_option(label=engine)
+            await page.locator('.tab[data-view="roll"]').click()
+            arp = page.locator('#open-synth-sequence')
+            await expect(arp).to_be_visible()
+            await expect(arp).to_have_attribute('aria-controls', 'other-view')
+            await arp.press('Enter')
+            await expect(page.locator('.tab[data-view="sound"]')).to_have_attribute('aria-current', 'page')
+            section = page.locator('#other-view .daw-sound .fw-section.current')
+            await expect(section).to_have_attribute('aria-label', re.compile(r'^\d+ ARP'))
+            card = section.locator('.fwc[data-param]').first
+            await expect(card).to_be_focused()
+            await expect(card).to_be_in_viewport()
+            await expect(page.locator('#live-synth-sequence')).to_be_hidden()
+            await page.locator('.tab[data-view="roll"]').click()
+            await page.locator('.tab[data-view="sound"]').click()
+        await page.locator('#sound-bank').select_option(label='MIAMI')
+        await page.locator('.tab[data-view="roll"]').click()
+        await expect(page.locator('#open-synth-sequence')).to_be_hidden()
+        await page.locator('#open-synth-sequence').evaluate('el => el.click()')
+        await expect(page.locator('#roll-view')).to_be_visible()
+
+
+async def connection_notice_layout(page):
+    # Pass22 s63 at 844x390: no three-line permission-error message and no
+    # new row that takes space from the last pitch or lane. Mock MIDI only.
+    await page.set_viewport_size({'width':844, 'height':390})
+    await page.evaluate('document.fonts.ready.then(() => true)')
+    before = await page.locator('.strip-row').bounding_box()
+    button = page.locator('#connect')
+    original_width = (await button.bounding_box())['width']
+    await button.click()
+    panel = page.locator('#connection-result')
+    await expect(page.locator('#conn-state')).to_have_text('Draft · MIDI blocked')
+    await expect(panel).to_be_visible()
+    await expect(panel).to_have_attribute('data-at', 'beside')
+    await expect(page.locator('#connection-message')).to_have_text('Browser rejected')
+    sizes = await page.evaluate("""() => {
+        const panel = document.querySelector('#connection-result');
+        const message = document.querySelector('#connection-message');
+        const heading = document.querySelector('#connection-heading');
+        const range = document.createRange();
+        range.selectNodeContents(message);
+        const box = panel.getBoundingClientRect(), text = range.getBoundingClientRect();
+        const redo = document.querySelector('#redo').getBoundingClientRect();
+        const status = document.querySelector('#conn-state').getBoundingClientRect();
+        const connect = document.querySelector('#connect').getBoundingClientRect();
+        return {lines:range.getClientRects().length, font:parseFloat(getComputedStyle(message).fontSize),
+            fits:text.top >= box.top + 2 && text.bottom <= box.bottom - 2,
+            headingFits:heading.getBoundingClientRect().top >= box.top,
+            statusClear:status.left >= redo.right + 8 && status.right <= box.left,
+            pointerClear:box.right < connect.left, buttonWidth:connect.width};
+    }""")
+    assert sizes['lines'] == 1 and sizes['font'] >= 11 and sizes['fits'], sizes
+    assert sizes['headingFits'] and sizes['statusClear'] and sizes['pointerClear'], sizes
+    assert sizes['buttonWidth'] >= 44, sizes
+    assert abs((await page.locator('.strip-row').bounding_box())['y'] - before['y']) < 1
+    await expect(page.locator('#close-connection')).to_be_focused()
+    await page.locator('#close-connection').press('Enter')
+    await expect(panel).to_be_hidden()
+    await expect(button).to_be_focused()
+    assert abs((await button.bounding_box())['width'] - original_width) < 1
+    for width,height in [(390,844),(320,568)]:
+        await page.set_viewport_size({'width':width,'height':height})
+        await button.click()
+        await expect(panel).to_be_visible()
+        await expect(panel).to_have_attribute('data-at','below')
+        await expect(page.locator('#connection-message')).to_have_text('Browser rejected')
+        bounds=await panel.bounding_box()
+        strip=await page.locator('.strip-row').bounding_box()
+        assert bounds['x']>=0 and bounds['x']+bounds['width']<=width+1, bounds
+        assert bounds['width']>=width-16 and bounds['y']+bounds['height']<=strip['y']+1, (bounds,strip)
+        assert await page.locator('#connection-message').evaluate("e => e.scrollWidth <= e.clientWidth+1")
+        await page.locator('#close-connection').click()
+        await expect(panel).to_be_hidden()
+
+
+async def sound_surface_layout(page):
+    # Pass22 evidence: every real voice, the sparse RIMSHOT, and BREAK.
+    labels=json.loads((SOURCE/'remote/firmware-labels.json').read_text())
+    def expected(part,voice):
+        pages=labels['pages'][f'PART/part{part}/sel{voice}/mix0']
+        return len({r for p in pages for r in p['refs'] if r and int(r.split(':')[0]) not in (41,42,43)})
+    async def verify(count):
+        root=page.locator('#other-view')
+        await expect(root.locator('.daw-sound .fwc')).to_have_count(count)
+        report=await root.evaluate("""e=>{
+            const b=e.getBoundingClientRect(),secs=[...e.querySelectorAll('.daw-sound .fw-section')],cards=[...e.querySelectorAll('.daw-sound .fwc')];
+            const rect=x=>x.getBoundingClientRect(),bottom=b.bottom-parseFloat(getComputedStyle(e).paddingBottom);
+            return {blank:bottom-Math.max(...secs.map(x=>rect(x).bottom)),scroll:e.scrollHeight-e.clientHeight,
+              bad:cards.filter(c=>{const r=rect(c),g=c.querySelector('.glyph');if(r.width<44||r.height<28||r.left<b.left-1||r.right>b.right+1||r.bottom>b.bottom+1)return true;if(!g||!g.childElementCount)return false;const q=rect(g);return q.width<1||q.height<1||q.left<r.left-1||q.right>r.right+1||q.top<r.top-1||q.bottom>r.bottom+1}).length};
+        }""")
+        assert report['bad']==0 and report['scroll']<=2 and abs(report['blank'])<=12, report
+    for width,height in [(1024,640),(1440,900)]:
+        await page.set_viewport_size({'width':width,'height':height})
+        for part,track in [(0,'drum909'),(1,'drum808')]:
+            await page.locator(f'[data-engine="{track}"]').click()
+            await page.locator('.tab[data-view="sound"]').click()
+            for voice in range(11):
+                await page.locator(f'[data-sound-voice="{voice}"]').click()
+                await verify(expected(part,voice))
+        await page.locator('[data-engine="breaks"]').click()
+        await page.locator('.tab[data-view="sound"]').click()
+        await verify(expected(4,0))
+    await page.set_viewport_size({'width':844,'height':390})
+    await page.locator('[data-engine="drum909"]').click()
+    await page.locator('.tab[data-view="sound"]').click()
+    await page.locator('[data-sound-voice="5"]').click()
+    await verify(expected(0,5))
+    tune=page.locator('.daw-sound .fw-section').first
+    grid=page.locator('.daw-sound .fw-sections')
+    assert (await tune.bounding_box())['width'] <= (await grid.bounding_box())['width']*.55
+
+
+async def sequence_surface_routing(page):
+    for width,height in [(844,390),(390,844),(1024,640)]:
+        await page.set_viewport_size({'width':width,'height':height})
+        for track in ['drum909','drum808','breaks','chicago','miami']:
+            await page.locator(f'[data-engine="{track}"]').click()
+            await page.locator('.tab[data-view="roll"]').click()
+            roll=page.locator('#roll-view')
+            if track in ('chicago','miami'):
+                await expect(roll).to_be_visible()
+                await expect(page.locator('#roll-grid')).to_be_visible()
+            else:
+                await expect(roll).to_be_hidden()
+                if track=='breaks':
+                    await expect(page.locator('#break-sequence')).to_be_visible()
+                else:
+                    await expect(page.locator('[data-drum-note]')).to_have_count(176)
+
+
+async def touch_workspaces(page):
+    assert await page.locator('#roll-scroll').evaluate('e=>e.clientHeight')>=16*16
+    await expect(page.get_by_role('button', name='Draw', exact=True)).to_have_count(0)
+    await page.keyboard.press('1')
+    await expect(page.locator('#part')).to_have_value('drum909')
+    await expect(page.locator('#roll-view')).to_be_hidden()
+    params = page.locator('[data-drum-params]')
+    await params.press('Enter')
+    await expect(params).to_be_focused()
+    await page.get_by_role('button',name='Voice steps').tap()
+    voice_dialog=page.get_by_role('dialog',name='Voice steps')
+    step=voice_dialog.locator('[data-voice-step="0"]')
+    target=page.locator('.sequencer-grid [data-drum-note="36"]').first
+    before=await target.get_attribute('aria-pressed')
+    assert (await step.bounding_box())['height']>=44
+    await step.tap()
+    await expect(step).to_have_attribute('aria-pressed', 'false' if before=='true' else 'true')
+    await voice_dialog.get_by_role('button',name='Close').tap()
+    await expect(page.get_by_role('button',name='Voice steps')).to_be_focused()
+    await page.keyboard.press('4')
+    await expect(page.locator('#roll-view')).to_be_visible()
+    patterns = page.locator('[data-tab][data-view=patterns]')
+    await patterns.click()
+    await expect(page.locator('[data-launch-part]')).to_have_count(80)
+    await expect(page.locator('[data-launch-part][data-pattern="31"]')).to_have_count(0)
+    await page.get_by_role('button', name='P17–P32', exact=True).click()
+    await expect(page.locator('[data-launch-part][data-pattern="31"]')).to_have_count(5)
+    box = await page.locator('[data-launch-part="4"][data-pattern="31"]').bounding_box()
+    assert box['width'] >= 44 and box['height'] >= 44, box
+    await page.set_viewport_size({'width':390,'height':844})
+    await expect(page.get_by_role('button', name='P17–P32', exact=True)).to_have_attribute('aria-pressed','true')
+    pad=page.locator('[data-launch-part="4"][data-pattern="31"]')
+    await pad.scroll_into_view_if_needed()
+    launcher=page.locator('.launch-scroll')
+    old_scroll=await launcher.evaluate('e=>e.scrollTop')
+    assert old_scroll > 0
+    await pad.tap()
+    await expect(pad).to_have_attribute('aria-pressed','true')
+    assert await launcher.evaluate('e=>e.scrollTop')==old_scroll
+    await page.locator('[data-engine=miami]').click()
+    await page.locator('[data-tab][data-view=sound]').click()
+    await page.locator('#sound-bank').select_option(label='CHICAGO')
+    await page.locator('[data-tab][data-view=locks]').click()
+    await expect(page.locator('#roll-motion')).to_be_hidden()
+
 
 async def browser_cases():
     notice = (ROOT / 'LICENSES/FunkyBeats-MIT.md').read_text()
@@ -720,7 +903,7 @@ async def browser_cases():
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(chromium_sandbox=True)
         try:
-            for case in (reachable_navigation, keyboard_note_navigation, redraw_keyboard_focus, motion_keyboard_selection, roll, sequencer, mixer, launcher, synth, gesture_edits, gesture_delete, gesture_navigation, shift_wheel_pan, no_tool_row, step_roll, step_drums, step_window_boundary, thin_step_lanes, break_and_tape, full_envelopes):
+            for case in (reachable_navigation, keyboard_note_navigation, redraw_keyboard_focus, motion_keyboard_selection, roll, sequencer, mixer, launcher, synth, gesture_edits, gesture_delete, gesture_navigation, shift_wheel_pan, no_tool_row, step_roll, step_drums, step_window_boundary, thin_step_lanes, break_and_tape, full_envelopes, draft_arp_navigation, connection_notice_layout, sound_surface_layout, sequence_surface_routing, touch_workspaces):
                 context = await browser.new_context(viewport={'width': 844, 'height': 390}, has_touch=True)
                 await context.route('**/*', serve)
                 page = await context.new_page()
@@ -728,14 +911,14 @@ async def browser_cases():
                 page.on('pageerror', lambda error: errors.append(str(error)))
                 await page.add_init_script('navigator.requestMIDIAccess=()=>{throw Error("Device access forbidden in local draft test")};')
                 await page.goto(ORIGIN + '/remote/')
-                await page.wait_for_function('document.getElementById("status").textContent.includes("Disconnected")')
+                await page.wait_for_function('document.getElementById("status").textContent.startsWith("Draft")')
                 await case(page)
                 assert not errors, errors
                 print(f'PASS FunkyBeats {case.__name__}', flush=True)
                 await context.close()
         finally:
             await browser.close()
-    print('FUNKYBEATS-BROWSER pages=20 failures=0')
+    print('FUNKYBEATS-BROWSER pages=25 failures=0')
 
 async def main():
     global SOURCE

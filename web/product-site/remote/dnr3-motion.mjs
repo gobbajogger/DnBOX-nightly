@@ -7,7 +7,7 @@ const voiceFor=part=>part==='chicago'?0:part==='miami'?1:-1;
 const raw=value=>Number.isInteger(value)&&value>=0&&value<=127;
 const point=value=>value===UNSET||raw(value);
 export function renderLiveMotion(part,caps) {
-  const title='<h2>Motion · MIAMI Carrier waveform · Firmware</h2>';
+  const title='<h2>Bass B · MIAMI · WAVE</h2>';
   if (!(caps&CAP.MOTION_MIAMI_CARRIER))
     return title+'<p>Motion is not available on this firmware. Disconnect to edit the Draft.</p>';
   if (voiceFor(part)<0)

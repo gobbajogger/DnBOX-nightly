@@ -120,7 +120,7 @@ async def main():
             await page.locator('#connect').click()
             await page.locator('[data-engine=chicago]').click()
             await expect(page.locator('#motion-grid')).to_be_visible()
-            await expect(page.locator('#motion-grid button').nth(5)).to_have_text('—')
+            await expect(page.locator('#motion-grid button').nth(5)).to_have_text('--')
             await page.evaluate('fixture.close()')
             assert not errors,errors
             print('PASS native MIAMI Carrier Motion: exact CAS, native input polling, zero vs unset, play/REC interlocks, Draft isolation')

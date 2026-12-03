@@ -1,5 +1,5 @@
 """Real startup failure/retry and invalid first draft recovery on built files."""
-import asyncio,importlib.util,json,subprocess,tempfile
+import asyncio,importlib.util,json,re,subprocess,tempfile
 from pathlib import Path
 from playwright.async_api import async_playwright,expect
 ROOT=Path(__file__).resolve().parents[2]
@@ -25,13 +25,15 @@ async def draft_dialogs(page, origin):
  projects=page.get_by_role('button',name='Projects',exact=True)
  sound=page.locator('[data-tab][data-view="sound"]')
  patterns=page.locator('[data-tab][data-view="patterns"]')
- more=page.get_by_label('More actions')
  await projects.click()
- project_review=page.get_by_role('button',name='Review changes',exact=True)
- project_open=page.get_by_role('button',name='Open draft',exact=True)
- review=page.get_by_role('dialog',name='Local changes',exact=True)
+ project_review=page.locator('[data-project-action="review"]')
+ project_open=page.locator('[data-project-action="open"]')
+ review=page.get_by_role('dialog',name='Review',exact=True)
  opened=page.get_by_role('dialog',name='Open draft',exact=True)
 
+ # DAW map: one Save / Open / Review, on Projects; there is no overflow menu repeating them.
+ await expect(page.locator('.overflow')).to_have_count(0)
+ await expect(page.get_by_role('button',name='Review',exact=True)).to_have_count(1)
  await project_review.press('Enter')
  await expect(review).to_be_visible()
  await expect(review.locator('#changes')).to_have_text('No changes.')
@@ -40,29 +42,26 @@ async def draft_dialogs(page, origin):
 
  await patterns.click()
  await page.locator('[data-launch-part="0"][data-pattern="0"]').click()
+ bank=page.get_by_role('button',name='P17–P32',exact=True)
+ if await bank.count():await bank.click()
  await page.locator('[data-launch-part="4"][data-pattern="31"]').click()
  await sound.click()
  await page.locator('[data-engine="chicago"]').click()
  await page.locator('#sound-bank').select_option('MIAMI')
  await page.locator('[data-engine="miami"]').click()
  await page.locator('#sound-bank').select_option('CHICAGO')
- await more.press('Enter')
- more_review=page.get_by_role('button',name='Review',exact=True)
- await more_review.press('Enter')
+ await projects.click()
+ await project_review.press('Enter')
  await expect(review).to_be_visible()
  for line in ('Launch · 909: P1','Launch · BREAK: P32','Sound bank · Bass A: CHICAGO → MIAMI','Sound bank · Bass B: MIAMI → CHICAGO'):
   await expect(review.locator('#changes')).to_contain_text(line)
- await review.get_by_role('button',name='Return').click()
- await expect(more_review).to_be_focused()
+ await review.get_by_role('button',name='Close').click()
+ await expect(project_review).to_be_focused()
  async with page.expect_download() as requested:
-  await page.get_by_role('button',name='Download draft',exact=True).click()
- saved_sound=Path(await (await requested.value).path()).read_bytes()
- await more.press('Enter')
-
- await projects.click()
- async with page.expect_download() as requested:
-  await page.get_by_role('button',name='Save draft',exact=True).click()
+  await page.locator('[data-project-action="save"]').click()
  saved_projects=Path(await (await requested.value).path()).read_bytes()
+ # The same Draft saved while editing Sound: its context reopens Sound (DAW map: Save lives on Projects).
+ sound_file=json.loads(saved_projects);sound_file['context'].update(view='sound');saved_sound=json.dumps(sound_file).encode()
  await page.locator('[data-engine="drum808"]').click()
 
  async def choose(button, data):
@@ -89,19 +88,11 @@ async def draft_dialogs(page, origin):
  await expect(page.locator('#sound-bank')).to_have_value('CHICAGO')
  await expect(page.get_by_role('button',name='Undo',exact=True)).to_be_disabled()
 
- await more.press('Enter')
- more_open=page.locator('.overflow').get_by_role('button',name='Open draft',exact=True)
- await choose(more_open,saved_sound)
- await opened.get_by_role('button',name='Cancel').click()
- await expect(more_open).to_be_focused()
- await choose(more_open,saved_sound)
- await page.keyboard.press('Escape')
- await expect(more_open).to_be_focused()
- await choose(more_open,saved_projects)
+ await projects.click()
+ await choose(project_open,saved_projects)
  await opened.get_by_role('button',name='Replace local draft').click()
- await expect(page.locator('[data-project-action="open"]')).to_be_visible()
- await expect(more).to_be_focused()
- assert not await page.locator('.overflow').evaluate('menu => menu.open')
+ await expect(project_open).to_be_visible()
+ await expect(project_open).to_be_focused()
 
  sequence_file=json.loads(saved_projects)
  sequence_file['context'].update(part='chicago',view='roll',zoom=1.25,selected='n1',selection=['n1'])
@@ -137,11 +128,11 @@ async def cases(origin):
       await page.route('**/remote/'+source+'.json',refuse)
       await page.goto(origin+'/remote/');await expect(page.locator('#workspace-error')).to_be_visible();await expect(page.locator('#workspace-retry')).to_be_focused();await expect(page.locator('[data-view="sound"]')).to_be_disabled();assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth')
       await page.unroute('**/remote/'+source+'.json',refuse);await page.locator('#workspace-retry').click();await expect(page.locator('main')).to_have_attribute('aria-busy','false');await expect(page.locator('[data-view="sound"]')).to_be_enabled();await page.locator('[data-view="sound"]').click();await page.locator('#part').select_option('chicago');await expect(page.locator('#workspace-error')).to_be_hidden()
-      wave=page.locator('[data-native-param="source-sound/CHICAGO/0|1:2:0:0:0"]');await wave.press('Home');await wave.press('ArrowRight');await expect(wave).to_have_value('1')
+      wave=page.locator('.fwc[data-param="source-sound/CHICAGO/0|1:2:0:0:0"]');await wave.press('Enter');await page.locator('#parameter-value').fill('1');await page.locator('#parameter-value').press('Tab');await expect(wave).to_have_attribute('style',WAVE_ONE)
       main_geometry=await geometry(page)
       await page.locator('#draft-file').set_input_files({'name':'bad.json','mimeType':'application/json','buffer':b'invalid'})
       await expect(page.locator('#draft-dialog')).to_be_visible();await expect(page.locator('#draft-replace')).to_be_disabled();assert await page.locator('#draft-preview').inner_text();await readable(page,'#draft-preview')
-      await page.locator('#draft-cancel').click();await expect(wave).to_have_value('1')
+      await page.locator('#draft-cancel').click();await expect(wave).to_have_attribute('style',WAVE_ONE)
       assert await geometry(page)==main_geometry,('Feedback must not shrink editing geometry',main_geometry,await geometry(page))
       status_box=await readable(page,'#status');assert status_box['width']>=100 and status_box['height']>=16,('Feedback must be visibly readable',status_box)
       # This longer real validation failure wraps on phones; every word remains available.
@@ -150,10 +141,12 @@ async def cases(origin):
       message='source identity mismatch; no automatic migration'
       await expect(page.locator('#draft-preview')).to_have_text(message);await readable(page,'#draft-preview');await expect(page.locator('#draft-replace')).to_be_disabled();await page.locator('#draft-cancel').click();await expect(page.locator('#status')).to_have_text(message)
       assert await geometry(page)==main_geometry,'Long error feedback must not shrink editing geometry'
-      await expect(wave).to_have_value('1');assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth');assert not errors,errors
+      await expect(wave).to_have_attribute('style',WAVE_ONE);assert await page.evaluate('document.documentElement.scrollWidth<=innerWidth');assert not errors,errors
       print(f'PASS recovery {bad} {width}x{height}: retry, visible invalid draft + full source mismatch, stable main geometry, authored value retained',flush=True)
      finally:await context.close()
   finally:await browser.close()
+# DAW map: Sound cards carry their value as --v (0..1); raw 1 of 0..127.
+WAVE_ONE=re.compile(r'--v: ?0\.007874')
 def main():
  output=ROOT/'.output';output.mkdir(exist_ok=True)
  with tempfile.TemporaryDirectory(prefix='recovery-',dir=output) as tmp:

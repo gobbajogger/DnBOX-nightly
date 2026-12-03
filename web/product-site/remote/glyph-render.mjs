@@ -31,7 +31,7 @@ const MERGED={
 // Every G001-G082 id has a value-driven family. Names come from glyph-registry FUNCTION_GLYPH.
 export const ID_FAMILY=Object.freeze(Object.fromEntries([
  ...['G001','G002','G003','G004','G005','G006','G007','G008','G009','G010','G011','G012'].map(id=>[id,'VOICE']),
- ['G013','TUNE'],['G014','TUNE'],['G015','ATTACK'],['G016','DECAY'],['G017','TUNE'],['G018','TUNE'],['G019','LEVEL'],['G020','DECAY'],
+ ['G013','TUNE'],['G014','TUNE'],['G015','ATTACK'],['G016','DECAY'],['G017','PITCH'],['G018','PDEPTH'],['G019','LEVEL'],['G020','DECAY'],
  ['G021','TONE'],['G022','LEVEL'],['G023','WAVE'],['G024','WAVE'],['G025','WAVE'],['G026','WIDTH'],['G027','LFO'],['G028','LFO'],
  ['G029','WIDTH'],['G030','LFO'],['G031','ENV'],['G032','FILTER'],['G033','FILTER'],['G034','HPF'],['G035','LEVEL'],['G036','GLIDE'],
  ['G037','ADSR'],['G038','ADSR'],['G039','DRIVE'],['G040','DRIVE'],['G041','LFO'],['G042','LFO'],['G043','LFO'],['G044','DRIVE'],
@@ -43,14 +43,16 @@ export const ID_FAMILY=Object.freeze(Object.fromEntries([
 ]));
 const NAMES={
  WAVE:'WAVE',WIDTH:'WIDTH',PWM:'WIDTH',PULSE:'WIDTH',ENV:'ENV',ADSR:'ADSR',LFO:'LFO',
- FILTER:'FILTER',CUTOFF:'FILTER',RES:'FILTER',TUNE:'TUNE',PITCH:'TUNE',
- DECAY:'DECAY',ATTACK:'ATTACK',TAPE:'TAPE',WEAR:'TAPE',TONE:'TONE',LEVEL:'LEVEL',
+ FILTER:'FILTER',CUTOFF:'FILTER',RES:'FILTER',TUNE:'TUNE',PITCH:'PITCH',
+ DECAY:'DECAY',ATTACK:'ATTACK',BEATER:'BEATER',DJF:'DJF',MSTPUMP:'MSTPUMP',PIPS2:'PIPS2',PIPS3:'PIPS3',PIPS4:'PIPS4',TAPE:'TAPE',WEAR:'TAPE',TONE:'TONE',LEVEL:'LEVEL',
  GLIDE:'GLIDE',PAN:'PAN',HPF:'HPF',LOWCUT:'HPF',PEAK:'FILTER',BALANCE:'PAN',
- BITE:'DRIVE',GNAW:'DRIVE',CRUSH:'DRIVE',DRIVE:'DRIVE',DIST:'DRIVE',SNAPPY:'DECAY',PDEPTH:'TUNE',
+ BITE:'DRIVE',GNAW:'DRIVE',CRUSH:'DRIVE',DRIVE:'DRIVE',DIST:'DRIVE',SNAPPY:'DECAY',PDEPTH:'PDEPTH',PDPTH:'PDEPTH',DDEPTH:'PDEPTH',
  CHORUS:'LFO',CARRIER:'LFO',XMOD:'LFO',WOBBLE:'LFO',FM:'LFO',MORPH:'LFO',AUTOPAN:'LFO',PHASER:'LFO',MOTION:'LFO',
  TIME:'ECHO',FEEDBACK:'ECHO',REV:'ECHO',DLY:'ECHO',PINGPONG:'ECHO',RETURN:'LEVEL',SUSTAIN:'ADSR',RELEASE:'DECAY',
  COMP:'COMP',THRESH:'COMP',RATIO:'COMP',MAKEUP:'COMP',LIMIT:'COMP',GLUE:'COMP',PUMP:'COMP',
- LINK:'GATE',TEMPO:'GATE',SWING:'GATE',LOCK:'GATE',NOTE:'GATE',GATE:'GATE',SLIDE:'GLIDE',SUB:'LEVEL',ACCENT:'LEVEL',MIX:'LEVEL',CHANCE:'LEVEL',VOICE:'VOICE',
+ LINK:'GATE',TEMPO:'GATE',SWING:'GATE',LOCK:'GATE',NOTE:'GATE',GATE:'GATE',SLIDE:'GLIDE',SUB:'SUB',ACCENT:'ACCENT',MIX:'LEVEL',CHANCE:'LEVEL',VOICE:'VOICE',
+ STEREO:'STEREO',FM:'FM',CRUSHWAVE:'CRUSHWAVE',RATEHOLD:'RATEHOLD',METER:'METER',ENVGATE:'ENVGATE',STAIRS:'STAIRS',FXTYPE:'FXTYPE',POWER:'POWER',ARROW:'ARROW',CLOCK:'CLOCK',
+ RAIL:'RAIL',BAR:'BAR',SCALE:'SCALE',OFF:'OFF',SHAPE:'SHAPE',ENVKNEE:'ENVKNEE',JHPF:'JHPF',CHORUSMIX:'CHORUSMIX',STRIPPIPS:'STRIPPIPS',BRKCOMPLEX:'BRKCOMPLEX',BRKANCHOR:'BRKANCHOR',BRKFILL:'BRKFILL',LOOPID:'LOOPID',DLEN:'DLEN',SEQSWING:'SEQSWING',
  BD:'VOICE',SD:'VOICE',LT:'VOICE',MT:'VOICE',HT:'VOICE',RS:'VOICE',CP:'VOICE',CH:'VOICE',OH:'VOICE',CC:'VOICE',RC:'VOICE',CR:'VOICE',RD:'VOICE',CB:'VOICE',CY:'VOICE',COWBELL:'VOICE',DRUMBD:'VOICE'
 };
 
@@ -247,23 +249,31 @@ export function bd909Hz(tau,m,pm,tMs){
  const t=tMs-16;
  return base+(t>0?df*Math.exp(-t/tau):df);
 }
-function tunePath(engine, value){
- const u=unit(value);
- if(engine==='909'||engine==='808'){
-  const tau=32-u*26;
-  const pts=[];
-  for(let i=0;i<24;i++){
-   const hz=bd909Hz(tau,u,1,i*100/23);
-   const y=Math.log2(hz/40)/3.32;
-   pts.push([i*40/23, 22-Math.max(0,Math.min(1,y))*18]);
-  }
-  return path(pts);
- }
+// TUNE is one shared role glyph on every part and engine: the polished 909 KICK
+// pitch contour from fw-ux LOOK.md (hold, then drop; antialiased contour over a dim
+// baseline, dim tick at the hold end + time constant, white hit cursor riding it).
+// The curve is bd909Hz (drum909.c). Never a tuning fork, a slash or a sine.
+const TUNE_MS=100,TUNE_X=t=>t*40/TUNE_MS,TUNE_Y=hz=>22-Math.max(0,Math.min(1,Math.log2(hz/40)/3.32))*18;
+function tuneTau(value){return 6+unit(value)*26;}  // drum909.c: TUNE time constant 6..32 ms; 0% drops fastest (firmware frames)
+function tunePath(_engine, value){
+ const u=unit(value),tau=tuneTau(value);
  const pts=[];
- const cycles=1+u*2;
- for(let i=0;i<24;i++) pts.push([i*40/23, 12-8*Math.sin(6.2831853*i*cycles/23)]);
+ for(let i=0;i<48;i++){const t=i*TUNE_MS/47;pts.push([TUNE_X(t), TUNE_Y(bd909Hz(tau,u,1,t))]);}
  return path(pts);
 }
+// Chrome for the polished TUNE contour (LOOK.md): dim baseline, a sparse dim hatch
+// under the contour (every other sample, never a solid box), a brighter tick at the
+// hold end + time constant, and the white hit cursor riding the contour.
+export function tuneChrome(value){
+ const u=unit(value),tau=tuneTau(value),hatch=[];
+ for(let i=0;i<48;i+=2){const t=i*TUNE_MS/47,x=TUNE_X(t),y=TUNE_Y(bd909Hz(tau,u,1,t));if(22.5-y>1.2)hatch.push(path([[x,y+0.9],[x,22.5]]));}
+ const tt=Math.min(TUNE_MS,16+tau),x=TUNE_X(tt);
+ return {base:path([[0,22.5],[40,22.5]]),hatch:hatch.join(' '),tick:path([[x,20],[x,23.5]]),cursor:[TUNE_X(16),TUNE_Y(bd909Hz(tau,u,1,16))]};
+}
+// PITCH (Miami CARRIER) is a carrier wave, visually distinct from TUNE (LOOK.md).
+function pitchPath(value){const cycles=1+unit(value)*3,pts=[];for(let i=0;i<40;i++)pts.push([i*40/39,12-7*Math.sin(6.2831853*i*cycles/39)]);return path(pts);}
+// P.DEPTH keeps the R22 G018 drop; the drop deepens with the value.
+function pdepthPath(value){const d=unit(value)*12,pts=[[4,6],[11,6]];for(let i=1;i<=8;i++){const t=i/8;pts.push([11+t*12,6+d*(1-(1-t)*(1-t))]);}pts.push([35,6+d]);return path(pts);}
 
 function filterPath(value, state){
  const cut=unit(state.cutoff??value);
@@ -282,9 +292,63 @@ function decayPath(value){
  }
  return path(pts);
 }
+// KICK ATTACK beater (firmware ui_drum_voice.inc DG_ATTACK, focused slot sx 1.375 sy 1.5): click bar at x+2 rising
+// h = int(18*q+.5) px from the baseline y+19, baseline x+7..x+41. Drawn in the SAME 40x24 box and scale as TUNE
+// (no fitted viewBox, no Y stretch): the firmware slot maps x 1.375..42.6 -> 0..40 and the TUNE baseline y 19.5 -> 22.5,
+// one firmware px = 18/16.5 box units (the TUNE contour's own 16.5 px -> 18 units). One connected path: the click
+// stands on the baseline (Remote joins the firmware's 3 px gap so the click reads as sitting on the line), stroke
+// weight the same 1 device px as TUNE. h=0 draws the bare firmware baseline x+7..x+41.
+const BEAT_X=fx=>(fx-1.375)*40/41.25,BEAT_U=18/16.5,BEAT_BASE=22;
+export function beaterH(value){return Math.floor(18*unit(value)+.5);}
+export function beaterPath(value){
+ const h=beaterH(value),x0=num(BEAT_X(2.5),2),x1=num(BEAT_X(41),2);
+ return h?`M${x0} ${num(BEAT_BASE-h*BEAT_U,2)}L${x0} ${BEAT_BASE}L${x1} ${BEAT_BASE}`:`M${num(BEAT_X(7),2)} ${BEAT_BASE}L${x1} ${BEAT_BASE}`;
+}
+// Master FILTER (firmware ui.c filter_glyph on the Master perform slot, floor_depth 18), from the DJF pot
+// through dsp/master.c master_djf_pots: <60 LP (mode 1), >68 HP (mode 3), else OFF (mode 0, cutoff 127).
+// Firmware x = cx-20+X, y = 26+Y. OFF: C_LINE floor plus a dim signal line at y+10, no curve.
+const glyphContext={masterReso:0};
+export function setGlyphContext(next={}){Object.assign(glyphContext,next);}
+export function masterFilterGlyph(value,res=glyphContext.masterReso){
+ const v=Math.round(unit(value)*127),mode=v<60?1:v>68?3:0,cutoff=v<60?8+Math.trunc(v*119/59):v>68?Math.trunc((v-69)*120/58):127;
+ const left=1,right=39,pivot=left+7+Math.trunc(cutoff*24/127),pass=10,floor=20,peak=pass-Math.trunc((res|0)*7/127);
+ const base=`M${left} ${floor}L${right} ${floor}`;
+ if(!mode)return {d:'',dim:base+`M${left} 12L${right} 12`};
+ const seg=pts=>'M'+pts.map(([x,y])=>x+' '+y).join('L');
+ if(mode===1)return {d:seg([[left,pass],[pivot-4,pass],[pivot,peak],[pivot+6,floor],[right,floor]]),dim:base};
+ if(mode===3)return {d:seg([[left,floor],[pivot-6,floor],[pivot,peak],[pivot+4,pass],[right,pass]]),dim:base};
+ return {d:seg([[left,floor],[pivot-6,floor],[pivot,peak],[pivot+6,floor],[right,floor]]),dim:base};
+}
+// Master PUMP (firmware ui.c perform_glyph MST_PUMP): depth = val*14/127; hold, dip, return, tick; C_LINE baseline.
+export function masterPumpGlyph(value){
+ const depth=Math.trunc(Math.round(unit(value)*127)*14/127);
+ return {d:`M2 5L11 5L14 ${5+depth}L35 5M35 5L38 5`,dim:'M2 22L38 22'};
+}
+// Drum 2..4-way switch (ui_drum_voice.inc): one pip per position, w = 30*sx/m, y = oy+4*sy, h = 6*sy;
+// the chosen pip is filled, the others are the dim outline (rbox C_DIM).
+export function pipsGlyph(count,value){
+ const m=Math.max(2,Math.min(4,count|0)),sel=Math.round(unit(value)*(m-1)),k=36/32,w=30*k/m,y0=8,y1=16;
+ const fill=[],fillDim=[];
+ for(let i=0;i<m;i++){
+  const x0=2+k+i*w,x1=x0+w-3*k;
+  (i===sel?fill:fillDim).push([x0,y0,x1,y1]);
+ }
+ return {d:'',dim:'',fill,fillDim,pipBox:true,boxW:40};
+}
+// Non-kick ATTACK (firmware ui_drum_voice.inc DG_ATTACK): normalized rising edge, x encodes the AMOUNT.
+// Unit box (1,12) -> (1+30q, 0) -> (31, 0); zero is vertical, larger amounts lengthen the ramp.
+// Mapped into the 40x24 box like the other R22 roles (x 1..31 -> 0..40, y 0..12 -> 4..22).
 function attackPath(value){
- const h=4+unit(value)*14;
- return path([[2,20],[6,20-h],[10,20],[40,20]]);
+ const q=unit(value),X=x=>(x-1)*40/30,Y=y=>4+y*1.5;
+ return path([[X(1),Y(12)],[X(1+30*q),Y(0)],[X(31),Y(0)]]);
+}
+// Bass envelope ATTACK: the attack stage of that engine's envelope picture (ui.c adsr preview): Chicago's RC
+// charge toward 1.3 (chicagoLevel stage 0, reaches full at A*ln(1.3/.3)); Super J-6 (juno6.c) and Synth One rise
+// linearly. As on the drum ramp, x encodes the control position; then the level holds at full.
+function envAttackPath(engine,value){
+ const q=unit(value),chi=String(engine).toLowerCase()==='chicago',x1=1+q*37,pts=[];
+ for(let i=0;i<=16;i++){const u=i/16,l=chi?Math.min(1,1.3-1.3*Math.exp(-u*Math.log(1.3/.3))):u;pts.push([1+(x1-1)*u,22-18*l]);}
+ pts.push([39,4]);return path(pts);
 }
 function lfoPath(value, state){
  const depth=state.depth==null?1:Number(state.depth);
@@ -342,33 +406,201 @@ function echoPath(_e,value,state){const fb=unit(state.feedback??value),pts=[];le
 function compPath(_e,value){const th=0.25+0.6*(1-unit(value)),r=1+unit(value)*7,pts=[];for(let i=0;i<=20;i++){const x=i/20,y=x<th?x:th+(x-th)/r;pts.push([x*40,22-y*20]);}return path(pts);}
 function gatePath(_e,value){const d=0.08+unit(value)*0.84;return path([[0,20],[2,20],[2,6],[2+d*36,6],[2+d*36,20],[40,20]]);}
 function voicePath(_e,value,state){const lvl=unit(state.level??value),dec=unit(state.decay??0.5),hit=Math.max(0,Math.min(1,state.hit??0)),h=4+lvl*14+hit*4,pts=[[2,20],[4,20-h]];for(let i=1;i<=16;i++){const t=i/16;pts.push([4+t*(8+dec*28),20-h*Math.exp(-t*4)]);}pts.push([40,20]);return path(pts);}
+// ---- Firmware control pictures (fw-ux ui.c orig_strip_glyph / juno_strip_glyph / draw_s1_control /
+// control_glyph / matrix_glyph / orig_fx_glyph / knob-strip pips). Each one returns {d, dim, fill}: d the ink
+// polyline, dim the C_LINE parts, fill solid ink rects [x0,y0,x1,y1] (and fillDim C_LINE rects), all in the same
+// 40x24 box as every other R22 role. OG cell 26x18 (+ baseline at 18) maps x*40/26, 3+y*19/18.
+const OGX=x=>x*40/26,OGY=y=>3+y*19/18,og=pts=>path(pts.map(([x,y])=>[OGX(x),OGY(y)]));
+const ogRect=(x,y,w,h)=>[OGX(x),OGY(y),OGX(x+w),OGY(y+h)];
+const ogBase='M0 '+num(OGY(18))+'L40 '+num(OGY(18));
+function ogWave(f,q,n=40){const pts=[];for(let i=0;i<n;i++){let v=f(i/(n-1),q);v=Math.max(-1,Math.min(1,v));pts.push([i*25/(n-1),9-v*6]);}return og(pts);}
+const ogSin=(t,k)=>Math.sin(6.2831853*t*k);
+// SUB (orig og_sub): the oscillator square dim on top, the sub-octave square in ink; amplitude follows the value.
+function subGlyph(engine,value){
+ const q=unit(value),a=String(engine).toLowerCase()==='juno'?Math.round(q*7):1+Math.round(q*6),hi=18-a;let dim='',d='';
+ for(let i=0;i<4;i++){const x=i*6;dim+=og([[x,3],[x+3,3],[x+3,7],[x+6,7],[x+6,3]]);}
+ for(let i=0;i<2;i++){const x=i*12,pts=[[x,hi],[x+6,hi],[x+6,18],[x+12,18]];if(x+12<25)pts.push([x+12,hi]);d+=og(pts);}
+ return {d,dim};
+}
+// STEREO (Miami): L/R spread around a dim centre.
+function stereoGlyph(_e,value){const s=1+Math.round(unit(value)*10),cx=12;return {d:'',dim:og([[cx,3],[cx,18]]),fill:[ogRect(cx-s-1,5,2,9),ogRect(cx+s,5,2,9)]};}
+// XMOD DEPTH (Miami og_fm): one FM wave, modulation index follows DEPTH.
+function fmGlyph(_e,value){const q=unit(value);return {d:ogWave(t=>Math.sin(6.2831853*1.5*t+q*1.6*Math.sin(6.2831853*1.5*t)),q,52),dim:ogBase};}
+// CRUSH (Miami og_crush): sample-rate + bit reduction of a 1.5-cycle sine.
+function crushGlyph(_e,value){const q=unit(value),n=12-Math.round(q*10),k=26-q*20,pts=[];
+ for(let i=0;i<26;i++){const t=i/25;let v=ogSin(Math.trunc(t*k)/k,1.5);v=Math.trunc(v*n+(v<0?-.5:.5))/n;pts.push([i,9-v*6]);}
+ return {d:og(pts),dim:ogBase};}
+// CRUSH RATE (Synth One s1_rate_glyph): the reference sine held between ticks of the applied rate (Hz * 2 ms).
+function rateHoldGlyph(_e,value,state){const hz=Number(state.hz)||48000*(1-unit(value)),ticks=Math.max(1,hz*.002),pts=[];
+ for(let i=0;i<=52;i++){const t=i/52;pts.push([t*25,9-6*ogSin(Math.trunc(t*ticks)/ticks,1.5)]);}
+ return {d:og(pts),dim:ogBase};}
+// LEVEL / OUTPUT on the bass parts (orig og_level): six stepped segments up to the value's ceiling.
+function meterGlyph(_e,value){const c=Math.round(unit(value)*6),fill=[],fillDim=[];
+ for(let i=0;i<6;i++)(i<c?fill:fillDim).push(ogRect(i*4,18-3-i*2,3,2));
+ return {d:'',dim:ogBase,fill,fillDim};}
+// ENV/GATE (Chicago toggle): GATE a rectangle, ENV an envelope.
+function envGateGlyph(_e,value){const gate=unit(value)>=.5;return {d:gate?og([[2,18],[2,3],[22,3],[22,18]]):og([[1,18],[5,3],[10,9],[18,9],[24,18]]),dim:ogBase};}
+// RANGE (Chicago octave stairs): one stair per state, lit up to the selection.
+function stairsGlyph(_e,value,state){const n=Math.max(1,state.count||3),idx=state.idx??Math.round(unit(value)*(n-1)),sw=Math.trunc(26/n),fill=[],fillDim=[];
+ for(let k=0;k<n;k++){const h=3+k*(18-3)/(n>1?n-1:1);(k<=idx?fill:fillDim).push(ogRect(k*sw,18-h+1,sw-2,h));}
+ return {d:'',fill,fillDim};}
+// FX TYPE (orig_fx_glyph): a recognisable picture per effect type. OFF keeps the Remote's flat line.
+function fxTypeGlyph(_e,value,state){
+ const t=state.idx??Math.round(unit(value)*((state.count||12)-1)),R=25,B=18,M=9;let d='',fill=[];
+ const L=(...pts)=>{d+=og(pts);};
+ switch(t){
+ case 0:return {d:path([[2,20],[32,20]])};
+ case 1:case 7:{const n=t===7?3:2;for(let row=0;row<n;row++){const y=n===3?3+row*5:5+row*7,pts=[[0,y]];for(let k=1;k<=4;k++)pts.push([k*6,y+(k&1?2:-2)]);L(...pts);}break;}
+ case 2:L([0,5],[3,5]);for(let i=0;i<2;i++){const x=3+i*10;L([x,5],[x+4,B-2],[x+8,5],[i?R:x+10,5]);}break;
+ case 3:{const pts=[[0,M]];for(let i=0;i<6;i++){const x=i*4,h=i<3?2+i*2:12-i*2;pts.push([x+2,M+(i&1?h:-h)],[x+4,M]);}L(...pts);break;}
+ case 4:L([0,B],[11,7],[R,3]);break;
+ case 5:{const pts=[];for(let i=0;i<4;i++){const x=i*6,y=15-i*4;pts.push([x,y],[x+6,y]);if(i<3)pts.push([x+6,y-4]);}L(...pts);break;}
+ case 6:L([0,M],[6,M],[12,2],[18,M],[R,M]);break;
+ case 8:for(let i=0;i<3;i++)fill.push(ogRect(i*9,B-12+i*4,2,12-i*4));L([0,B],[R,B]);break;
+ case 9:L([0,3],[8,3],[8,11],[0,11],[0,3]);L([4,5],[4,7],[6,7]);for(let i=0;i<3;i++)fill.push(ogRect(12+i*6,B-12+i*4,1,12-i*4));L([0,B],[R,B]);break;
+ case 10:L([0,B],[0,2],[R,2],[R,B]);for(let i=0;i<5;i++)fill.push(ogRect(3+i*4,5+i,1,10-i*2));break;
+ case 11:for(let i=0;i<4;i++)fill.push(ogRect(i*5,3+i*2,2,12-i*2));fill.push(ogRect(20,1,2,17));L([22,B],[R,B]);break;
+ }
+ return {d,fill};
+}
+// ARP ON (matrix_glyph GL_POWER, draw_s1_control): the power symbol; ON adds the S1 underline bar.
+const MG=(x0,y0,k)=>pts=>path(pts.map(([x,y])=>[x0+x*k,y0+y*k]));
+function powerGlyph(_e,value){const on=unit(value)>=.5,m=MG(13.4,2,1.2);
+ const d=m([[0,2],[0,8],[3,10],[7,10],[10,8],[10,2]])+m([[5,0],[5,5]]);
+ return on?{d,fill:[[9,17,31,18.6]]}:{d:'',dim:d};}  // OFF: the symbol in C_LINE, no ON bar (off looks off)
+// ARP MODE (GL_UP / GL_DOWN / GL_BOTH).
+function arrowGlyph(_e,_v,state){const mode=/^DOWN$/i.test(state.mode)?'DOWN':/^UP$/i.test(state.mode)?'UP':'BOTH',n=mode==='BOTH'?2:1,m=MG(14,2,1.6);let d='';
+ for(let i=0;i<n;i++){const xx=n===2?i*6:3,up=mode==='UP'||(n===2&&!i),tip=up?1:9;d+=m([[xx+2,1],[xx+2,9]])+m([[xx,tip+(up?2:-2)],[xx+2,tip],[xx+4,tip+(up?2:-2)]]);}
+ return {d};}
+// ARP SPEED (GL_CLOCK).
+function clockGlyph(){const pts=[];for(let i=0;i<=32;i++){const a=i/32*6.2831853;pts.push([20+8*Math.cos(a),12+8*Math.sin(a)]);}return {d:path(pts)+path([[20,6],[20,12],[25,12]])};}
+// Synth One rows without a schematic (draw_s1_control): one physical-position rail with a visible thumb.
+function railGlyph(_e,value){const q=unit(value),l=2,r=38,cy=12,t=l+36*q;
+ return {d:path([[l,cy-2.5],[l,cy+2.5]])+path([[r,cy-2.5],[r,cy+2.5]])+(t>l?path([[l,cy],[t,cy]]):''),dim:path([[l,cy],[r,cy]]),fill:[[t-1.5,cy-4.5,t+1.5,cy+4.5]]};}
+// Generic firmware value row (draw_param_widget, no glyph): the value bar under the readout.
+function barGlyph(_e,value){const q=unit(value),l=2,r=38,y=20;return {d:q>0?path([[l,y],[l+Math.max(1,36*q),y]]):'',dim:path([[l,y],[r,y]])};}
+// Neutral value scale (control_glyph fallback): seven rising bars lit up to the value, marker on a dim rail.
+function scaleGlyph(_e,value){const q=unit(value),fill=[],fillDim=[],X=x=>2+x*36/37,Y=y=>(y-26)*24/25;
+ for(let j=0;j<7;j++){const h=3+j*2;(q>0&&j/6<=q+1e-9?fill:fillDim).push([X(j*6),Y(47-h),X(j*6+3),Y(47)]);}
+ const at=X(q*36);return {d:path([[at,Y(48)],[at,Y(51)]]),dim:path([[X(0),Y(49)],[X(37),Y(49)]]),fill,fillDim};}
+// BREAK GROOVE pips (fw-ux ui_break_layout_controls.h break_groove_pips), in the same 37x25 firmware cell
+// scaleGlyph maps: 3x3 step pips; ink = (value*16+50)/100 blends C_LINE toward the part colour.
+const BX=x=>2+x*36/37,BY=y=>(y-26)*24/25,bpip=(x,y,w,h,op)=>[BX(x),BY(y),BX(x+w),BY(y+h),op];
+const bInk=v=>.3+.7*Math.floor((Math.round(unit(v)*100)*16+50)/100)/16;
+function brkComplexGlyph(_e,value){const fill=[],fillDim=[],o=bInk(value);
+ for(let i=0;i<8;i++){const x=i*5;fill.push(bpip(x,43,3,3));fill.push(bpip(x,31+(i&1)*4,3,3,o));}return {d:'',fill,fillDim};}
+function brkAnchorGlyph(_e,value){const fill=[],fillDim=[],o=bInk(value);
+ for(let i=0;i<8;i++){const x=i*5;fillDim.push(bpip(x,38,3,3));if((i&3)===0)fill.push(bpip(x,32,3,12,o));}return {d:'',fill,fillDim};}
+// FILL lights only while PHRASE is on (pref BRK_PHRASE != 0); the bar line sits between the two halves.
+function brkFillGlyph(_e,value){const fill=[],fillDim=[],o=bInk(value),on=!!glyphContext.brkPhrase;
+ for(let i=0;i<8;i++){const x=i*4+(i>=4?4:0);(on?fill:fillDim).push(bpip(x,43,3,3));if(i>=4)(on?fill:fillDim).push(bpip(x,32,3,4,on?o:undefined));}
+ fillDim.push(bpip(17,32,1,14));return {d:'',fill,fillDim};}
+// LOOP A / LOOP B (fw-ux ui.c loop_identity_glyph): one 7x7 box per loop slot, rows of four (at most
+// eight), the chosen slot in the part colour. sel < 0: no slot chosen, every box stays C_LINE.
+// Drum SEQUENCE LENGTH (ui.c control_glyph R_DLEN / R_BLEN): eight 7x7 rboxes, two rows of four,
+// filled j <= q*7/127, q = (val*127 + max/2)/max, max 63. Not LOOPID (one chosen slot).
+function dlenGlyph(_e,value){const v=Math.round(unit(value)*63),q=Math.trunc((v*127+31)/63),lim=Math.trunc(q*7/127),fill=[],fillDim=[];
+ for(let j=0;j<8;j++)(j<=lim?fill:fillDim).push(bpip(j%4*10,30+Math.trunc(j/4)*10,7,7));
+ return {d:'',fill,fillDim,pipBox:true};}
+// HOME / PERFORM SWING (ui.c perform_glyph R_SWING): floor, left and right ticks, middle tick at cx+val*7/127.
+// G073/G074 map to GATE, a duty picture. This is the three-tick groove. val is 0..100.
+function seqSwingGlyph(_e,value){const v=Math.round(unit(value)*100),mid=18+Math.trunc(v*7/127);
+ return {d:'',dim:path([[BX(0),BY(43.5)],[BX(37),BY(43.5)]]),fill:[bpip(0,30,3,14),bpip(mid,34,3,10),bpip(34,30,3,14)]};}
+function loopIdGlyph(count,sel){const n=Math.min(8,Math.max(0,count|0)),fill=[],fillDim=[];
+ if(!n)return {d:'',dim:path([[BX(12),BY(38.5)],[BX(25),BY(38.5)]])};
+ // LIST 5: five loops sit in one row (scaled to the 36-wide pip band), not 4+1. 1-4 and 6-8 unchanged.
+ if(n===5){for(let k=0;k<5;k++)(k===sel?fill:fillDim).push(bpip(2+k*7.5,35.5,6,6));return {d:'',fill,fillDim};}
+ const rows=Math.ceil(n/4);
+ for(let row=0;row<rows;row++){const nr=Math.min(4,n-row*4),left=18-(nr*10-3)/2,y=rows===1?35:30+10*row;
+  for(let k=0;k<nr;k++)(row*4+k===sel?fill:fillDim).push(bpip(left+k*10,y,7,7));}
+ return {d:'',fill,fillDim};}
+// Knob-strip switch (ui.c draw_knobs: a named switch with < 12 positions): one pip per position, chosen filled.
+function stripPips(count,value,snap=false){const n=Math.max(2,count|0),sel=Math.round(unit(value)*(n-1));let pw=n>6?3:6,gap=2,w0=n*(pw+gap)-gap,k=Math.min(1.1,36/w0),x0=20-w0*k/2,fill=[],fillDim=[];let dim='';
+ // KNOBPIPS: whole-pixel boxes, keep the 6-wide pip (shrink gap before width) so a 1px stroke still leaves a hollow at 844.
+ if(snap){if(w0>40&&gap>1){gap=1;w0=n*(pw+gap)-gap;}k=1;x0=Math.max(0,Math.round((40-w0)/2));}
+ for(let i=0;i<n;i++){let a=x0+i*(pw+gap)*k,b=a+pw*k,y0=7,y1=17;if(snap){a=x0+i*(pw+gap);b=a+pw;}if(i===sel)fill.push([a,y0,b,y1]);else if(snap)fillDim.push([a,y0,b,y1]);else dim+=path([[a,y0],[b,y0],[b,y1],[a,y1],[a,y0]]);}
+ return {d:'',dim,fill,fillDim:snap?fillDim:undefined,pipBox:snap,boxW:snap?Math.max(40,x0+n*(pw+gap)-gap):40};}
+// A mode set to Off (Mix DIST Off): the same picture as FILTER OFF beside it, floor and a dim signal line.
+function offGlyph(){return {d:'',dim:'M1 20L39 20M1 12L39 12'};}
+// Miami wobble SHAPE (wave_shape slot 11: TRI, DOWN falls, UP rises, SQR).
+function shapeGlyph(_e,_v,state){const s=state.shape||'TRI';
+ return {d:s==='SQR'?path([[0,4],[20,4],[20,20],[40,20]]):s==='UP'?path([[0,20],[39,4],[39,20]]):s==='DOWN'?path([[1,20],[1,4],[40,20]]):path([[0,20],[20,4],[40,20]])};}
+// 909/808 KIT ACCENT (dv_glyph DG_ACCENT): four ticks, height follows accent.
+function accentGlyph(_e,value){const q=unit(value),hmax=4+8*q,X=x=>(x-1)*40/30,Y=y=>4+y*1.5;let d='';
+ for(let i=0;i<4;i++){const hx=2+i*8,hh=hmax*(.25+.25*i);d+=path([[X(hx),Y(12)],[X(hx),Y(12-hh)]]);}return {d};}
+// Filter ENV amount (Chicago ENV, Super J-6 ENV DEPTH): the lowpass knee the EG sweeps at rest (the live
+// knee needs the sounding EG), a dim tick where a full EG takes the knee. Zero amount: no tick, the knee
+// does not move. Chicago is bipolar (-100..+100 %).
+function envKneeGlyph(engine,value){
+ const q=unit(value),chi=String(engine).toLowerCase()==='chicago',depth=chi?2*q-1:q,cq=.5;
+ const kx=z=>{z=chi?(z+.5)*.5:z;z=Math.max(0,Math.min(1,z));return 2+z*(26-3-4);};
+ const pivot=kx(cq),tgt=kx(cq+depth),pass=6,peak=pass-1,bot=18;
+ const d=og([[0,pass],[pivot-2,pass],[pivot,peak],[pivot+4,bot],[25,bot]]);
+ return {d,dim:ogBase+(Math.abs(tgt-pivot)>.5?og([[tgt,bot-3],[tgt,bot]]):'')};}
+// Super J-6 HIGH PASS (juno_strip_glyph c 9): OFF is a flat midline; else the HP knee moves right with q^2.
+function junoHpfGlyph(_e,value){const q=unit(value);if(q===0)return {d:og([[0,9],[25,9]])};const k=5+q*q*15;return {d:og([[0,18],[k-4,18],[k,4],[25,4]])};}
+// Super J-6 CHORUS MIX: complementary dry (top) and wet (bottom) bars.
+function chorusMixGlyph(_e,value){const wet=Math.round(unit(value)*.5*26),fill=[ogRect(0,4,26-wet,3)];if(wet)fill.push(ogRect(0,14,wet,3));return {d:'',fill};}
 const DRAW={
  DRIVE:drivePath, HPF:hpfPath, ECHO:echoPath, COMP:compPath, GATE:gatePath, VOICE:voicePath,
  WAVE:wavePath, WIDTH:widthPath, ADSR:adsrPath, ENV:adsrPath,
  // These take (value,state); the engine argument is dropped. Before this fix they
  // received the engine name as the value, so they never moved with the control.
- FILTER:(e,v,s)=>filterPath(v,s), TUNE:tunePath, DECAY:(e,v)=>decayPath(v), ATTACK:(e,v)=>attackPath(v),
+ FILTER:(e,v,s)=>filterPath(v,s), TUNE:tunePath, PITCH:(e,v)=>pitchPath(v), PDEPTH:(e,v)=>pdepthPath(v), DECAY:(e,v)=>decayPath(v), ATTACK:(e,v)=>/^(chicago|juno|superj6|synth ?one)$/i.test(String(e))?envAttackPath(e,v):attackPath(v), BEATER:(e,v)=>beaterPath(v),
+ SUB:subGlyph, STEREO:stereoGlyph, FM:fmGlyph, CRUSHWAVE:crushGlyph, RATEHOLD:rateHoldGlyph, METER:meterGlyph, ENVGATE:envGateGlyph, STAIRS:stairsGlyph, FXTYPE:fxTypeGlyph,
+ POWER:powerGlyph, ARROW:arrowGlyph, CLOCK:clockGlyph, RAIL:railGlyph,BRKCOMPLEX:brkComplexGlyph,BRKANCHOR:brkAnchorGlyph,BRKFILL:brkFillGlyph, BAR:barGlyph, SCALE:scaleGlyph, DLEN:dlenGlyph, SEQSWING:seqSwingGlyph, OFF:offGlyph, SHAPE:shapeGlyph, ACCENT:accentGlyph, ENVKNEE:envKneeGlyph, JHPF:junoHpfGlyph, CHORUSMIX:chorusMixGlyph,
  LFO:(e,v,s)=>lfoPath(v,s), TAPE:(e,v,s)=>tapePath(v,s), TONE:(e,v)=>tonePath(v), LEVEL:(e,v)=>levelPath(v),
  GLIDE:(e,v)=>glidePath(v), PAN:(e,v)=>panPath(v)
 };
 
+// A glyph id may carry its firmware argument after a colon (ARROW:UP, SHAPE:SQR, STAIRS:3, FXTYPE:12,
+// RATEHOLD:48000, STRIPPIPS:7): the mode or count the picture needs, taken from the control's own value table.
+const ARG_KEY={RATEHOLD:'hz'};
+// Value-table argument "NAME@start|NAME@start…" (start = first raw step / max): the firmware readout runs.
+export function tableArg(values,max){
+ if(!Array.isArray(values)||!values.length)return '';const m=Number(max)||values.length-1,out=[];
+ values.forEach((v,i)=>{if(!i||v!==values[i-1])out.push(String(v).replace(/[@|]/g,' ')+'@'+num(i/(m||1),4));});return out.join('|');
+}
+function pickTable(arg,value){
+ const runs=String(arg).split('|').map(r=>{const k=r.lastIndexOf('@');return {name:r.slice(0,k),at:Number(r.slice(k+1))};});
+ let idx=0;runs.forEach((r,i)=>{if(r.at<=value+1e-6)idx=i;});return {idx,count:runs.length,name:runs[idx]?.name??''};
+}
 export function render(fnId, value, engineId='chicago', state={}){
  // State scalars (attack/cutoff/feedback etc.) are already normalized.
  value=unit(value,state.valueDomain??'normalized');
- const fn=fnOf(fnId);
+ const raw=String(fnId??''),colon=raw.indexOf(':'),base=colon<0?raw:raw.slice(0,colon),arg=colon<0?null:raw.slice(colon+1);
+ const fn=/^(STRIPPIPS|KNOBPIPS)$/i.test(base)?base.toUpperCase():fnOf(base);
+ if(arg!=null&&ARG_KEY[fn]){const[a,b]=arg.split('>').map(Number);state={...state,hz:b==null?a:a+(b-a)*value};}
+ else if(arg!=null&&arg.includes('@')){const t=pickTable(arg,value);state={...state,idx:t.idx,count:t.count,mode:t.name,shape:t.name};}
  const draw=DRAW[fn]||DRAW.LEVEL;
  const live=!!state.live;
  const depth=state.depth;
  if(fn==='LFO' && depth===0) return {fn,d:lfoPath(value,{depth:0}),live:false};
  if(!live && state.age!=null) state={...state, age:0};
- const d=draw(engineId, value, state);
+ if(fn==='DJF'||fn==='MSTPUMP'){const p=fn==='DJF'?masterFilterGlyph(value,state.res??glyphContext.masterReso):masterPumpGlyph(value);return {fn,engine:engineId,d:p.d,dim:p.dim,live,cell:null};}
+ if(/^PIPS[234]$/.test(fn)){const p=pipsGlyph(Number(fn[4]),value);return {fn,engine:engineId,d:p.d,dim:p.dim,fill:p.fill,fillDim:p.fillDim,pipBox:true,boxW:40,live,cell:null};}
+ if(fn==='LOOPID'){const[n,sel]=String(arg??'0,-1').split(',').map(Number);const p=loopIdGlyph(n,Number.isInteger(sel)?sel:-1);return {fn,engine:engineId,d:p.d,dim:p.dim||null,fill:p.fill||null,fillDim:p.fillDim||null,live,cell:null};}
+ // KNOBPIPS: the same knob-strip pips with no Off picture (BREAK PHRASE: draw_knobs lights its Off pip like any other).
+ if(fn==='STRIPPIPS'||fn==='KNOBPIPS'){if(fn==='STRIPPIPS'&&/^off$/i.test(state.mode??''))return {fn,engine:engineId,...offGlyph(),live,cell:null};const p=stripPips(state.count,state.idx!=null?state.idx/Math.max(1,state.count-1):value,fn==='KNOBPIPS');return {fn,engine:engineId,d:p.d,dim:p.dim,fill:p.fill,fillDim:p.fillDim||null,pipBox:!!p.pipBox,boxW:p.boxW||40,live,cell:null};}
+ const out=draw(engineId, value, state);
  const proof=(fn==='WIDTH'||(fn==='WAVE'&&engineId!=='miami'));
- return {fn, engine:engineId, d, live, cell:proof?'102x26':null};
+ if(out&&typeof out==='object')return {fn,engine:engineId,d:out.d??'',dim:out.dim||null,fill:out.fill||null,fillDim:out.fillDim||null,pipBox:!!out.pipBox,live,cell:null};
+ return {fn, engine:engineId, d:out, live, cell:proof?'102x26':null};
 }
 export function renderSvg(fnId, value, engineId, state={}){
  const drawn=render(fnId,value,engineId,state);
  if(drawn.cell) return `<svg class="glyph readout readout-wave" data-fn="${drawn.fn}" viewBox="0 0 102 26" width="102" height="26" aria-hidden="true"><rect width="102" height="26" fill="#101a1f"/><path d="${drawn.d}" fill="none" stroke="#dde7de" stroke-width="1"/></svg>`;
- return `<svg class="glyph readout" data-fn="${drawn.fn}" viewBox="0 0 40 24" width="40" height="24" aria-hidden="true"><path d="${drawn.d}" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+ const tc=drawn.fn==='TUNE'?tuneChrome(value):null;
+ const under=tc?`<path d="${tc.base}" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="1"/>${tc.hatch?`<path d="${tc.hatch}" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-width=".6"/>`:''}<path d="${tc.tick}" fill="none" stroke="currentColor" stroke-opacity=".7" stroke-width="1"/>`:'';
+ const pip=drawn.fn==='KNOBPIPS'||/^PIPS[234]$/.test(drawn.fn)||/^BRK(COMPLEX|ANCHOR|FILL)$/.test(drawn.fn);
+ const dimmed=drawn.dim?`<path d="${drawn.dim}" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1"/>`:'';
+ const rects=(list,op)=>(list??[]).map(([x0,y0,x1,y1,own])=>`<rect x="${num(x0)}" y="${num(y0)}" width="${num(x1-x0)}" height="${num(y1-y0)}" fill="currentColor"${(own??op)?` fill-opacity="${own!=null?num(own,3):op}"`:''}/>`).join('');
+ const pipBoxes=drawn.pipBox?(drawn.fillDim??[]).map(([x0,y0,x1,y1])=>`<rect x="${x0}" y="${y0}" width="${x1-x0}" height="${y1-y0}" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1"/>`).join(''):'';
+ // Firmware ui_curve_cursor: a 3x3 white mark against 1 px strokes, drawn only while the voice is live.
+ const over=tc&&drawn.live?`<rect x="${num(tc.cursor[0]-1.5)}" y="${num(tc.cursor[1]-1.5)}" width="3" height="3" fill="#fff"/>`:'';
+ const ink=drawn.live&&(drawn.fn==='BEATER'||drawn.fn==='ATTACK')&&(state.age??99)<30?'#fff':'currentColor';
+ const boxW=drawn.pipBox?Math.max(40,...(drawn.fill??[]).concat(drawn.fillDim??[]).map(r=>r[2])):40;
+ return `<svg class="glyph readout" data-fn="${drawn.fn}" viewBox="0 0 ${boxW} 24" width="${boxW}" height="24"${pip?' shape-rendering="crispEdges"':''} aria-hidden="true">${under}${dimmed}${drawn.pipBox?pipBoxes:rects(drawn.fillDim,'.3')}${rects(drawn.fill)}${drawn.d?`<path d="${drawn.d}" fill="none" stroke="${ink}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>`:''}${over}</svg>`;
 }
 // Proven WAVE and WIDTH re-render the nine MIDI steps. Other families still
 // interpolate until their proofs arrive. Idle and zero depth stay on one frame.

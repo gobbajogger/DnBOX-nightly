@@ -26,8 +26,8 @@ spec = importlib.util.spec_from_file_location('fb', Path(__file__).with_name('fu
 fb = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(fb)
 
-VIEWS = ('roll', 'sound', 'mix', 'patterns', 'files', 'drums', 'locks', 'song')
-MENU_VIEWS = ('drums', 'locks', 'song')
+VIEWS = ('roll', 'sound', 'mix', 'patterns', 'files', 'locks', 'song')  # DAW map: drums are Sequence on 909/808; Song and Motion are tabs
+MENU_VIEWS = ()
 ENGINES = tuple(os.environ.get('UNBOUND_ENGINES', 'drum909,drum808,chicago,miami,breaks').split(','))
 VIEWS = tuple(os.environ.get('UNBOUND_VIEWS', ','.join(VIEWS)).split(','))
 # Controls whose effect needs a prior state: the precondition gesture runs first.
@@ -64,7 +64,7 @@ async def open_view(page, view):
     await page.locator(f'[data-view="{view}"]').first.click()
     if view == 'roll' and await page.locator('[data-drum-view="roll"]').is_visible():
         await page.locator('[data-drum-view="roll"]').click()
-    if await page.locator('.overflow').evaluate('e=>e.open'):
+    if await page.locator('.overflow').count() and await page.locator('.overflow').evaluate('e=>e.open'):
         await page.locator('.overflow summary').click()
 
 
@@ -98,8 +98,20 @@ async def open_draft_picker(page, control):
 
 async def gesture(page, item):
     loc = await resolve(page, item)
+    # A choice inside a closed picker (<details>) is reached by opening that picker first.
+    if loc is not None and not await loc.is_visible():
+        opened = await loc.evaluate("e=>{const d=e.closest('details');if(!d||d.open)return false;d.querySelector('summary')?.click();return true}")
+        if opened:
+            await page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
     if loc is None or not await loc.is_visible() or not await loc.is_enabled():
-        return 'gone'   # hidden or disabled by an earlier gesture: the caller retries from a fresh view
+        return 'gone'
+    if await loc.get_attribute('role') == 'slider' and item['tag'] not in ('input',):
+        # A non-input slider (the BPM readout) is driven from the keyboard.
+        before = await page.evaluate(STATE)
+        await loc.focus()
+        await loc.press('ArrowUp')
+        if await page.evaluate(STATE) != before:
+            return None   # hidden or disabled by an earlier gesture: the caller retries from a fresh view
     if 'data-note=' in item['key'] or 'data-lane-step=' in item['key']:
         before = await page.evaluate(STATE)
         await loc.focus()
@@ -128,6 +140,22 @@ async def gesture(page, item):
         await loc.dispatch_event('change')
     elif item['tag'] == 'input' and item['type'] == 'file':
         return 'file'
+    elif await loc.get_attribute('data-break-hold') is not None:
+        # A BREAK hold acts only while the finger is down: the page must change while held
+        # and return exactly to where it was on release (a latch or a no-op both fail).
+        before = await page.evaluate(STATE)
+        box = await loc.bounding_box()
+        await page.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
+        await page.mouse.down()
+        await page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+        held = await page.evaluate(STATE)
+        await page.mouse.up()
+        await page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+        if held == before:
+            return 'hold changed nothing'
+        if await page.evaluate(STATE) != before:
+            raise AssertionError('hold did not return on release')
+        return 'hold'
     elif 'data-project-action=open' in item['key']:
         await open_draft_picker(page, loc)
         return 'file'
@@ -173,8 +201,9 @@ async def walk(browser, size):
             await page.wait_for_timeout(150)
 
     await fresh(ENGINES[0], VIEWS[0])
-    await page.get_by_label('More actions').click()
-    await open_draft_picker(page, page.locator('#draft-open'))
+    # DAW map: Open lives on Projects (no overflow menu).
+    await page.locator('.tab[data-view="files"]').click()
+    await open_draft_picker(page, page.locator('[data-project-action="open"]'))
 
     unbound, checked, seen, current, tested, allowed = [], 1, set(), set(), set(), []
     for engine in ENGINES:
@@ -239,7 +268,7 @@ async def walk(browser, size):
                 checked += 1
                 tested.add((item['key'], item['label']))
                 after = await page.evaluate(STATE)
-                if note not in ('download', 'file') and after == before and item.get('current'):
+                if note not in ('download', 'file', 'hold') and after == before and item.get('current'):
                     # Already selected: select a sibling of the same kind, then selecting this one must switch back.
                     active = await resolve(page, item)
                     sibling = await active.evaluate(SIBLING) if active is not None else 'none'
@@ -255,7 +284,7 @@ async def walk(browser, size):
                             await page.evaluate('()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
                         after = await page.evaluate(STATE)
                         dirty = True
-                if note not in ('download', 'file') and after == before:
+                if note not in ('download', 'file', 'hold') and after == before:
                     unbound.append(f'{engine}/{view}: {item["key"]} {item["label"]!r}' + (f' ({note})' if note else ''))
                     print('UNBOUND', unbound[-1], flush=True)
                 left = await page.evaluate("""v=>{const active=document.querySelector('[data-view="'+v+'"][aria-current="page"]');

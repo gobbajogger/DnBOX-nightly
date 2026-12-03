@@ -1,0 +1,1242 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* DnBOX Remote DAW layout (approved map 2026-12-01): one transport, one track strip, first-class
+   tabs, pages that fit 844x390 / 390x844 / 1024x640 without scroll where the map says so.
+   Loaded after style.css; names, glyphs and colours stay the firmware's (LOOK.md). */
+body{grid-template-rows:auto minmax(0,1fr) 0}
+#status.status-message{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));height:auto;z-index:20;pointer-events:none;border:1px solid var(--line);border-radius:var(--r-panel);background:var(--panel)}
+.daw-top{display:flex;flex-direction:column;gap:4px;padding:6px 10px 4px;border-bottom:1px solid var(--line)}
+.transport-bar,.strip-row{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:nowrap}
+.transport-bar .btn,.strip-row .btn{min-height:32px;height:32px;padding:0 8px;font-size:12px}
+.transport{display:flex;gap:4px;margin-left:0;height:auto}
+.transport .btn{width:auto;min-width:34px;padding:0 6px;display:flex;align-items:center;gap:3px}
+.transport .btn:disabled{opacity:.38}
+/* Rec stays grey like Play/Stop until the Live record path enables it. */
+.transport #rec:disabled .fw-rec circle{fill:var(--muted)}
+.tempo-ctl{display:flex;align-items:center;gap:2px}
+.tempo-ctl .tempo-btn{min-width:28px;height:32px;padding:0}
+.tempo-center{display:flex;align-items:center;gap:4px}
+.tempo-value{min-width:60px;text-align:center;font-weight:700;font-size:13px;cursor:ns-resize;user-select:none}
+.position{display:flex;align-items:baseline;gap:6px;font-weight:700;padding:0 4px}
+.position output{min-width:28px;color:var(--fg)}
+.position strong{color:var(--accent)}
+.history{display:flex;gap:2px}
+.history .btn{width:32px;padding:0;display:grid;place-items:center}
+.history svg{width:16px;height:16px}
+.conn-state{font-weight:700;font-size:12px;letter-spacing:.04em;color:var(--muted);white-space:nowrap;margin-left:auto}
+.conn-state[data-session=connected]{color:#82f05a}
+.connect{flex:none}
+.transport-bar .overflow summary{height:32px;display:grid;place-items:center}
+.strip-row .engines{height:auto;margin:0;flex:none}
+.engine-list{display:flex;gap:4px}
+.engine-list .engine{display:flex;align-items:center;gap:4px;height:32px;min-height:32px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-control);background:var(--panel);color:var(--fg);font:700 12px/1 var(--font);white-space:nowrap;width:auto;min-width:0}
+.engine-list .engine .fw-lane{width:4px;height:16px;border-radius:2px;background:var(--engine);flex:none}
+.engine-list .engine[aria-pressed=true]{border-color:var(--engine);box-shadow:inset 0 -3px 0 var(--engine)}
+.engine-list .engine-name{font:500 10px/1 var(--font);color:var(--muted);letter-spacing:.03em}
+.strip-row .tabs{display:flex;gap:2px;height:32px;margin:0 0 0 auto;align-items:center;overflow-x:auto}
+.strip-row .tab{height:32px;min-height:32px;padding:0 10px;border:0;border-radius:var(--r-control);background:none;color:var(--muted);font:700 12px/1 var(--font);white-space:nowrap;width:auto;min-width:0}
+.strip-row .tab[aria-current=page]{background:var(--control);color:var(--fg);box-shadow:inset 0 -2px 0 var(--part,var(--accent))}
+main{padding:6px 10px 6px}
+#synth-sequence-nav{position:absolute;right:14px;z-index:4;margin-top:2px}
+#synth-sequence-nav button{min-height:24px;height:24px;padding:0 10px;font:700 11px/1 var(--font);border:1px solid var(--line);border-radius:6px;background:var(--control);color:var(--fg)}
+/* Motion: the labeled MIAMI WAVE automation lane under the Bass B roll (16 steps, value fill + wave name). */
+.roll-motion{display:grid;grid-template-columns:var(--key-w) minmax(0,1fr);height:44px;flex:none;border-top:1px solid var(--line);background:var(--bg)}
+.roll-motion[hidden]{display:none}
+.roll-motion .roll-motion-title{display:flex;flex-direction:column;justify-content:center;gap:1px;padding:0 3px;min-width:0;overflow:hidden;font:700 10px/1 var(--font);color:#46cdff}
+.roll-motion .roll-motion-title small{font-size:8px;color:var(--muted)}
+.roll-motion #motion-clear{min-height:0;height:13px;padding:0 3px;font:700 8px/1 var(--font);width:max-content}
+.roll-motion #motion-grid{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));height:auto;min-width:0;border:0;background:none;outline-offset:-2px}
+.roll-motion #motion-grid button{position:relative;bottom:auto;width:auto;min-width:0;min-height:0;height:100%;padding:0;border:0;border-left:1px solid var(--grid-16,var(--line));border-radius:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;overflow:hidden;font:600 8px/1 var(--font);color:var(--fg);background:linear-gradient(to top,rgba(70,205,255,.4) calc(var(--v)*100%),transparent 0)}
+.roll-motion #motion-grid button[aria-label$=', unset']{color:var(--muted)}
+.roll-motion #motion-grid button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent)}
+.roll-motion #motion-grid button b{font-size:7px;color:var(--muted);padding-top:2px}
+.roll-motion #motion-grid button span{padding-bottom:3px;font-weight:700;white-space:nowrap}
+/* Roll: one row height for Bass A and B; pitch-rail labels never clip; motion lane under the roll. */
+.roll-panel{grid-template-rows:16px minmax(0,1fr) var(--lane-h) auto}
+#pitch-rail{overflow:hidden}
+#pitch-rail [data-key-note]{white-space:nowrap;overflow:visible;font-size:10px}
+/* Parameter inspector: an Enter-to-type field, shown only while typing. */
+#parameter-inspector{position:fixed;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden}
+#parameter-inspector.editing,#parameter-inspector:focus-within{left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:auto;height:auto;z-index:30;padding:6px 10px;background:var(--panel);border:1px solid var(--accent);border-radius:var(--r-panel)}
+#parameter-inspector label{margin:0!important}
+/* Shared firmware control card: label + live glyph + value (unit attached). */
+:is(#other-view,#break-sequence) .fwc{display:grid;grid-template-columns:max-content minmax(26px,1fr) max-content;align-items:center;gap:6px;min-height:36px;height:auto;padding:2px 8px;border:1px solid var(--line);border-radius:var(--r-control);background:var(--panel);color:var(--fg);text-align:left;font-weight:500;touch-action:none;cursor:ns-resize;width:100%}
+:is(#other-view,#break-sequence) .fwc .fwc-label{font:700 11px/1.1 var(--font);letter-spacing:.02em;word-spacing:.2em;font-kerning:normal;text-rendering:geometricPrecision;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(#other-view,#break-sequence) .fwc .glyph{width:100%;max-width:44px;height:24px;display:block;justify-self:center}
+:is(#other-view,#break-sequence) .fwc .glyph svg,:is(#other-view,#break-sequence) .fwc .glyph canvas{width:100%;height:100%;display:block}
+:is(#other-view,#break-sequence) .fwc output{font:700 12px/1 var(--font);text-align:right;white-space:nowrap;color:var(--fg)}
+:is(#other-view,#break-sequence) .fwc:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+:is(#other-view,#break-sequence) .fwc[data-draft-only]{border-style:solid}
+:is(#other-view,#break-sequence) .fwc-state{cursor:default}
+:is(#other-view,#break-sequence) .fwc-state.empty output{color:var(--muted)}
+.fw-sections{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;align-content:start;align-items:start}
+:is(#other-view,#break-sequence) .fw-section{border:1px solid var(--line);border-radius:var(--r-panel);padding:4px;background:rgba(16,26,31,.5);min-width:0}
+:is(#other-view,#break-sequence) .fw-section.current{border-color:var(--part,var(--accent));box-shadow:0 0 0 1px var(--part,var(--accent)) inset}
+:is(#other-view,#break-sequence) .fw-section h3{display:flex;gap:6px;align-items:center;margin:0 0 4px;font:700 11px/1 var(--font);letter-spacing:0;word-spacing:.4em;font-kerning:normal;white-space:nowrap;color:var(--fg)}
+:is(#other-view,#break-sequence) .fw-section h3 b{display:inline-grid;place-items:center;min-width:16px;height:16px;border-radius:3px;background:var(--control);color:var(--part,var(--accent));font-size:10px}
+:is(#other-view,#break-sequence) .fw-section.current h3 b{background:var(--part,var(--accent));color:var(--bg)}
+.fw-cards{display:grid;gap:3px}
+#other-view .sound-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 6px}
+#other-view .sound-head h2{margin:0 6px 0 0;font-size:16px;color:var(--part,var(--fg))}
+#other-view .sound-head h2 small{font-size:11px;color:var(--muted)}
+#other-view .sound-head label{margin:0;font-size:11px;font-weight:700}
+#other-view .sound-head select{min-height:30px;height:30px;font-size:12px}
+#other-view .voice-chips{display:flex;flex-wrap:wrap;gap:3px}
+#other-view .voice-chips button{min-height:26px;height:26px;padding:0 6px;font-size:10px}
+#other-view .voice-chips button[aria-pressed=true]{border-color:var(--part);color:var(--bg);background:var(--part)}
+#other-view .preset-note{font:700 10px/1 var(--font);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:3px 5px}
+/* Mix: five strips in strip order plus Master; FX beside (landscape) or below (portrait). */
+.daw-mix{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:8px;height:100%;min-height:0}
+.daw-mix .mixer{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,2fr);gap:4px;min-height:0}
+.daw-mix .mix-strip{display:grid;grid-template-rows:26px minmax(60px,1fr) repeat(3,auto);gap:3px;min-width:0;padding:3px;border:1px solid var(--line);border-radius:var(--r-panel);background:rgba(16,26,31,.5)}
+.daw-mix .mix-strip.master{grid-template-rows:26px minmax(0,1fr);min-height:0}
+/* MASTER: every master control on screen, no inner scroller. Compact cells: label, then glyph + value side by side. */
+.daw-mix .master-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:2px;min-height:0;overflow:visible}
+#other-view .daw-mix .mix-strip.master .master-cards .fwc{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(10px,1fr);grid-template-areas:"l l" "g o";justify-items:stretch;align-items:center;text-align:left;gap:1px 3px;padding:2px 3px;min-height:0;height:auto}
+#other-view .daw-mix .mix-strip.master .master-cards .fwc-label{grid-area:l;font-size:9px;letter-spacing:0;word-spacing:.1em}
+#other-view .daw-mix .mix-strip.master .master-cards .glyph{grid-area:g;width:100%;max-width:none;height:100%;min-height:10px;max-height:16px}
+#other-view .daw-mix .mix-strip.master .master-cards output{grid-area:o;font-size:9.5px;text-align:right;white-space:nowrap}
+#other-view .daw-mix .mix-name{min-height:26px;height:26px;padding:0 2px;font:700 11px/1 var(--font);color:var(--part,var(--fg));border:0;background:none;display:grid;place-items:center;white-space:nowrap}
+#other-view .daw-mix .mix-name[aria-pressed=true]{color:var(--bg);background:var(--part);border-radius:5px}
+#other-view .daw-mix .mix-strip .fwc{grid-template-columns:1fr;grid-template-rows:auto 18px auto;justify-items:center;text-align:center;gap:1px;padding:3px 2px}
+#other-view .daw-mix .mix-strip .fwc .glyph{width:38px;height:18px}
+#other-view .daw-mix .mix-strip .fwc output{text-align:center;font-size:11px}
+#other-view .daw-mix .mix-strip .fwc.fader{grid-template-rows:auto 1fr auto;height:100%;min-height:60px;background:linear-gradient(to top,color-mix(in srgb,var(--part) 70%,transparent) calc(var(--v)*100%),var(--control) 0);border-color:var(--part)}
+#other-view .daw-mix .mix-strip .fwc.fader .glyph{display:none}
+#other-view .daw-mix .mix-strip .fwc.fader output,#other-view .daw-mix .mix-strip .fwc.fader .fwc-label{color:var(--fg);text-shadow:0 0 3px var(--bg)}
+.daw-mix .mix-side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-content:start;overflow:auto;min-height:0}
+#other-view .mix-fx .fwc .glyph{width:44px;height:26px}
+/* Drums: all 16 steps and all 11 voices + ACCENT on screen, no scroll. */
+body[data-screen=drums] #other-view{overflow:hidden;display:flex;flex-direction:column;padding:2px 0}
+body[data-screen=drums] #other-view>.drum-nav{flex:none}
+#other-view .drum-nav{display:flex;gap:4px;align-items:center;margin:0 0 3px}
+#other-view .drum-nav button{min-height:24px;height:24px;padding:0 8px;font-size:11px}
+#other-view .drum-nav .drum-len{font:700 11px/1 var(--font);color:var(--muted);margin-left:auto}
+body[data-screen=drums] #other-view>.drum-params,body[data-screen=drums] #other-view>fieldset:has(.drum-params){flex:none;min-height:0;margin:0 0 3px;border:0;padding:0;min-width:0}
+#other-view .drum-params{display:grid;grid-template-columns:minmax(96px,1fr) minmax(320px,2.6fr) minmax(96px,1fr) minmax(96px,1fr);grid-template-areas:"len rate swing acc";gap:4px;align-items:stretch}
+#other-view .seq-opt[data-seq-option=R_DLEN]{grid-area:len}
+#other-view .seq-opt[data-seq-option=R_DRATE]{grid-area:rate}
+#other-view .seq-opt[data-seq-option=R_SWING]{grid-area:swing}
+#other-view .seq-opt[data-seq-option=R_ACCENT]{grid-area:acc}
+#other-view .seq-opt{position:relative;display:grid;grid-template-rows:auto minmax(24px,auto);gap:1px;padding:3px 4px 4px;justify-items:center;align-content:start}
+#other-view .seq-opt-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 4px;width:100%;font:700 10px/1.2 var(--font);align-items:baseline}
+#other-view .seq-opt-head small{grid-column:1;font-weight:400;font-size:8px;color:var(--muted)}
+#other-view .seq-opt-head output{grid-column:2;grid-row:1/3;align-self:center;margin:0;font-size:12px}
+#other-view .seq-opt .glyph{width:40px;height:24px}
+#other-view .seq-opt .glyph svg,#other-view .seq-opt .glyph canvas{width:100%;height:100%;display:block}
+#other-view .seq-opt input[type=range]{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:ns-resize}
+#other-view .seq-opt-chips{display:flex;flex-wrap:nowrap;gap:4px;width:100%;justify-content:stretch}
+#other-view .seq-opt-chips button{flex:1 0 auto}
+@media (max-width:500px) and (orientation:portrait){
+ #other-view .drum-params{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-areas:"len swing acc" "rate rate rate"}
+}
+@media (max-height:500px) and (orientation:landscape){
+ #other-view .seq-opt{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto;align-items:center;padding:2px 6px;gap:6px;justify-items:start}
+ #other-view .seq-opt-head{display:flex;flex-direction:column;gap:0;width:auto;font:700 10px/1.15 var(--font)}
+ #other-view .seq-opt-head small{font-size:8px}
+ #other-view .seq-opt-head output{margin:0;align-self:center;font-size:12px}
+ #other-view .seq-opt .glyph{justify-self:center}
+ #other-view .seq-opt-chips button{min-height:24px;height:24px;padding:0 4px;font-size:11px}
+}
+body[data-screen=drums] #other-view .funkybeats-sequencer{flex:1;min-height:0;max-height:none!important;display:flex;flex-direction:column;overflow:hidden!important;width:100%}
+body[data-screen=drums] #other-view .funkybeats-sequencer>.sequencer-grid{flex:1;min-height:0;overflow:hidden!important;display:flex;flex-direction:column;gap:2px}
+body[data-screen=drums] #other-view .sequencer-grid>.seq-row{flex:1 1 0}
+/* ACCENT is the pattern's accent step lane (protocol row 11), not a 12th voice: thinner, set apart, text label only. */
+body[data-screen=drums] #other-view .sequencer-grid>.seq-row.accent-row{flex:.6 1 0;margin-top:3px;padding-top:3px;border-top:1px dashed var(--line)}
+body[data-screen=drums] #other-view .accent-row .seq-channel-name svg{display:none}
+body[data-screen=drums] #other-view .accent-row .voice-word{font-size:9px;font-weight:600;letter-spacing:.04em;color:var(--accent)}
+body[data-screen=drums] #other-view .accent-row .seq-step{border-style:dashed;background:transparent}
+body[data-screen=drums] #other-view .accent-row .seq-step[aria-pressed=true]{background:var(--accent);border-style:solid}
+body[data-screen=drums] #other-view .seq-row{display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px;min-height:0;height:auto;width:100%;margin:0}
+body[data-screen=drums] #other-view .seq-numbers{display:grid;grid-template-columns:78px minmax(0,1fr);flex:none;height:14px;font-size:9px;color:var(--muted)}
+body[data-screen=drums] #other-view .seq-numbers>.seq-step-group{display:contents}
+body[data-screen=drums] #other-view .seq-numbers{grid-template-columns:96px repeat(16,minmax(0,1fr));gap:0 2px}
+body[data-screen=drums] #other-view .seq-numbers span{text-align:center}
+body[data-screen=drums] #other-view .seq-steps{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:2px;min-width:0;width:auto;height:100%}
+body[data-screen=drums] #other-view .seq-steps>.seq-step-group{display:contents}
+body[data-screen=drums] #other-view .seq-step{min-width:0!important;width:auto!important;height:auto!important;min-height:0!important;padding:0!important;border-radius:3px}
+body[data-screen=drums] #other-view .seq-channel-info{min-width:0;width:auto;height:100%;cursor:pointer;display:flex;align-items:center;overflow:hidden}
+body[data-screen=drums] #other-view .seq-channel-name{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden}
+body[data-screen=drums] #other-view .seq-channel-name svg{width:20px;height:12px;flex:none}
+body[data-screen=drums] #other-view .voice-word{font:700 10px/1 var(--font);letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body[data-screen=drums] #other-view .seq-row.sel .seq-channel-info{background:var(--part);border-radius:4px}
+body[data-screen=drums] #other-view .seq-row.sel .voice-word{color:var(--bg)}
+body[data-screen=drums] #other-view .drum-step-lane{flex:none;height:40px;min-height:40px;display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px}
+body[data-screen=drums] #other-view .drum-step-lane>button{min-height:0;height:100%;padding:0 4px;font-size:10px}
+body[data-screen=drums] #other-view #drum-lane{min-width:0;height:100%}
+/* Patterns: 5 x 32 session view on one screen, tracks in strip order, selected track lit. */
+#other-view .daw-patterns{height:100%;display:flex;flex-direction:column;min-height:0}
+#other-view .daw-patterns .launch-scroll{flex:1;min-height:0;overflow:hidden!important}
+#other-view .daw-patterns .perform-grid{display:grid!important;height:100%;grid-template-columns:62px repeat(32,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:2px;width:100%!important;min-width:0!important}
+#other-view .daw-patterns .perform-row-label{display:flex;align-items:center;gap:4px;font:700 11px/1 var(--font);min-width:0;padding:0 2px;border-radius:5px;grid-column:1}
+#other-view .daw-patterns .perform-cell{min-width:0!important;width:auto!important;min-height:0!important;height:auto!important;padding:0!important;font:700 9px/1 var(--font)!important;border-radius:4px;display:grid;place-items:center;position:relative}
+#other-view .daw-patterns .perform-cell .cue-state{position:absolute;bottom:1px;font-size:6px}
+#other-view .daw-patterns .perform-cell[aria-pressed=true]{background:var(--accent);color:var(--bg);border-color:var(--accent)!important}
+#other-view .daw-patterns [data-launch-label="0"],#other-view .daw-patterns [data-launch-part="0"]{grid-row:1}
+#other-view .daw-patterns [data-launch-label="1"],#other-view .daw-patterns [data-launch-part="1"]{grid-row:2}
+#other-view .daw-patterns [data-launch-label="4"],#other-view .daw-patterns [data-launch-part="4"]{grid-row:3}
+#other-view .daw-patterns [data-launch-label="2"],#other-view .daw-patterns [data-launch-part="2"]{grid-row:4}
+#other-view .daw-patterns [data-launch-label="3"],#other-view .daw-patterns [data-launch-part="3"]{grid-row:5}
+body[data-part=drum909] .daw-patterns [data-launch-part="0"],body[data-part=drum808] .daw-patterns [data-launch-part="1"],body[data-part=chicago] .daw-patterns [data-launch-part="2"],body[data-part=miami] .daw-patterns [data-launch-part="3"],body[data-part=breaks] .daw-patterns [data-launch-part="4"]{background:color-mix(in srgb,var(--part) 18%,var(--panel));border-color:color-mix(in srgb,var(--part) 60%,transparent)!important}
+body[data-part=drum909] .daw-patterns [data-launch-label="0"],body[data-part=drum808] .daw-patterns [data-launch-label="1"],body[data-part=chicago] .daw-patterns [data-launch-label="2"],body[data-part=miami] .daw-patterns [data-launch-label="3"],body[data-part=breaks] .daw-patterns [data-launch-label="4"]{background:none;color:var(--part)!important;box-shadow:inset 0 -2px 0 var(--part);border-radius:0}
+/* LIST 9: assigned cells use the Song part colours, not amber for every part. */
+#other-view .daw-patterns .perform-cell[aria-pressed=true]{background:color-mix(in srgb,var(--cell-part,var(--accent)) 22%,var(--panel));color:var(--fg);border-color:var(--cell-part,var(--accent))!important;border-left:3px solid var(--cell-part,var(--accent))!important}
+/* LIST 8: the header pattern (P1, Draft) is marked on the grid. */
+#other-view .daw-patterns .perform-cell[data-current=true]{box-shadow:inset 0 0 0 2px var(--fg);font-weight:800}
+/* Song */
+.daw-song .song-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+#other-view .daw-song h2{margin:0;font-size:16px}
+.daw-song .song-len{color:var(--muted);font-weight:700;font-size:11px}
+#other-view .daw-song #song-add{margin-left:auto;min-height:32px;height:32px}
+.song-grid{display:grid;gap:2px}
+.song-row{display:grid;grid-template-columns:28px repeat(5,minmax(0,1fr)) 64px;gap:2px;align-items:stretch}
+.song-cols span{font:700 11px/1 var(--font);color:var(--part,var(--muted));padding:4px;text-align:center}
+.song-cell{display:grid;place-items:center;height:32px;border-radius:5px;background:color-mix(in srgb,var(--part) 22%,var(--panel));border-left:3px solid var(--part);font-weight:700}
+.song-n{display:grid;place-items:center;color:var(--muted);font-weight:700}
+.song-row.playing .song-n{color:var(--bg);background:var(--accent);border-radius:5px}
+#other-view .song-rep{margin:0!important}
+#other-view .song-rep input{width:60px;min-height:32px;height:32px;text-align:center}
+.song-cols span:last-child{font-size:9px;letter-spacing:.02em}
+.song-empty{padding:16px;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r-panel)}
+/* Motion: part + engine + parameter, a value on each of 16 steps. */
+/* Projects */
+.daw-projects{display:grid;gap:10px;max-width:720px}
+#other-view .daw-projects h2{margin:0 0 4px;font-size:18px}
+.daw-projects .project-actions{display:flex;gap:6px}
+.daw-projects .destinations{display:flex;flex-wrap:wrap;gap:6px}
+/* LIST 13: destinations read as places (a tab row with the current one marked), not a second row of action buttons. */
+#other-view .daw-projects .destinations{gap:0;border-bottom:1px solid var(--line)}
+#other-view .daw-projects .destinations a{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border:0;border-radius:0;background:none;color:var(--muted);font-weight:700;text-decoration:none;box-shadow:none}
+#other-view .daw-projects .destinations a[aria-current=page]{color:var(--fg);box-shadow:inset 0 -2px 0 var(--part,var(--accent))}
+#other-view .daw-projects .destinations a{display:inline-grid;place-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-control);background:var(--panel);color:var(--fg);font-weight:700;text-decoration:none}
+/* Help (hold H or /) */
+#help-sheet{max-width:min(560px,calc(100vw - 24px));background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-panel);padding:12px 16px}
+#help-sheet h2{margin:0 0 8px;font-size:14px;letter-spacing:.08em}
+#help-sheet .help-rows{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 10px;font-size:12px}
+#help-sheet dt{font-weight:700;color:var(--accent)}
+#help-sheet dd{margin:0}
+#help-sheet button{min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-control);background:var(--control);color:var(--fg)}
+/* LIST 14/15: Review is the same kind of sheet as Help (panel, small-caps title, Close with a button gap). */
+#review-dialog{max-width:min(560px,calc(100vw - 24px));background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-panel);padding:12px 16px}
+#review-dialog h2{margin:0 0 8px;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+#review-dialog button,#help-sheet button{margin-top:12px;min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:var(--r-control);background:var(--control);color:var(--fg)}
+/* BREAK: all 16 steps visible in both orientations. */
+#break-sequence .break-grid{overflow:visible!important}
+#break-sequence .break-row{display:grid!important;grid-template-columns:repeat(16,minmax(0,1fr))!important;gap:2px;min-width:0!important;width:100%!important}
+#break-sequence .break-row .seq-step{min-width:0!important;width:auto!important;padding:0!important}
+#break-sequence .break-cell-value{font-size:11px}
+/* Landscape phone (844x390): two header rows. */
+@media (orientation:landscape) and (min-width:900px) and (min-height:501px){
+ /* DIST (808/909) and A/B SLICES (BREAK Sound) are STRIPPIPS, already capped 180x90.
+    At this tall landscape pane the tile still stretches with the contour row, a cavern
+    around the pips. Hug the tile to the cap. Do not change the picture. Short landscape
+    and portrait already read. Nested :has() inside :has() drops the whole rule. */
+ #other-view .daw-sound:not([data-sound-layout]):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]),
+ #other-view .daw-sound:not([data-sound-layout]):not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]){
+  display:flex;
+  flex-wrap:wrap;
+  align-items:stretch;
+  grid-template-columns:none;
+  grid-auto-flow:row;
+  grid-auto-columns:auto;
+  grid-template-rows:none;
+ }
+ #other-view .daw-sound:not([data-sound-layout]):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc,
+ #other-view .daw-sound:not([data-sound-layout]):not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc{
+  flex:1 1 0;
+  min-width:0;
+ }
+ #other-view .daw-sound:not([data-sound-layout]):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]),
+ #other-view .daw-sound:not([data-sound-layout]):not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]){
+  container-type:normal;
+  flex:0 0 auto;
+  align-self:start;
+  width:max-content;
+  max-width:100%;
+  height:auto;
+  min-height:0;
+  grid-template-rows:auto auto;
+  align-content:start;
+ }
+ #other-view .daw-sound:not([data-sound-layout]):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph,
+ #other-view .daw-sound:not([data-sound-layout]):not(:has(#sound-bank)):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph{
+  container-type:normal;
+  width:180px;
+  height:90px;
+  max-width:100%;
+  max-height:90px;
+  align-self:center;
+  justify-self:center;
+ }
+ #other-view .daw-sound:not([data-sound-layout]):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph canvas,
+ #other-view .daw-sound:not([data-sound-layout]):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph svg,
+ #other-view .daw-sound:not([data-sound-layout]):not(:has(#sound-bank)):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph canvas,
+ #other-view .daw-sound:not([data-sound-layout]):not(:has(#sound-bank)):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="STRIPPIPS"]) .glyph svg{
+  width:100%;height:100%;max-width:180px;max-height:90px;
+ }
+ /* LIST 4 / 6: at 1024 a STRIPPIPS row (808/909 MORE: DRIVE + DIST; BREAK MORE: LEVEL + A SLICES + B SLICES) is one row of
+    tiles that hug their pictures, as at 844: no wrap, no tile stretched to the section height, pictures at the same 2:1 cap. */
+ #other-view .daw-sound:not([data-sound-layout]):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]),
+ #other-view .daw-sound:not([data-sound-layout]):not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]){
+  flex-wrap:nowrap;align-items:flex-start;align-content:flex-start;
+ }
+ #other-view .daw-sound:not([data-sound-layout]):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc:not(:has(> .glyph[data-glyph-fn^="STRIPPIPS"])),
+ #other-view .daw-sound:not([data-sound-layout]):not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc:not(:has(> .glyph[data-glyph-fn^="STRIPPIPS"])){
+  container-type:normal;align-self:start;height:auto;min-height:0;grid-template-rows:auto auto;align-content:start;
+ }
+ #other-view .daw-sound:not([data-sound-layout]):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc:not(:has(> .glyph[data-glyph-fn^="STRIPPIPS"])) .glyph,
+ #other-view .daw-sound:not([data-sound-layout]):not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]) > .fwc:not(:has(> .glyph[data-glyph-fn^="STRIPPIPS"])) .glyph{
+  width:min(100%,180px);height:auto;aspect-ratio:2/1;max-height:90px;align-self:center;justify-self:center;
+ }
+}
+@media (orientation:landscape) and (max-height:500px){
+ .daw-top{padding:4px 8px 3px;gap:3px}
+ .transport-bar .btn,.strip-row .btn,.engine-list .engine,.strip-row .tab{height:30px;min-height:30px}
+ .strip-row .tab{padding:0 7px}
+ main{padding:4px 8px}
+ .fw-sections{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+ #other-view .fwc{min-height:30px;padding:1px 6px;gap:4px}
+ #other-view .fw-section h3{margin-bottom:3px}
+ .fw-sections{grid-template-columns:repeat(auto-fill,minmax(186px,1fr));gap:4px}
+ #other-view .sound-head{margin-bottom:4px}
+ /* Mix MASTER: 16 controls as 3 columns x 6 rows of 38px touch cells, every one on screen, no inner scroller. */
+ .daw-mix{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+ .daw-mix .mixer{grid-template-columns:repeat(5,minmax(0,1fr)) minmax(0,3fr)}
+ .daw-mix .master-cards{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(38px,1fr)}
+ #other-view .daw-mix .mix-strip.master .master-cards .fwc{min-height:38px}
+}
+/* Portrait phone (390x844): transport wraps, strip and tabs get their own rows. */
+@media (orientation:portrait) and (max-width:600px){
+ .daw-top{padding:4px 6px 3px;gap:3px}
+ .transport-bar{flex-wrap:wrap;row-gap:4px;gap:4px}
+ .transport .btn{min-width:32px;padding:0 4px}
+ .tempo-value{min-width:52px;font-size:12px}
+ .conn-state{margin-left:auto}
+ .strip-row{flex-direction:column;align-items:stretch;gap:3px}
+ .engine-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+ .engine-list .engine{justify-content:center;padding:0 2px;font-size:11px;flex-direction:column;gap:1px;height:34px}
+ .engine-list .engine .fw-lane{width:18px;height:3px}
+ .engine-list .engine-name{font-size:8px}
+ .strip-row .tabs{margin:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px}
+ .strip-row .tab{padding:0 1px;font-size:10.5px;text-align:center}
+ main{padding:4px 6px}
+ /* 8+8: each voice gets two rows of eight. */
+ /* Step numbers in the cells, so 8+8 reads as steps 1-8 over 9-16. */
+ body[data-screen=drums] #other-view .seq-steps{counter-reset:dstep}
+ body[data-screen=drums] #other-view .seq-step{position:relative}
+ body[data-screen=drums] #other-view .seq-row:not(.accent-row) .seq-step::before{counter-increment:dstep;content:counter(dstep);position:absolute;left:2px;top:2px;width:auto;height:auto;background:none;font:600 8px/1 var(--font);color:var(--muted);opacity:.6;pointer-events:none}
+ body[data-screen=drums] #other-view .seq-steps{grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+ body[data-screen=drums] #other-view .seq-numbers{display:none}
+ body[data-screen=drums] #other-view .seq-row,body[data-screen=drums] #other-view .drum-step-lane{grid-template-columns:74px minmax(0,1fr);gap:3px}
+ body[data-screen=drums] #other-view .sequencer-grid{gap:4px}
+ body[data-screen=drums] #other-view .voice-word{white-space:normal;word-break:keep-all;overflow-wrap:normal;hyphens:none;font-size:9.5px;letter-spacing:0;line-height:1.05}
+ body[data-screen=drums] #other-view .seq-channel-name{gap:3px}
+ body[data-screen=drums] #other-view .seq-channel-name svg{width:16px}
+ .daw-mix{display:flex;flex-direction:column;gap:6px;height:auto;overflow:visible}
+ .daw-mix .mixer{height:auto;flex:none;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:236px auto}
+ #other-view .daw-mix .mix-side .fwc{min-height:0;padding-top:2px;padding-bottom:2px}
+ #other-view .daw-mix .mix-side .fwc .glyph{height:18px}
+ #other-view .daw-mix .mix-side .fw-cards{gap:3px}
+ #other-view .daw-mix .mix-strip:not(.master) .fwc:not(.fader){grid-template-rows:auto 14px auto;padding:2px 1px}
+ #other-view .daw-mix .mix-strip:not(.master) .fwc:not(.fader) .glyph{height:14px}
+ .daw-mix .mix-strip.master{grid-column:1/-1;grid-template-rows:18px auto}
+ .daw-mix .master-cards{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:38px}
+ #other-view .daw-mix .mix-strip.master .master-cards .fwc{min-height:38px}
+ #other-view .daw-mix .mix-strip.master .mix-name{height:18px;min-height:18px}
+ .daw-mix .mix-side{flex:none;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+ .daw-mix .mix-side .fw-section{min-width:0}
+ .fw-sections{grid-template-columns:1fr}
+ #break-sequence .break-row{grid-template-columns:repeat(8,minmax(0,1fr))!important}
+ /* Patterns portrait: tracks become columns, 32 clips run down the screen. */
+ #other-view .daw-patterns .perform-grid{grid-auto-flow:column;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:22px repeat(32,minmax(0,1fr))}
+ #other-view .daw-patterns [data-launch-label="0"],#other-view .daw-patterns [data-launch-part="0"]{grid-row:auto;grid-column:1}
+ #other-view .daw-patterns [data-launch-label="1"],#other-view .daw-patterns [data-launch-part="1"]{grid-row:auto;grid-column:2}
+ #other-view .daw-patterns [data-launch-label="4"],#other-view .daw-patterns [data-launch-part="4"]{grid-row:auto;grid-column:3}
+ #other-view .daw-patterns [data-launch-label="2"],#other-view .daw-patterns [data-launch-part="2"]{grid-row:auto;grid-column:4}
+ #other-view .daw-patterns [data-launch-label="3"],#other-view .daw-patterns [data-launch-part="3"]{grid-row:auto;grid-column:5}
+ #other-view .daw-patterns .perform-row-label{justify-content:center}
+ #other-view .daw-patterns .perform-cell{font-size:10px!important}
+ .song-row{grid-template-columns:22px repeat(5,minmax(0,1fr)) 52px}
+ #other-view .song-rep input{width:50px}
+}
+#changes{white-space:pre-line;max-height:60vh;overflow:auto;font-size:12px;line-height:1.5}
+/* A note name never extends its note past the roll's right edge (it widened the roll by 22px at 844x390). */
+.note>.note-name{min-width:0;max-width:100%!important;overflow:hidden;white-space:nowrap}
+/* A note too short for its name (a pulse, a 1/32): the name sits beside it, whole, never a clipped fragment. */
+#roll-grid .note.narrow{padding:0;overflow:visible}
+#roll-grid .note.narrow>.note-name{position:absolute;top:0;bottom:0;left:100%;margin-left:2px;display:flex;align-items:center;min-width:0;max-width:none!important;overflow:visible;padding:0 2px;background:var(--bg);color:var(--fg);font-size:10px;line-height:1}
+#roll-grid .note.narrow.at-end>.note-name{left:auto;right:100%;margin:0 2px 0 0}
+/* BREAK: the lower row is the firmware hit row (step on/off), labeled so it never reads as an empty spare row. */
+#break-sequence .break-on::after{content:"HIT";position:absolute;left:0;right:0;bottom:2px;text-align:center;font:600 8px/1 var(--font);letter-spacing:.04em;color:var(--muted);pointer-events:none}
+#break-sequence .break-on.hit::after{color:var(--fg)}
+/* Sound: glyph tiles (user 16:07/16:31, coordinator 17:04: the empty page goes to bigger glyphs).
+   Every Sound control is a tile and its glyph fills it. Glyph aspect stays between the firmware 40x24 (5:3) and 2:1,
+   so shapes are never stretched flat or tall. Sections are flex "strips" of their tiles that wrap and grow to fill
+   the row; --u is a section's width in tile units, --cap the units per row. Landscape rows stretch to the pane height
+   and the tile size decides the glyph (container query on the tile). Portrait keeps content-height tiles.
+   Sound only: Mix, Sequence and the header are untouched. */
+#other-view .daw-sound{--gh:94px;--cap:3;--gap:6px}
+#other-view .daw-sound .fw-sections{display:flex;flex-wrap:wrap;gap:var(--gap);align-content:flex-start;align-items:stretch}
+#other-view .daw-sound .fw-section{--u:1;min-width:0;flex:var(--u) var(--u) calc(var(--u) * (100% - (var(--cap) - 1) * var(--gap)) / var(--cap) + (var(--u) - 1) * var(--gap));display:flex;flex-direction:column}
+#other-view .daw-sound .fw-section:has(> .fw-cards > .fwc:nth-child(2)){--u:2}
+#other-view .daw-sound .fw-section:has(> .fw-cards > .fwc:nth-child(3)){--u:3}
+#other-view .daw-sound .fw-section:has(> .fw-cards > .fwc:nth-child(4)){--u:4}
+#other-view .daw-sound .fw-section .fw-cards{flex:1 1 auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-columns:none;grid-template-rows:minmax(0,1fr)}
+/* BREAK LOOP A / LOOP B (.loop-card) have no glyph for NO LOOP: one compact LOOP A | LOOP B row over the glyph tiles (as in portrait). */
+#other-view .daw-sound .fw-section:has(> .fw-cards > .fwc.fwc-state.loop-card){--u:2}
+#other-view .daw-sound .fw-cards:has(> .fwc.fwc-state.loop-card){grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr)}
+#other-view .daw-sound .fwc{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l o" "g g";align-content:center;min-height:0;padding:4px 6px;row-gap:2px}
+#other-view .daw-sound .fwc .fwc-label{grid-area:l}
+#other-view .daw-sound .fwc output{grid-area:o}
+#other-view .daw-sound .fwc .glyph{grid-area:g;justify-self:center;max-width:none}
+#other-view .daw-sound .fwc .glyph:empty{display:none}
+#other-view .daw-sound .fwc .glyph canvas,#other-view .daw-sound .fwc .glyph svg{width:100%;height:100%}
+#other-view .daw-sound:has(#sound-bank) .fwc .fwc-label{white-space:normal;overflow-wrap:normal;word-break:keep-all;line-height:1.15}
+@media (orientation:landscape){
+ /* Rows stretch to the pane height; the tile is a size container and the glyph takes the largest 5:3..2:1 box in it. */
+ #other-view .daw-sound{--cap:4;--tmin:0px;display:flex;flex-direction:column;min-height:100%}
+ #other-view .daw-sound .fw-sections{flex:1 1 auto;align-content:stretch}
+ #other-view .daw-sound .fwc{container-type:size;min-height:var(--tmin);grid-template-rows:auto minmax(0,1fr);align-content:stretch}
+ #other-view .daw-sound .fwc .glyph{width:min(100cqw,(100cqh - 16px) * 2);height:min(100cqh - 16px,100cqw * .6);align-self:center}
+ /* Label row at the top of every tile like the other tiles; a tile without a glyph (LOOP A/B) is one compact row. */
+ #other-view .daw-sound .fwc.fwc-state.loop-card{container-type:normal;grid-template-rows:auto;align-content:center;min-height:34px}
+ /* Bass labels and values scale with the tile so a narrow tile shows CRUSH RATE / AMP SUSTAIN whole, never colliding. */
+ #other-view .daw-sound:has(#sound-bank) .fwc .fwc-label{font-size:clamp(8.5px,8.6cqw,11px)}
+ #other-view .daw-sound:has(#sound-bank) .fwc output{font-size:clamp(9px,9.6cqw,12px)}
+ /* Mix FX (REVERB, DELAY): the two sections take the pane height; rows share it and each glyph grows at 5:3, never stretched. */
+ .daw-mix .mix-side{align-content:stretch;grid-template-rows:minmax(0,1fr)}
+ #other-view .daw-mix .mix-side .fw-section{display:flex;flex-direction:column}
+ #other-view .daw-mix .mix-side .fw-cards{flex:1 1 auto;grid-auto-rows:minmax(0,1fr)}
+ #other-view .daw-mix .mix-side .fwc{container-type:size;min-height:30px}
+ #other-view .daw-mix .mix-side .fwc .glyph{max-width:100%;width:auto;height:min(100cqh - 6px,48px);aspect-ratio:5/3}
+ /* Section number + name sit on the card's top border (legend style) so each wrapped row does not lose a header line. */
+ #other-view .daw-sound .fw-sections{--gap:8px;padding-top:7px}
+ #other-view .daw-sound .fw-section{position:relative;padding:9px 4px 4px}
+ #other-view .daw-sound .fw-section h3{position:absolute;top:-8px;left:8px;margin:0;padding:0 5px;background:var(--bg);height:16px;z-index:1}
+ /* Row capacity per page shape: 3 sections without a 4-control one fill 3 units per row; (1,1,2) fills 2; BREAK 3. */
+ #other-view .daw-sound .fw-sections:has(> .fw-section:nth-child(3):last-child):not(:has(.fwc:nth-child(4))){--cap:3}
+ #other-view .daw-sound .fw-sections:has(> .fw-section:nth-child(3):last-child):has(> .fw-section:first-child > .fw-cards > .fwc:only-child){--cap:2}
+ #other-view .daw-sound .fw-sections:has(> .fw-section:nth-child(2):last-child){--cap:3}
+ #other-view .daw-sound:has(#sound-bank) .fw-sections{--cap:8}
+ /* MIAMI (5 sections, 16 controls): 7 units per row gives three even rows instead of two rows of tall narrow tiles. */
+ #other-view .daw-sound:has(#sound-bank) .fw-sections:has(> .fw-section:nth-child(5):last-child){--cap:7}
+ #other-view .daw-sound:has(#sound-bank) .fwc{column-gap:3px;padding-left:5px;padding-right:5px}
+ #other-view .daw-sound:has(#sound-bank) .fwc .fwc-label{letter-spacing:0;word-spacing:.1em}
+}
+@media (orientation:landscape) and (max-height:500px){
+ #other-view .daw-sound:has(#sound-bank) .fw-sections:has(> .fw-section:nth-child(5):last-child){--cap:8}
+}
+@media (orientation:portrait) and (max-width:600px){
+ /* Portrait: 3 units per row. A 4-control section is a full-width 2x2 block; 3 controls are one row of 3;
+    single-control sections pair up with their neighbours. Tile height follows the glyph (min(--gh, 60% of width)). */
+ #other-view .daw-sound{--gh:94px;--cap:3}
+ #other-view .daw-sound .fw-section:has(> .fw-cards > .fwc:nth-child(4)){--u:3}
+ #other-view .daw-sound .fw-section:has(> .fw-cards > .fwc:nth-child(4)) .fw-cards{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none}
+ /* Drum/BREAK portrait: 2 units per row. A 3-control section is 2 tiles over 1 full-width tile, and a single-control
+    section that cannot pair with a neighbour takes the full row; their glyphs keep the same height (2:1 at most). */
+ #other-view .daw-sound:not(:has(#sound-bank)){--cap:2}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-section:has(> .fw-cards > .fwc:nth-child(3)){--u:2}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-section:has(> .fw-cards > .fwc:nth-child(3):last-child) .fw-cards{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-cards > .fwc:nth-child(3):last-child{grid-column:span 2}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-section:has(> .fw-cards > .fwc.fwc-state.loop-card){--u:2}
+ #other-view .daw-sound .fwc .glyph{container-type:inline-size;width:100%;height:auto;max-width:calc(var(--gh) * 2)}
+ #other-view .daw-sound .fwc .glyph canvas,#other-view .daw-sound .fwc .glyph svg{height:min(var(--gh),60cqw)}
+ /* Portrait bass: 2-control strips and 2x2 blocks use label-over-value on the left with the glyph beside it, so the
+    tile height goes to the glyph; a 3-control section is one row of three upright tiles.
+    (Superseded: R12 asks for one tile language, so portrait bass uses the upright tile everywhere.) */
+ #other-view .daw-sound:has(#sound-bank){--gh:54px}
+ #other-view .daw-sound:has(#sound-bank) .fw-section h3{white-space:nowrap}
+ /* R9: a short drum/BREAK page fills the pane: rows stretch, tiles grow, the glyph takes the tile at 5:3..2:1.
+    A page taller than the pane keeps its tile height (min-height) and scrolls as before. */
+ #other-view .daw-sound:not(:has(#sound-bank)){display:flex;flex-direction:column;min-height:100%}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-sections{flex:1 1 auto;align-content:stretch}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-section .fw-cards{grid-auto-rows:minmax(0,1fr)}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fwc{container-type:size;min-height:calc(var(--gh) + 23px);grid-template-rows:auto minmax(0,1fr);align-content:stretch}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fwc .glyph{container-type:normal;width:min(100cqw,(100cqh - 15px) * 2);height:min(100cqh - 15px,100cqw * .6);max-width:none;align-self:center}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fwc .glyph canvas,#other-view .daw-sound:not(:has(#sound-bank)) .fwc .glyph svg{height:100%}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card{container-type:normal;min-height:34px;grid-template-rows:auto}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-section:has(> .fw-cards > .fwc.fwc-state.loop-card) .fw-cards{grid-template-rows:auto;grid-auto-rows:minmax(0,1fr)}
+ /* (1,1,2) voices (RIMSHOT...): each single-control section takes a full row, so the tile is wide and the glyph fills it. */
+ #other-view .daw-sound .fw-sections:has(> .fw-section:nth-child(3):last-child):has(> .fw-section:first-child > .fw-cards > .fwc:only-child) > .fw-section:has(> .fw-cards > .fwc:only-child){--u:2}
+}
+
+/* Discrete pips stay the firmware 40x24 picture. Contour tiles are 5:3 of the card;
+   scaled to that, TYPE is two billboard boxes and DIST / A/B SLICES are caverns.
+   Cap at the size that already reads: Sequence PHRASE at 1024 is 116x58; Sound DIST
+   and A/B SLICES at 844 (short tile, ~160x90) already look like those pips.
+   Do not use a 40x24 box in the card: that is a tiny mark in a hollow tile. */
+#other-view .daw-sound:not(.break-gen) .fwc .glyph[data-glyph-fn^="PIPS"],
+#other-view .daw-sound:not(.break-gen):not(:has(#sound-bank)) .fwc .glyph[data-glyph-fn^="PIPS"],
+#other-view .daw-sound:not(.break-gen) .fwc .glyph:has(> svg[data-fn^="PIPS"]){
+  width:min(100cqw,(100cqh - 15px) * 2,116px);
+  height:min(100cqh - 15px,100cqw * .6,58px);
+  max-width:116px;max-height:58px;
+  align-self:center;justify-self:center;
+}
+#other-view .daw-sound:not(.break-gen) .fwc .glyph[data-glyph-fn^="STRIPPIPS"],
+#other-view .daw-sound:not(.break-gen):not(:has(#sound-bank)) .fwc .glyph[data-glyph-fn^="STRIPPIPS"],
+#other-view .daw-sound:not(.break-gen) .fwc .glyph:has(> svg[data-fn^="STRIPPIPS"]){
+  width:min(100cqw,(100cqh - 15px) * 2,180px);
+  height:min(100cqh - 15px,100cqw * .6,90px);
+  max-width:180px;max-height:90px;
+  align-self:center;justify-self:center;
+}
+#other-view .daw-sound:not(.break-gen) .fwc .glyph[data-glyph-fn^="PIPS"] canvas,
+#other-view .daw-sound:not(.break-gen) .fwc .glyph[data-glyph-fn^="PIPS"] svg,
+#other-view .daw-sound:not(.break-gen):not(:has(#sound-bank)) .fwc .glyph[data-glyph-fn^="PIPS"] canvas,
+#other-view .daw-sound:not(.break-gen):not(:has(#sound-bank)) .fwc .glyph[data-glyph-fn^="PIPS"] svg,
+#other-view .daw-sound:not(.break-gen) .fwc .glyph:has(> svg[data-fn^="PIPS"]) svg{
+  width:100%;height:100%;max-width:116px;max-height:58px;
+}
+#other-view .daw-sound:not(.break-gen) .fwc .glyph[data-glyph-fn^="STRIPPIPS"] canvas,
+#other-view .daw-sound:not(.break-gen) .fwc .glyph[data-glyph-fn^="STRIPPIPS"] svg,
+#other-view .daw-sound:not(.break-gen):not(:has(#sound-bank)) .fwc .glyph[data-glyph-fn^="STRIPPIPS"] canvas,
+#other-view .daw-sound:not(.break-gen):not(:has(#sound-bank)) .fwc .glyph[data-glyph-fn^="STRIPPIPS"] svg,
+#other-view .daw-sound:not(.break-gen) .fwc .glyph:has(> svg[data-fn^="STRIPPIPS"]) svg{
+  width:100%;height:100%;max-width:180px;max-height:90px;
+}
+
+/* 808 Sound TYPE is PIPS2 (TOM/CONGA, RIM/CLAVE, CLAP/MARACAS): two state boxes.
+   The 116x58 cap already holds the picture; the tile was still the contour row, a cavern
+   around that picture. Hug the tile to the capped picture. Do not scale the boxes.
+   Contour neighbours keep the rest of the row (no hole beside a short tile).
+   Nested :has() inside :has() drops the whole rule, so match data-glyph-fn only
+   (live glyphs keep that attribute). */
+#other-view .daw-sound:not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="PIPS"]),
+#other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="PIPS"]){
+  display:flex;
+  flex-wrap:wrap;
+  align-items:stretch;
+  grid-template-columns:none;
+  grid-auto-flow:row;
+  grid-auto-columns:auto;
+  grid-template-rows:none;
+}
+#other-view .daw-sound:not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="PIPS"]) > .fwc,
+#other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="PIPS"]) > .fwc{
+  flex:1 1 0;
+  min-width:0;
+}
+@media (orientation:portrait) and (max-width:600px){
+/* Portrait was a 2-col grid. Unconstrained flex let HANDCLAP's four SOUND tiles
+   (TUNE, ATTACK, TYPE, DECAY) sit in one row and shrink the contour pictures.
+   Keep two columns; the hugged TYPE stays max-content and DECAY takes the rest. */
+#other-view .daw-sound:not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="PIPS"]) > .fwc,
+#other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="PIPS"]) > .fwc{
+  min-width:calc(50% - 3px);
+}
+#other-view .daw-sound:not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="PIPS"]) > .fwc:nth-child(3):last-child,
+#other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="PIPS"]) > .fwc:nth-child(3):last-child{
+  flex:1 1 100%;
+}
+}
+#other-view .daw-sound:not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="PIPS"]) > .fwc:has(> .glyph[data-glyph-fn^="PIPS"]),
+#other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fw-cards:has(> .fwc > .glyph[data-glyph-fn^="PIPS"]) > .fwc:has(> .glyph[data-glyph-fn^="PIPS"]){
+  container-type:normal;
+  flex:0 0 auto;
+  align-self:start;
+  width:max-content;
+  min-width:0;
+  max-width:100%;
+  height:auto;
+  min-height:0;
+  grid-template-rows:auto auto;
+  align-content:start;
+}
+#other-view .daw-sound:not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="PIPS"]) .glyph,
+#other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="PIPS"]) .glyph{
+  container-type:normal;
+  width:116px;
+  height:58px;
+  max-width:100%;
+  max-height:58px;
+  align-self:center;
+  justify-self:center;
+}
+#other-view .daw-sound:not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="PIPS"]) .glyph canvas,
+#other-view .daw-sound:not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="PIPS"]) .glyph svg,
+#other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="PIPS"]) .glyph canvas,
+#other-view .daw-sound:not(:has(#sound-bank)):not(.break-gen) .fwc:has(> .glyph[data-glyph-fn^="PIPS"]) .glyph svg{
+  width:100%;height:100%;max-width:116px;max-height:58px;
+}
+
+/* Chicago Sound at portrait: 5 AMPLIFIER's ENV/GATE gate and LEVEL meter were a sliver / off
+   the first screen (gate top at the fold, meter below it). The pictures need 23 CSS px more.
+   Take it from the four 6px section gaps and the sound-head's 6px margin, not from OSC / FILTER /
+   ENVELOPE tiles and not by shrinking Sound to fit ARP. Other engines keep the 6px gap. */
+@media (orientation:portrait) and (max-width:600px){
+ #other-view .daw-sound:has(#sound-bank option[value="CHICAGO"]:checked) > .sound-head{margin-bottom:0}
+ #other-view .daw-sound:has(#sound-bank option[value="CHICAGO"]:checked) .fw-sections{gap:0}
+}
+
+/* BREAK Sequence generator (fw-ux ui.c V_SEQ breaks): GROOVE | RETRIG | MORE under the step grid, the same
+   label + glyph + value tiles and legend headers as Sound. Rate and the three hold keys share one row above. */
+#break-sequence:not([hidden]){flex:1 1 0;min-height:0}
+.break-editor-layout{display:flex;flex-direction:column;min-height:100%}
+#break-sequence .break-editor{flex:0 0 auto;margin-bottom:8px}
+.break-gen-host{flex:1 1 0;min-height:0;display:flex;flex-direction:column}
+/* Keep browser audition controls separate from the BREAK slice picker and generator. */
+.break-auditions{min-width:0;margin-top:8px}
+.break-auditions > .break-picker{display:block;max-width:440px;padding-top:8px;border-top:1px solid var(--line)}
+.break-auditions h2{margin:0 0 6px;font-size:16px}
+.break-auditions .break-rows{list-style:none;padding:0;margin:6px 0 0}
+.break-auditions .break-rows li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+#break-sequence .break-auditions label{display:flex;align-items:center;gap:6px;min-height:44px}
+.break-auditions button{font:inherit;min-height:44px;padding:0 10px;color:var(--fg);background:var(--control);border:1px solid var(--line);border-radius:var(--r-control)}
+.break-auditions button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+.break-auditions audio{width:100%}
+/* Rate sits in the step's action row; the three hold keys are one row of equal pads across the page. */
+#break-sequence .break-holds{grid-column:1/-1;flex-wrap:nowrap}
+.break-holds .break-chip{flex:1 1 0;min-width:0;touch-action:none;user-select:none;-webkit-user-select:none}
+.break-holds .break-chip.held,.break-holds .break-chip[aria-pressed=true]{background:var(--track);border-color:var(--track);color:var(--bg)}
+#break-sequence .break-gen{flex:1 1 auto;display:flex;flex-direction:column;min-height:0}
+#break-sequence .break-gen .fw-sections{--gap:8px;--cap:11;flex:1 1 auto;display:flex;flex-wrap:wrap;gap:var(--gap);align-content:stretch;align-items:stretch;padding-top:7px}
+#break-sequence .break-gen .fw-section{--u:1;position:relative;padding:9px 4px 4px;min-width:0;display:flex;flex-direction:column;flex:var(--u) var(--u) calc(var(--u) * (100% - (var(--cap) - 1) * var(--gap)) / var(--cap) + (var(--u) - 1) * var(--gap))}
+#break-sequence .break-gen .fw-section:has(> .fw-cards > .fwc:nth-child(3)){--u:3}
+#break-sequence .break-gen .fw-section:has(> .fw-cards > .fwc:nth-child(4)){--u:4}
+#break-sequence .break-gen .fw-section h3{position:absolute;top:-8px;left:8px;margin:0;padding:0 5px;background:var(--bg);height:16px;z-index:1}
+#break-sequence .break-gen .fw-cards{flex:1 1 auto;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+/* Firmware knob cell (break_layout_controls): name on top, glyph, value under it, all centred. */
+#break-sequence .break-gen .fwc{container-type:size;grid-template-columns:minmax(0,1fr);grid-template-areas:"l" "g" "o";grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;text-align:center;align-content:stretch;min-height:84px;padding:3px 3px 4px;row-gap:1px}
+#break-sequence .break-gen .fwc .fwc-label{grid-area:l;max-width:100%;letter-spacing:0;word-spacing:.1em}
+#break-sequence .break-gen .fwc output{grid-area:o;text-align:center}
+#break-sequence .break-gen .fwc .glyph{grid-area:g;justify-self:center;align-self:center;max-width:none;width:min(100cqw - 4px,(100cqh - 30px) * 2);height:min(100cqh - 30px,(100cqw - 4px) * .6)}
+#break-sequence .break-gen .fwc .glyph svg{width:100%;height:100%;display:block}
+#break-sequence .break-gen .fwc .glyph svg[data-fn=KNOBPIPS],
+#break-sequence .break-gen .fwc .glyph svg[data-fn=BRKCOMPLEX],
+#break-sequence .break-gen .fwc .glyph svg[data-fn=BRKANCHOR],
+#break-sequence .break-gen .fwc .glyph svg[data-fn=BRKFILL]{shape-rendering:crispEdges}
+@media (orientation:landscape){
+ #break-sequence .break-actions .break-rate{margin-left:auto}
+ /* A tall pane: GROOVE | RETRIG share the first row and MORE takes the second, so the tiles stay wide enough for their glyphs. */
+ #break-sequence .break-gen .fw-sections{--cap:8}
+ /* Loop picker open, slice pad closed: the editor is taller, and a second generator row parks MORE's value under the fold. One row keeps label, glyph and value together, the same as the short landscape pane. The open pad is its own block; leaving --cap:8 keeps GROOVE | RETRIG complete on the next row instead of one sliced strip. */
+ #break-sequence:has(.break-loop[open]):not(:has(.break-picker[open])) .break-gen .fw-sections{--cap:11}
+}
+@media (orientation:landscape) and (max-height:500px){
+ /* A short pane: the three pages in one row under the grid, as compact as the label, glyph and value allow. */
+ #break-sequence .break-gen .fw-sections{--cap:11}
+ #break-sequence .break-holds{padding-block:0}
+ #break-sequence .break-editor{margin-bottom:2px}
+ #break-sequence .break-gen .fwc{min-height:44px;padding:2px 2px 3px}
+ #break-sequence .break-gen .fwc .fwc-label{font-size:10px;line-height:1}
+ #break-sequence .break-gen .fwc output{font-size:11px;line-height:1}
+ #break-sequence .break-gen .fwc .glyph{width:min(100cqw - 2px,(100cqh - 23px) * 2);height:min(100cqh - 23px,(100cqw - 2px) * .6)}
+}
+@media (orientation:portrait) and (max-width:600px){
+ /* Portrait: one section per row, four (three) tiles across. */
+ #break-sequence .break-gen .fwc{min-height:84px}
+ #break-sequence .break-gen .fw-sections{--cap:4}
+ /* Closed sequencer: MORE glyphs were on the first screen and Off / 1 / 1 sat 33px below the fold. Take the unused space above, keep the 84px tiles, keep the value under the glyph. Loop summary matches the 44px landscape chip. */
+ #break-sequence .break-editor{margin-bottom:2px;gap:4px}
+ #break-sequence .break-loop summary{min-height:44px}
+ #break-sequence .break-gen .fw-sections{padding-top:3px}
+ /* Open Loop A/B picker only: the choice-row padding was parking the MORE section title
+    sliced through the word. Take 6px here so the visible header is the complete word.
+    Closed BREAK is unchanged (the choice row is not displayed). */
+ #break-sequence .break-loop[open] > .break-loop-row{padding-block:1px}
+}
+
+/* BREAK Sound LOOPS. NO LOOP has no glyph: a compact label + value tile. A chosen loop shows the
+   firmware identity boxes (ui.c loop_identity_glyph: filled C_LINE boxes, the chosen one lit) at 5:3, never stretched.
+   Portrait: the compact LOOP A | LOOP B row over B CHANCE | PITCH (1850). Landscape uses that same short pair
+   over B CHANCE; PITCH takes the rest of the section so the pair is not a 184px lock and not the 1825 bars. */
+#other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card:not(.empty) output{word-spacing:.25em}
+#other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card .glyph:empty{display:none}
+#other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card:has(> .glyph:not(:empty)){container-type:normal;grid-template-areas:"l o" "g g";grid-template-rows:auto auto;align-content:start}
+#other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card .glyph:not(:empty){container-type:normal;max-width:none;width:auto;height:40px;aspect-ratio:5/3;align-self:center;justify-self:center}
+#other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card .glyph svg{width:100%;height:100%}
+/* Chosen identity box is firmware part_col(); the others stay C_LINE (fill-opacity .3). */
+#other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card .glyph svg rect:not([fill-opacity]){fill:var(--part,currentColor)}
+@media (orientation:landscape){
+ /* Portrait s13 @390 already reads: compact LOOP A | LOOP B over B CHANCE | PITCH. Same here:
+    the pair is a short row, B CHANCE takes the height under it. PITCH takes the rest of the
+    section width (the room 1850 left empty beside a 184px lock) at the full section height, so
+    there is no hollow under the chips and the pair is not the 1825 full-width bars. Identity
+    boxes stay 5:3 / 40px, not stretched. No NO LOOP glyph. MORE stays on the row below. */
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-section:has(> .fw-cards > .fwc.fwc-state.loop-card){--u:4}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card){grid-auto-flow:row;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);grid-template-rows:auto minmax(0,1fr)}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card) > .fwc.fwc-state.loop-card{container-type:normal;align-self:stretch;width:auto;min-height:34px;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l o" "g g";grid-template-rows:auto;align-content:center}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card) > .fwc.fwc-state.loop-card:has(> .glyph:not(:empty)){grid-template-rows:auto auto;align-content:start}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card) > .fwc:nth-child(3){grid-column:1 / 3;grid-row:2}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card) > .fwc:nth-child(4){grid-column:3;grid-row:1 / -1}
+}
+
+/* LIST 2: the voice-pill row starts in one place for every drum voice title (808 KICK ... 909 CLOSED HAT). */
+#other-view .sound-head:has(> .voice-chips) > h2{flex:0 0 auto;min-width:9.5em;white-space:nowrap}
+/* LIST 3: at 844 and 1024 every drum voice uses one section grid: SOUND on its own row, KIT and MORE under it
+   (2-control hats/cymbals/cowbell, 909 RIMSHOT, 909 HANDCLAP now match 909 HIGH TOM / 808 KICK). Only pages of
+   exactly SOUND + KIT + MORE; 909 KICK / SNARE (AMP ENVELOPE group 2) keep their grid. Tiles keep their size rules. */
+@media (orientation:landscape){
+ #other-view .daw-sound:has(.voice-chips) .fw-sections:has(> .fw-section:nth-child(3):last-child) > .fw-section:first-child{flex-basis:100%;flex-grow:1}
+}
+/* LIST 16: Motion WAVE lane reads at a glance: step numbers, MIAMI, CLR and the empty mark at a readable size,
+   CLR a real target, and the lane lifted off the bottom edge. Values and lane contents unchanged (Draft). */
+.roll-motion{height:58px;padding-bottom:4px}
+.roll-motion .roll-motion-title{font-size:11px;gap:3px}
+.roll-motion .roll-motion-title small{font-size:10px}
+.roll-motion #motion-clear{height:22px;min-width:36px;padding:0 6px;font-size:10px}
+.roll-motion #motion-grid button b{font-size:10px}
+.roll-motion #motion-grid button span{font-size:11px}
+/* LIST 7: at 1024x640 the leftover width goes to the strips + MASTER, not to REVERB; MASTER gets 3 columns. Order unchanged, glyphs unchanged. */
+@media (orientation:landscape) and (min-width:900px) and (min-height:501px){
+ .daw-mix{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+ .daw-mix .master-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* LIST 17: the roll's Draw toggle sits in the empty corner above the pitch rail. */
+/* pass13 #1-#3: the roll header is tall enough for the Draw and ARP pills, so neither covers a pitch label, a ruler
+   label or the grid. Draw is a mode switch drawn like ARP (filled pill, bold text) with a visible off/on lamp. */
+.roll-head{min-height:24px}
+.roll-head .beat-ruler span{top:6px}
+#synth-sequence-nav{margin-top:1px}
+#synth-sequence-nav button{min-height:22px;height:22px}
+.roll-head .key-head{display:flex;align-items:stretch;padding:1px}
+/* LIST 17 Draft: insert point (blinking line) and selected time span on the roll; never take pointer input. */
+#roll-grid .roll-insert,#roll-grid .roll-span{position:absolute;top:0;bottom:0;pointer-events:none;z-index:1}
+#roll-grid .roll-insert{width:2px;margin-left:-1px;background:var(--fg);animation:roll-insert-blink 1s steps(1,end) infinite}
+#roll-grid .roll-span{background:color-mix(in srgb,var(--accent) 14%,transparent);border-inline:1px dashed var(--accent)}
+@keyframes roll-insert-blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#roll-grid .roll-insert{animation:none}}
+/* LIST 17: per-note velocity marker of the note under the pointer. */
+.step-slider.note-marker.hover .step-slider-fill{background:var(--fg);opacity:1}
+/* pass13 #5/#6: the lane box names the lane and the next lane a tap switches to (was four unexplained dots), the same
+   box on the roll and on the drum sequencer. */
+.lane-dots{display:block;margin-top:0;font:700 8px/1 var(--font);letter-spacing:.04em;color:var(--muted);white-space:nowrap;overflow:hidden}
+body[data-screen=drums] #other-view .drum-step-lane>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:var(--focus-col);border:0;border-radius:3px;color:var(--fg)}
+/* pass13 #7-#9: WAVE unset reads "--" like other unset values, the lane is no taller than its two lines need, the WAVE
+   step cursor is the lane's cyan (not the orange note selection), and CLR is an ordinary product button. */
+.roll-motion{height:46px}
+.roll-motion #motion-grid button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #46cdff}
+.roll-motion #motion-grid button[aria-pressed=true] b{color:#46cdff}
+.roll-motion #motion-clear{border:1px solid var(--line);border-radius:var(--r-control,4px);background:var(--control);color:var(--fg)}
+.roll-motion #motion-clear:disabled{color:var(--muted);background:var(--panel);cursor:default}
+/* pass13 #10: drum step hits are outlined in their kit's part colour (808 red, 909 orange), not the generic pressed amber. */
+#other-view .funkybeats-sequencer .seq-step.hit{border-color:var(--track)}
+/* pass13 #11: ACCENT keeps a readable row when PARAMS takes height. */
+body[data-screen=drums] #other-view .sequencer-grid>.seq-row.accent-row{min-height:20px}
+/* pass13 #12: no stray border on the drum velocity markers (the pressed and enabled steps drew a full-height edge). */
+body #other-view #drum-lane .step-slider{border-right:0}
+/* pass13 #13: at 390 the drum velocity lane is two rows of eight, column for column under the 8+8 step grid. */
+@media (orientation:portrait) and (max-width:600px){
+ body[data-screen=drums] #other-view .drum-step-lane{height:64px;min-height:64px}
+ body[data-screen=drums] #other-view #drum-lane .lane-track{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:2px;height:100%}
+ body[data-screen=drums] #other-view #drum-lane .step-slider{position:relative;left:auto!important;width:auto!important;top:auto;bottom:auto;min-height:0}
+}
+/* pass13 #14: an off BREAK step is a dim bar with no word; only an on step says HIT. */
+#break-sequence .break-on::after{content:none}
+#break-sequence .break-on.hit::after{content:"HIT";font-size:9px}
+/* pass13 #18/#19: an open Loop A / Loop B card and an open Pick slice read as open (the pressed-chip look), and the
+   pad has its heading row. */
+#break-sequence .break-loop[open] > summary,#break-sequence .break-picker[open] > summary{border-color:var(--track);color:var(--track);background:var(--focus-col,var(--panel))}
+#break-sequence .break-loop[open] > summary .break-row-label{color:var(--track)}
+#break-sequence .break-pad > .break-pad-title{grid-column:1/-1;margin:0;font-size:10px;letter-spacing:.04em}
+/* pass13 #21: value words in the BREAK generator use the product's upper-case off word (OFF, as EFFECT TYPE OFF). */
+#break-sequence .break-gen .fwc output{text-transform:uppercase}
+/* pass13 #20: at 390 each step's HIT sits right under its slice cell: slices 1-8, HIT 1-8, slices 9-16, HIT 9-16. */
+@media (orientation:portrait) and (max-width:600px){
+ #break-sequence .break-grid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px}
+ #break-sequence .break-grid > .break-row{display:contents!important}
+ #break-sequence .break-grid > .break-row:first-child > .seq-step:nth-child(-n+8){grid-row:1}
+ #break-sequence .break-grid > .break-row:last-child > .seq-step:nth-child(-n+8){grid-row:2}
+ #break-sequence .break-grid > .break-row:first-child > .seq-step:nth-child(n+9){grid-row:3}
+ #break-sequence .break-grid > .break-row:last-child > .seq-step:nth-child(n+9){grid-row:4}
+}
+/* pass13 #16/#17, pass14 #9: one BREAK Sequence layout at the tall landscape pane, whatever is open, in the same order
+   as 844 and 390: Loop A | Loop B beside Step / Pick slice / AUTO / Rate, the step grid, the (open) pad, the slim
+   REVERSE / JUNGLE STRETCH / STUTTER hold row, then GROOVE | RETRIG (4 + 4) with MORE under them (pass15 #1). The
+   step rows are 44px like 844 in every state (pass15 #2/#3), and GROOVE / RETRIG / MORE rows keep one height, so their
+   pictures never shrink when the picker or pad opens; the page scrolls instead. */
+@media (orientation:landscape) and (min-width:900px) and (min-height:501px){
+ #break-sequence .break-editor-layout{display:grid;grid-template-columns:repeat(22,minmax(0,1fr));grid-template-rows:auto auto auto auto 150px 150px;gap:0 8px;align-content:start}
+ #break-sequence .break-editor > *{margin-bottom:8px}
+ #break-sequence .break-editor > .break-grid{grid-template-rows:repeat(2,44px)!important;align-self:start}
+ #break-sequence .break-editor > .break-grid .seq-step{height:44px!important;min-height:44px}
+ #break-sequence .break-editor,#break-sequence .break-gen-host,#break-sequence .break-gen,#break-sequence .break-gen .fw-sections{display:contents}
+ #break-sequence .break-editor > [data-break-source],#break-sequence .break-editor > [data-break-limit]{grid-column:1/-1;grid-row:1}
+ #break-sequence .break-editor > .break-loops{grid-column:1 / span 11;grid-row:1;align-self:start}
+ #break-sequence .break-editor > .break-actions{grid-column:12 / span 11;grid-row:1;align-self:start;flex-wrap:nowrap}
+ #break-sequence .break-editor > .break-grid{grid-column:1/-1;grid-row:2}
+ #break-sequence .break-editor > .break-pad{grid-column:1/-1;grid-row:3;margin:0;grid-template-columns:repeat(16,minmax(0,1fr))}
+ #break-sequence .break-editor > .break-holds{grid-column:1/-1;grid-row:4}
+ #break-sequence .break-gen .fw-section{grid-row:5;grid-column:span 11;min-height:0}
+ #break-sequence .break-gen .fw-section:nth-child(3){grid-row:6;grid-column:1 / span 8;margin-top:8px}
+}
+/* pass13 #23: 909 RIMSHOT (SOUND is one TUNE tile) uses the same SOUND / KIT | MORE grid as every other 3-section drum
+   voice: three units per row under the full-width SOUND, so MORE no longer drops to a third strip. 4-section
+   909 KICK / SNARE are not matched (nth-child(3):last-child). */
+@media (orientation:landscape){
+ #other-view .daw-sound:has(.voice-chips) .fw-sections:has(> .fw-section:nth-child(3):last-child){--cap:3}
+ #other-view .daw-sound:has(.voice-chips) .fw-sections:has(> .fw-section:nth-child(3):last-child):has(> .fw-section:first-child > .fw-cards > .fwc:only-child){--cap:3}
+}
+/* pass13 #24: short landscape drum pages share the height evenly between the SOUND row and the row under it, so a hugged
+   TYPE tile in SOUND no longer makes that row taller and squashes KIT | MORE (808 toms / rimshot / clap at 844).
+   The TYPE hug and the 4-across 808 HANDCLAP row are unchanged; every tile stays above 84px. */
+@media (orientation:landscape) and (max-height:500px){
+ #other-view .daw-sound:has(.voice-chips) .fw-sections > .fw-section{contain:size}
+}
+@media (orientation:landscape){
+ #other-view .daw-sound .fwc.fwc-state.loop-card,
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card) > .fwc.fwc-state.loop-card{align-content:start}
+}
+/* pass13 #26: at 390 BREAK Sound MORE is LEVEL across the top with A SLICES | B SLICES side by side under it (the same
+   kind of control paired, no lone strip). Only the page with LOOPS; drum TYPE voices keep TUNE | TYPE over DECAY.
+   #27 at 390 too: LOOP B (NO LOOP) puts its label at the top like LOOP A. */
+@media (orientation:portrait) and (max-width:600px){
+ #other-view .daw-sound:not(:has(#sound-bank)):has(.fwc.loop-card) .fw-section:has(> .fw-cards > .fwc:nth-child(3):last-child) .fw-cards > .fwc:first-child{grid-column:span 2}
+ #other-view .daw-sound:not(:has(#sound-bank)):has(.fwc.loop-card) .fw-section:has(> .fw-cards > .fwc:nth-child(3):last-child) .fw-cards > .fwc:nth-child(3):last-child{grid-column:auto}
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card) > .fwc.fwc-state.loop-card{align-content:start}
+}
+/* pass13 #30: Mix REVERB and DELAY tiles are one size. The two FX sections stack across the side column, each a
+   2-column grid of the same tiles (REVERB 2 rows, DELAY 4 rows), so REVERB is not four tall hollow tiles beside
+   seven short ones. Tile width is unchanged (half the side column, as before). Landscape only. */
+@media (orientation:landscape){
+ .daw-mix .mix-side{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1.8fr)}
+ #other-view .daw-mix .mix-side .fw-section .fw-cards{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;grid-auto-rows:minmax(0,1fr)}
+}
+/* pass13 #31: the selected Mix strip name is marked like the header chip (part-colour text and outline), not a filled block. */
+#other-view .daw-mix .mix-name[aria-pressed=true]{color:var(--part);background:none;box-shadow:inset 0 0 0 1.5px var(--part);border-radius:5px}
+/* pass13 #32: the selected Patterns row label underlines its words, not the bottom of the row cell. */
+body[data-part=drum909] .daw-patterns [data-launch-label="0"],body[data-part=drum808] .daw-patterns [data-launch-label="1"],body[data-part=chicago] .daw-patterns [data-launch-label="2"],body[data-part=miami] .daw-patterns [data-launch-label="3"],body[data-part=breaks] .daw-patterns [data-launch-label="4"]{box-shadow:none;border-radius:0;text-decoration:underline 2px var(--part);text-underline-offset:4px}
+/* pass13 #33: REPEAT header sets without letter gaps, and the repeat value is centred in its box (no spinner column). */
+.song-cols span:last-child{font-size:10px;letter-spacing:0;font-kerning:none;white-space:nowrap}
+#other-view .song-rep input{appearance:textfield;-moz-appearance:textfield;padding:0}
+#other-view .song-rep input::-webkit-inner-spin-button,#other-view .song-rep input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+/* pass13 #34: Projects / Samples / Presets / MIDI exchange are a tab row above the project card they switch, with the
+   current one marked (the earlier LIST 13 rule was overridden by the button rule after it), and the page uses the width. */
+#other-view .daw-projects{max-width:none}
+#other-view .daw-projects nav.destinations{order:-1;display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--line)}
+#other-view .daw-projects nav.destinations a{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border:0;border-radius:0;background:none;color:var(--muted);font-weight:700;text-decoration:none;box-shadow:none}
+#other-view .daw-projects nav.destinations a[aria-current=page]{color:var(--fg);box-shadow:inset 0 -2px 0 var(--part,var(--accent))}
+/* pass13 #36: Connection is the same kind of sheet as HELP / REVIEW (small upper-case title, same Close), one compact
+   row hung from the Connect button with a pointer to it. */
+#connection-result:not([hidden]){display:flex;align-items:center;gap:10px;padding:6px 8px 6px 12px;max-width:min(420px,calc(100vw - 8px))}
+#connection-result h2{margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}
+#connection-result p{margin:0;font-size:12px;color:var(--muted)}
+#connection-result button{min-height:30px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r-control);background:var(--control);color:var(--fg)}
+#connection-result::before{content:'';position:absolute;top:-6px;right:28px;width:10px;height:10px;background:var(--panel);border-left:1px solid var(--line);border-top:1px solid var(--line);transform:rotate(45deg)}
+/* pass14 #1/#2: the roll header row is 26px (was a 16px row the 24px header hung out of), so Draw and ARP sit inside it
+   above the first key and the ruler words keep their baseline. R22 keys and grid are unchanged. */
+body .roll-panel{grid-template-rows:26px minmax(0,1fr) var(--lane-h) auto}
+.roll-head{height:26px;min-height:26px}
+.roll-head .beat-ruler span{top:6px;line-height:14px}
+.roll-head .key-head{padding:2px}
+#synth-sequence-nav{margin-top:2px}
+/* pass14 #3: at 390 the ruler counts the beats of bar 1 as 2 / 3 / 4 so ARP keeps a gap after "4". */
+@media (orientation:portrait) and (max-width:600px){.beat-ruler .ruler-word{display:none}}
+.beat-ruler .ruler-word{font-style:normal}
+/* pass14 #4: Draw and ARP are one kind of mode pill: same face, same lamp (hollow off, lit on, the part's lamp colour). */
+#synth-sequence-nav #open-synth-sequence{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:22px;min-height:22px;padding:0 7px;font:700 11px/1 var(--font);border:1px solid var(--line);border-radius:6px;background:var(--control);color:var(--fg)}
+#synth-sequence-nav #open-synth-sequence[data-on]::before{content:'';width:7px;height:7px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box;flex:none;background:none}
+#synth-sequence-nav #open-synth-sequence[data-on=true]::before{background:var(--accent);border-color:var(--accent)}
+#synth-sequence-nav #open-synth-sequence[data-on=true]{border-color:var(--accent)}
+/* pass14 #5/#6: one lane box on the roll and the drum sequencer: name, value, and the next lane as a small outlined
+   switch chip in readable 9px type with no letter gaps. */
+#lane-param,body[data-screen=drums] #other-view .drum-step-lane>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px;background:var(--control);border:1px solid var(--line);border-radius:6px;color:var(--fg);text-align:center}
+#lane-param .lane-word,.drum-step-lane>button .lane-word{font:700 10px/1.1 var(--font);letter-spacing:0;font-kerning:none}
+#lane-param output,.drum-step-lane>button .lane-value{font:700 12px/1 var(--font);color:var(--accent)}
+#lane-param .lane-dots,.drum-step-lane>button .lane-dots{display:inline-flex;align-items:center;gap:2px;margin:0;padding:1px 3px;font:700 9px/1.1 var(--font);font-style:normal;letter-spacing:0;font-kerning:none;color:var(--fg);border:1px solid var(--line-strong,var(--line));border-radius:3px;white-space:nowrap;overflow:hidden;max-width:100%}
+/* pass15 #10, pass16 #1, pass17 #1/#2: the switch mark is a clockwise cycle arrow (↻: a three-quarter ring with a
+   filled arrowhead at the top, an 11px mask in the text colour), not the transport Play triangle; the head reads at
+   1x. The roll box gives its chip the box's side padding so CHANCE keeps the drum chip's 3px right inset. */
+#lane-param .lane-dots::before,.drum-step-lane>button .lane-dots::before{content:'';flex:none;width:11px;height:11px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11'%3E%3Cpath d='M8.62 7.80A3.6 3.6 0 1 1 5.50 2.40' fill='none' stroke='black' stroke-width='1.5'/%3E%3Cpath d='M5 -.3L9.2 2.4L5 5.1Z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11'%3E%3Cpath d='M8.62 7.80A3.6 3.6 0 1 1 5.50 2.40' fill='none' stroke='black' stroke-width='1.5'/%3E%3Cpath d='M5 -.3L9.2 2.4L5 5.1Z'/%3E%3C/svg%3E") center/contain no-repeat}
+#lane-param .lane-dots,.drum-step-lane>button .lane-dots{padding-left:2px;padding-right:3px}
+#lane-param{padding-left:0!important;padding-right:0!important}
+/* pass18 #1, pass19 #1: in landscape the roll box is 52px. Its chip keeps the drum chip's 9px CHANCE and 3px E inset,
+   and takes the width from the mark instead: the 11px ↻ is drawn unscaled in a 10px slot (its blank right margin
+   trimmed), with no left padding and a 1px gap. The chip sits 2px inside the box at the sides and 3px at the bottom
+   (the box stacks from the bottom). */
+@media (orientation:landscape){
+ #lane-param{gap:1px;justify-content:flex-end;padding-bottom:3px}
+ #lane-param .lane-word{line-height:1}
+ #lane-param .lane-dots{gap:1px;padding:0 3px 0 0}
+ #lane-param .lane-dots::before{width:10px;-webkit-mask-size:11px 11px;mask-size:11px 11px;-webkit-mask-position:0 50%;mask-position:0 50%}
+}
+/* pass14 #7, pass15 #9: the WAVE step cursor shows only while WAVE is the lane being worked from the keyboard (a
+   focus-visible step; opening Motion with a click focuses step 1 without drawing it), so it never
+   reads as a second selected step beside the selected note. */
+.roll-motion:not(:has(#motion-grid :focus-visible)) #motion-grid button[aria-pressed=true]{box-shadow:none}
+.roll-motion:not(:has(#motion-grid :focus-visible)) #motion-grid button[aria-pressed=true] b{color:var(--muted)}
+/* pass14 #8: an off BREAK step is an empty cell (no grey slab); only a hit is drawn and says HIT. */
+#break-sequence .break-on:not(.hit)::before{content:none}
+/* pass14 #10: the loop choices are one even 3-column group under their LOOP A / LOOP B caption. */
+#break-sequence .break-loop > .break-loop-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:stretch}
+#break-sequence .break-loop > .break-loop-row > .break-choice-slot{grid-column:1/-1}
+#break-sequence .break-loop > .break-loop-row > .break-chip{min-width:0;width:auto;justify-content:center;text-align:center}
+/* pass14 #11: slice numbers with no loop to slice are drawn unarmed. */
+#break-sequence .break-pad.no-loop [data-break-slice]:not([aria-pressed=true]){border-style:dashed;background:none;color:var(--muted)}
+/* pass14 #17: the selected Mix strip is marked like Patterns: part-colour name with a part-colour underline. */
+#other-view .daw-mix .mix-name[aria-pressed=true]{color:var(--part);background:none;box-shadow:none;border-radius:0;text-decoration:underline 2px var(--part);text-underline-offset:4px}
+/* pass14 #20: Connection opens beside Connect in the header row (pointer to the button), two short lines, so it covers
+   neither the part strip nor the section tabs. */
+#connection-result:not([hidden]){display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;align-content:center;column-gap:10px;row-gap:1px;padding:2px 4px 2px 10px;box-sizing:border-box;max-width:none}
+#connection-result h2{grid-column:1;grid-row:1;font-size:10px;line-height:12px;letter-spacing:.06em}
+#connection-result p{grid-column:1;grid-row:2;font-size:11px;line-height:13px;white-space:nowrap}
+#connection-result button{grid-column:2;grid-row:1/3;align-self:center;min-height:24px;height:24px;padding:0 10px;font-size:11px}
+#connection-result::before{top:50%;right:-6px;left:auto;margin-top:-5px;border-left:0;border-top:1px solid var(--line);border-right:1px solid var(--line)}
+/* pass17 #3/#4, pass18 #2/#3/#4, pass19 #3: beside (landscape): the note sits between the header status and Connect
+   (the status text moves left into the free transport gap, uncovered), its pointer tip 2px short of Connect; CONNECTION
+   over the message (which wraps to two lines) on the left, and Close the note's full height on the right, so the note
+   gets no wider; nothing below the header moves. Below (portrait): one line under Connect, pointer up at it, the part
+   strip moving down only by the note's own height.
+   pass20 #2: Close sits 4px inside the note's right border (pointer edge) so the strokes no longer double, its side
+   padding trimmed by the same amount so the note gets no wider; at 1024 the message stays on one line, the note
+   widening left into the free gap before the status.
+   pass21 #1: Close is stacked above the pointer's rotated square, so the square's inner half no longer erases Close's
+   right border; outside the note edge the pointer stays its own triangle. */
+#connection-result[data-at=beside]:not([hidden]){grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:5px;row-gap:0;padding:0 4px 0 6px;align-content:center}
+#connection-result[data-at=beside] h2{grid-column:1;grid-row:1;align-self:end;min-width:54px;font-size:9px;line-height:10px;letter-spacing:0;font-kerning:none}
+#connection-result[data-at=beside] button{grid-column:2;grid-row:1 / 3;justify-self:end;align-self:stretch;min-height:0;height:auto;margin:2px 0;padding:0 5px;font-size:10px;line-height:15px;position:relative;z-index:1}
+#connection-result[data-at=beside] p{grid-column:1;grid-row:2;align-self:start;width:0;min-width:100%;white-space:normal;font-size:10px;line-height:10px}
+@media (orientation:landscape) and (min-width:900px) and (min-height:501px){
+ #connection-result[data-at=beside]:not([hidden]){align-content:stretch}
+ #connection-result[data-at=beside] h2{min-width:60px;font-size:10px;line-height:11px}
+ #connection-result[data-at=beside] button{font-size:11px;line-height:16px}
+ #connection-result[data-at=beside] p{width:auto;min-width:0;white-space:nowrap;font-size:11px;line-height:11px}
+}
+#connection-result[data-at=below]:not([hidden]){grid-template-columns:auto minmax(0,auto) auto;grid-template-rows:auto;column-gap:8px;padding:1px 2px 1px 8px;height:auto;max-width:calc(100vw - 12px)}
+#connection-result[data-at=below] h2{grid-column:1;grid-row:1;align-self:center}
+#connection-result[data-at=below] p{grid-column:2;grid-row:1;align-self:center;white-space:normal}
+#connection-result[data-at=below] button{grid-column:3;grid-row:1;min-height:22px;height:22px}
+#connection-result[data-at=below]::before{top:-6px;right:var(--conn-ptr,24px);margin-top:0;border-right:0;border-left:1px solid var(--line);border-top:1px solid var(--line)}
+body:has(#connection-result[data-at=below]:not([hidden])) .daw-top > .strip-row{margin-top:var(--conn-push,40px)}
+/* pass14 #5 at the short landscape pane: the drum lane box is 39px tall, so its value and switch chip share the second
+   line (the box is wide there) instead of being squeezed under the name. */
+@media (orientation:landscape) and (max-height:500px){
+ body[data-screen=drums] #other-view .drum-step-lane>button{flex-flow:row wrap;align-content:center;column-gap:6px;row-gap:3px}
+ body[data-screen=drums] #other-view .drum-step-lane>button .lane-word{flex-basis:100%}
+}
+/* pass14 #21 (found while fixing #5): the drum row words drew with a split pair at 1x ("AC CENT"); set without tracking. */
+#other-view .seq-channel-name .voice-word{letter-spacing:0;font-kerning:none}
+/* pass14 #10 at 390: the choice words stay on one line in their column. */
+#break-sequence .break-loop > .break-loop-row > .break-chip{white-space:nowrap;padding-inline:4px;overflow:hidden;text-overflow:clip}
+/* pass14 #18: no orphan tile in the Mix side or MASTER grids: an odd last DELAY tile (PING-PONG) takes the row's two
+   columns and MASTER's lone last tile (VOLUME) its row's three, like a master strip. Pictures keep their size. */
+@media (orientation:landscape){
+ #other-view .daw-mix .mix-side .fw-section .fw-cards > .fwc:last-child:nth-child(odd){grid-column:1/-1}
+ #other-view .daw-mix .master-cards > .fwc:last-child:nth-child(3n+1){grid-column:1/-1}
+}
+/* pass14 #19: Help's DOUBLE TAP entry is two deliberate lines (cards, then the roll), so no word is left alone. */
+#help-sheet dd{white-space:pre-line;text-wrap:pretty}
+/* pass14 #16 at 390: MORE's LEVEL and A | B SLICES tiles hug their pictures instead of running MORE to the foot. */
+@media (orientation:portrait) and (max-width:600px){
+ #other-view .daw-sound:not(:has(#sound-bank)):has(.fwc.loop-card) .fw-section:not(:has(.loop-card)){flex:0 0 auto;height:auto}
+ #other-view .daw-sound:not(:has(#sound-bank)):has(.fwc.loop-card) .fw-section:not(:has(.loop-card)) > .fw-cards{grid-template-rows:auto;grid-auto-rows:auto;height:auto}
+ #other-view .daw-sound:not(:has(#sound-bank)):has(.fwc.loop-card) .fw-section:not(:has(.loop-card)) > .fw-cards > .fwc{container-type:normal;height:auto!important;min-height:84px;grid-template-rows:auto auto;align-content:start}
+ #other-view .daw-sound:not(:has(#sound-bank)):has(.fwc.loop-card) .fw-section:not(:has(.loop-card)) > .fw-cards > .fwc > .glyph{width:160px;height:64px;max-width:100%;justify-self:center}
+ #other-view .daw-sound:not(:has(#sound-bank)):has(.fwc.loop-card) .fw-section:not(:has(.loop-card)) > .fw-cards > .fwc > .glyph[data-glyph-fn^="STRIPPIPS"]{width:auto;height:auto}
+}
+@media (orientation:portrait) and (max-width:600px){
+ #other-view .daw-sound:not(:has(#sound-bank)):has(.fwc.loop-card) .fw-sections{align-content:flex-start}
+ #other-view .daw-sound:not(:has(#sound-bank)):has(.fwc.loop-card) .fw-section:has(.loop-card){height:293px}
+ #other-view .daw-sound:not(:has(#sound-bank)):has(.fwc.loop-card) .fw-section:not(:has(.loop-card)){align-self:flex-start}
+}
+@media (orientation:portrait) and (max-width:600px){
+ #other-view .daw-sound:not(:has(#sound-bank)):has(.fwc.loop-card) .fw-section:not(:has(.loop-card)){flex:0 0 100%;max-width:100%;box-sizing:border-box}
+ #other-view .daw-sound:not(:has(#sound-bank)):has(.fwc.loop-card) .fw-section:not(:has(.loop-card)) > .fw-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #other-view .daw-sound:not(:has(#sound-bank)):has(.fwc.loop-card) .fw-section:not(:has(.loop-card)) > .fw-cards > .fwc{min-width:0}
+}
+@media (orientation:landscape){
+ body[data-screen=drums] #other-view .drum-step-lane>button{flex-flow:row wrap;align-content:center;column-gap:6px;row-gap:3px}
+ body[data-screen=drums] #other-view .drum-step-lane>button .lane-word{flex-basis:100%}
+}
+#lane-param .lane-dots,.drum-step-lane>button .lane-dots{flex:none}
+body[data-screen=drums] #other-view .accent-row .seq-channel-name .voice-word{letter-spacing:0;font-kerning:none}
+/* pass15 #8: at the short landscape pane BREAK Sound pictures keep one size whether or not LOOP A shows its pips: the
+   pips (unchanged, 40px) sit on the LOOP card's own line, and B CHANCE / PITCH / LEVEL / SLICES pictures are fixed at
+   their NO LOOP size instead of following the tile, so MORE is never pushed off the foot. */
+@media (orientation:landscape) and (max-height:500px){
+ #other-view .daw-sound:not(:has(#sound-bank)) .fwc.fwc-state.loop-card:has(> .glyph:not(:empty)){grid-template-areas:"l g o"!important;grid-template-columns:auto minmax(0,1fr) auto!important;grid-template-rows:auto!important;align-items:center;padding-block:2px;min-height:34px}
+ #other-view .daw-sound:has(.fwc.loop-card) .fw-section > .fw-cards > .fwc:not(.loop-card){container-type:normal}
+ #other-view .daw-sound:has(.fwc.loop-card) .fw-section > .fw-cards > .fwc:not(.loop-card) > .glyph[data-glyph-fn=SCALE],
+ #other-view .daw-sound:has(.fwc.loop-card) .fw-section > .fw-cards > .fwc:not(.loop-card) > .glyph[data-glyph-fn=LEVEL]{width:130px!important;height:65px!important;max-width:100%!important;max-height:none!important;aspect-ratio:auto!important;align-self:center}
+ #other-view .daw-sound:has(.fwc.loop-card) .fw-section > .fw-cards > .fwc:not(.loop-card) > .glyph[data-glyph-fn=PITCH]{width:204px!important;height:102px!important;max-width:100%!important;max-height:none!important;aspect-ratio:auto!important;align-self:center}
+ #other-view .daw-sound:has(.fwc.loop-card) .fw-section > .fw-cards > .fwc:not(.loop-card) > .glyph[data-glyph-fn^=STRIPPIPS]{width:132px!important;height:66px!important;max-width:100%!important;max-height:none!important;aspect-ratio:auto!important;align-self:center}
+}
+/* pass16 #6: at the short landscape pane LOOP A and LOOP B centre their line the same way (LOOP A with pips is one
+   centred line), so the two labels sit at one height. Picture sizes unchanged. */
+@media (orientation:landscape) and (max-height:500px){
+ #other-view .daw-sound:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card) > .fwc.fwc-state.loop-card{align-content:center!important;align-items:center}
+}
+
+/* Pass23: on the measured phone-landscape permission-error state, give the notice
+   the unused Connect width. No second toolbar, hidden text, or vertical editor shift. */
+@media (orientation:landscape) and (min-width:840px) and (max-height:500px){
+ body:has(#conn-state[title="MIDI access blocked"]):has(#connection-result:not([hidden])) #connect{width:72px}
+ body:has(#conn-state[title="MIDI access blocked"]) #connection-result[data-at=beside] h2{font-size:10px;line-height:12px}
+ body:has(#conn-state[title="MIDI access blocked"]) #connection-result[data-at=beside] p{width:auto;min-width:0;white-space:nowrap;font-size:11px;line-height:13px}
+}
+/* Pass24: restore a readable, common lane switch without shrinking its text or icon.
+   The extra four pixels belong to the shared key rail, so all roll lanes stay aligned. */
+@media (orientation:landscape){
+ body[data-screen=roll]:is([data-part=chicago],[data-part=miami]){--key-w:60px}
+ #lane-param .lane-dots{gap:2px;padding:1px 3px 1px 2px}
+ #lane-param .lane-dots::before{width:11px;-webkit-mask-position:center;mask-position:center}
+}
+/* The existing portrait notice uses the reserved header band, not an overlay on tracks. */
+@media (orientation:portrait) and (max-width:600px){
+ #connection-result[data-at=below]:not([hidden]){left:calc(6px + env(safe-area-inset-left));right:calc(6px + env(safe-area-inset-right))!important;width:auto;max-width:none;grid-template-columns:auto minmax(0,1fr) auto}
+ #connection-result[data-at=below] p{min-width:0;overflow-wrap:anywhere}
+}
+/* RIMSHOT: four real controls, two balanced rows. SOUND, KIT and MORE retain their order. */
+@media (orientation:landscape){
+ #other-view .daw-sound[data-sound-layout=drum-rimshot] > .fw-sections{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));align-content:stretch;align-items:stretch;min-height:0
+ }
+ #other-view .daw-sound[data-sound-layout=drum-rimshot] > .fw-sections > .fw-section{contain:none;min-height:0;align-self:stretch}
+ #other-view .daw-sound[data-sound-layout=drum-rimshot] > .fw-sections > .fw-section:last-child{grid-column:1/-1}
+}
+/* Tall landscape: adapt group widths and row heights to the number of real firmware controls.
+   Contour pictures grow proportionally with their cards; discrete state pictures keep their caps. */
+@media (orientation:landscape) and (min-width:900px) and (min-height:501px){
+ #other-view .daw-sound:is([data-sound-layout=drum],[data-sound-layout=drum-rimshot],[data-sound-layout=break]){height:100%;min-height:0}
+ #other-view .daw-sound[data-sound-layout=drum] > .fw-sections{
+  display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));align-content:stretch;align-items:stretch;min-height:0
+ }
+ #other-view .daw-sound[data-sound-layout=drum] > .fw-sections > .fw-section{min-height:0;align-self:stretch;grid-column:span 4}
+ #other-view .daw-sound[data-sound-layout=drum] > .fw-sections > .fw-section:first-child{grid-column:1/-1}
+ #other-view .daw-sound[data-sound-layout=drum] > .fw-sections > .fw-section:last-child{grid-column:span 8}
+ /* KICK has four SOUND cards; its other four cards share the second row. SNARE has three plus AMP ENVELOPE. */
+ #other-view .daw-sound[data-sound-layout=drum] > .fw-sections:has(> .fw-section:nth-child(4):last-child) > .fw-section:not(:first-child){grid-column:span 3}
+ #other-view .daw-sound[data-sound-layout=drum] > .fw-sections:has(> .fw-section:nth-child(4):last-child) > .fw-section:last-child{grid-column:span 6}
+ #other-view .daw-sound[data-sound-layout=drum] > .fw-sections:has(> .fw-section:nth-child(4):last-child):has(> .fw-section:first-child > .fw-cards > .fwc:nth-child(3):last-child) > .fw-section:first-child{grid-column:span 9}
+ #other-view .daw-sound[data-sound-layout=drum] > .fw-sections:has(> .fw-section:nth-child(4):last-child):has(> .fw-section:first-child > .fw-cards > .fwc:nth-child(3):last-child) > .fw-section:nth-child(3){grid-column:span 4}
+ #other-view .daw-sound[data-sound-layout=drum] > .fw-sections:has(> .fw-section:nth-child(4):last-child):has(> .fw-section:first-child > .fw-cards > .fwc:nth-child(3):last-child) > .fw-section:last-child{grid-column:span 8}
+ #other-view .daw-sound:is([data-sound-layout=drum],[data-sound-layout=drum-rimshot],[data-sound-layout=break]) .fw-section > .fw-cards{min-height:0}
+ #other-view .daw-sound:is([data-sound-layout=drum],[data-sound-layout=drum-rimshot],[data-sound-layout=break]) .fwc > .glyph:not([data-glyph-fn^=PIPS]):not([data-glyph-fn^=STRIPPIPS]):not(:empty){width:min(100cqw,(100cqh - 20px)*1.6667);height:min(100cqh - 20px,100cqw*.6);max-width:100%;max-height:100%}
+ /* BREAK: LOOPS on the left, MORE on the right, with both numbered sections visible.
+    LOOP identities stay compact; B CHANCE and PITCH keep their own full control cards. */
+ #other-view .daw-sound[data-sound-layout=break] > .fw-sections{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-template-rows:minmax(0,1fr);align-content:stretch;align-items:stretch;min-height:0}
+ #other-view .daw-sound[data-sound-layout=break] > .fw-sections > .fw-section{min-height:0;align-self:stretch}
+ #other-view .daw-sound[data-sound-layout=break]:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto repeat(2,minmax(0,1fr))}
+ #other-view .daw-sound[data-sound-layout=break]:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card) > .fwc:nth-child(3){grid-column:1/-1;grid-row:2}
+ #other-view .daw-sound[data-sound-layout=break]:not(:has(#sound-bank)) .fw-cards:has(> .fwc.fwc-state.loop-card) > .fwc:nth-child(4){grid-column:1/-1;grid-row:3}
+ #other-view .daw-sound[data-sound-layout=break] > .fw-sections > .fw-section:last-child > .fw-cards{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr) auto}
+ #other-view .daw-sound[data-sound-layout=break] > .fw-sections > .fw-section:last-child > .fw-cards > .fwc:first-child{grid-column:1/-1}
+ #other-view .daw-sound[data-sound-layout=break] > .fw-sections > .fw-section:last-child > .fw-cards > .fwc:not(:first-child){container-type:normal;min-height:116px;grid-template-rows:auto auto;align-content:center}
+ #other-view .daw-sound[data-sound-layout=break]:not(:has(#sound-bank)) .fwc > .glyph[data-glyph-fn^=STRIPPIPS]{width:min(100%,180px);height:auto;aspect-ratio:2/1;max-height:90px;max-width:180px}
+ #other-view .daw-sound[data-sound-layout=break]:not(:has(#sound-bank)) .fwc.fwc-state.loop-card .glyph:not(:empty){width:auto;height:40px;aspect-ratio:5/3;max-height:40px}
+}
+/* Keep the landscape notice in the transport row even with a wider fallback font. */
+@media (orientation:landscape) and (min-width:840px) and (max-height:500px){
+ body:has(#conn-state[title="MIDI access blocked"]):has(#connection-result:not([hidden])) #connect{width:60px;padding-inline:4px}
+ body:has(#conn-state[title="MIDI access blocked"]):has(#connection-result:not([hidden])) .transport-bar{gap:4px}
+ body:has(#conn-state[title="MIDI access blocked"]):has(#connection-result:not([hidden])) .history{margin-left:4px}
+ body:has(#conn-state[title="MIDI access blocked"]):has(#connection-result:not([hidden])) #conn-state{font-size:11px}
+}
+
+#other-view .mix-strip .fader[data-pending=true] {
+ outline: 1px dashed var(--part);
+ outline-offset: -3px;
+}
+
+#roll-actions {
+ width: 100%;
+ color: var(--fg);
+ background: var(--control);
+ border: 1px solid var(--line);
+ border-radius: var(--r-control);
+}
+#roll-actions-dialog {
+ width: min(460px, calc(100vw - 24px));
+ max-height: calc(100dvh - 24px);
+ padding: 8px;
+ border: 1px solid var(--line);
+ border-radius: var(--r-panel);
+ background: var(--panel);
+ color: var(--fg);
+}
+.roll-actions-form, .roll-actions-grid {
+ display: grid;
+ gap: 4px;
+}
+.roll-actions-grid {
+ grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+}
+.roll-actions-form button {
+ min-height: 44px;
+ padding: 0 8px;
+ background: var(--control);
+ color: var(--fg);
+ border: 1px solid var(--line);
+ border-radius: var(--r-control);
+}
+.roll-actions-form button:disabled {
+ opacity: .5;
+}
+
+#other-view .pattern-banks {
+ display: flex;
+ gap: 4px;
+ margin-bottom: 4px;
+}
+#other-view .pattern-banks button {
+ min-height: 44px;
+ padding-inline: 12px;
+}
+#other-view .pattern-banks button[aria-pressed=true] {
+ border-color: var(--part, var(--accent));
+ box-shadow: inset 0 -2px var(--part, var(--accent));
+}
+#other-view .daw-patterns:has(.pattern-banks) .launch-scroll {
+ overflow: auto !important;
+}
+#other-view .daw-patterns:has(.pattern-banks) .perform-grid {
+ grid-template-columns: 62px repeat(16, minmax(44px, 1fr));
+ grid-template-rows: repeat(5, minmax(44px, 1fr));
+ min-width: 798px !important;
+ min-height: 228px;
+}
+@media (orientation: portrait) and (max-width: 600px) {
+ #other-view .daw-patterns:has(.pattern-banks) .perform-grid {
+  grid-template-columns: repeat(5, minmax(44px, 1fr));
+  grid-template-rows: 22px repeat(16, minmax(44px, 1fr));
+  min-width: 0 !important;
+  min-height: 758px;
+ }
+ #other-view .daw-patterns:has(.pattern-banks) .perform-row-label {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel) !important;
+ }
+}
+
+#voice-steps-dialog {
+ max-width: min(460px, calc(100vw - 24px));
+ max-height: calc(100dvh - 24px);
+ padding: 8px;
+ border: 1px solid var(--line);
+ border-radius: var(--r-panel);
+ background: var(--panel);
+ color: var(--fg);
+}
+.voice-steps-form {
+ display: grid;
+ gap: 6px;
+}
+.voice-steps-form label {
+ display: flex;
+ gap: 6px;
+ align-items: center;
+}
+#voice-steps-grid {
+ display: grid;
+ grid-template-columns: repeat(8, minmax(44px, 1fr));
+ gap: 3px;
+}
+.voice-steps-form button, .voice-steps-form select {
+ min-height: 44px;
+ background: var(--control);
+ color: var(--fg);
+ border: 1px solid var(--line);
+ border-radius: var(--r-control);
+}
+#voice-steps-grid button[aria-pressed=true] {
+ border-color: var(--part);
+ box-shadow: inset 0 -3px var(--part);
+}
+@media (max-width: 410px) {
+ #voice-steps-grid { grid-template-columns: repeat(4, minmax(44px, 1fr)); }
+}
+@media (min-width: 800px) and (max-height: 500px) and (orientation: landscape) {
+ body[data-screen=roll] {
+  --lane-h: 32px;
+ }
+ body[data-screen=roll]:is([data-part=chicago],[data-part=miami]) main {
+  padding-block: 0 env(safe-area-inset-bottom);
+ }
+ body[data-screen=roll] .roll-panel {
+  grid-template-rows: 18px minmax(0, 1fr) var(--lane-h);
+ }
+ body[data-screen=roll] .roll-head {
+  min-height: 18px;
+  height: 18px;
+ }
+ body[data-screen=roll] .roll-head .beat-ruler span {
+  top: 2px;
+ }
+ body[data-screen=roll] .roll-motion {
+  height: var(--lane-h);
+ }
+ body[data-screen=roll] .roll-motion-title small { display: none; }
+ body[data-screen=roll] .roll-motion #motion-clear { height: 18px; min-width: 32px; }
+}
+.roll-panel>.lane[hidden] { display: none; }
+
+#tempo-dialog {
+ max-width: calc(100vw - 24px);
+ padding: 8px;
+ border: 1px solid var(--line);
+ border-radius: var(--r-panel);
+ background: var(--panel);
+ color: var(--fg);
+}
+.tempo-dialog-form, .tempo-dialog-form>div {
+ display: flex;
+ flex-wrap: wrap;
+ gap: 6px;
+}
+.tempo-dialog-form {
+ flex-direction: column;
+}
+.tempo-dialog-form label {
+ display: flex;
+ align-items: center;
+ gap: 6px;
+}
+.tempo-dialog-form button, #tempo-entry {
+ min-height: 44px;
+ padding: 0 8px;
+ background: var(--control);
+ color: var(--fg);
+ border: 1px solid var(--line);
+ border-radius: var(--r-control);
+}
+
+@media (orientation: landscape) {
+ #other-view .daw-patterns:has(.pattern-banks) .perform-row-label {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--panel) !important;
+ }
+}
+
+#other-view .daw-mix .mix-strip .fwc.fader {
+ position: relative;
+ background: var(--control);
+ isolation: isolate;
+}
+#other-view .daw-mix .mix-strip .fwc.fader::before,
+#other-view .daw-mix .mix-strip .fwc.fader::after {
+ content: '';
+ position: absolute;
+ left: 50%;
+ transform: translateX(-50%);
+ pointer-events: none;
+}
+#other-view .daw-mix .mix-strip .fwc.fader::before {
+ inset-block: 20px;
+ width: 4px;
+ background: linear-gradient(to top, var(--part) calc(var(--v)*100%), var(--line) 0);
+ border-radius: 2px;
+ z-index: -1;
+}
+#other-view .daw-mix .mix-strip .fwc.fader::after {
+ bottom: calc(20px + (100% - 40px)*var(--v));
+ width: 64%;
+ height: 6px;
+ background: var(--fg);
+ border: 1px solid var(--panel);
+ border-radius: 3px;
+ z-index: -1;
+}
+@media (pointer: coarse) {
+ #other-view :is(.daw-sound,.daw-mix) .fwc:not(.fader) {
+  touch-action: pan-y;
+ }
+ #other-view :is(.daw-sound,.daw-mix) .fwc [data-param-value] {
+  touch-action: none;
+ }
+}
+
+#other-view .daw-mix .mix-strip .fader output { grid-row: 3; }

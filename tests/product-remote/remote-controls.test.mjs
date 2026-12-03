@@ -59,16 +59,16 @@ test('track order matches the firmware PART_ORDER with default banks (909, 808, 
 test('no extra connection mode; unsupported Drum controls are explicitly Draft', () => {
   const html = readFileSync(new URL('index.html', remote), 'utf8'), app = readFileSync(new URL('app.mjs', remote), 'utf8');
   assert.doesNotMatch(html.replace(/<[^>]*>/g, ' '), /\b(?:emulator|simulator)\b/i, 'no emulator/simulator mode');
-  assert.match(html, /id="edit-scope">Draft · Connect via USB MIDI to edit your DnBOX<\/p>/);
+  assert.match(html, /id="edit-scope" class="sr-only"><\/p>/, 'the Draft scope is announced, not printed as a sentence');
   assert.doesNotMatch(html, /<(?:button|option)[^>]*>\s*Draft\s*<\/(?:button|option)>/i, 'Draft is edit scope, not an extra connection mode; named local file actions remain available');
   assert.doesNotMatch(html, /Start emulator|Stop emulator|Apply to instrument|Not connected/);
-  assert.match(html, /id="draft-open"[^>]*>Open draft<\/button>/, 'file actions retain an explicit local Draft identity');
-  assert.match(html, /id="conn-state"[^>]*>Disconnected</);
-  assert.match(app, /data-drum-source="draft">Draft \(not sent to the instrument\)/);
+  assert.match(html, /id="draft-open"[^>]*>Open<\/button>/, 'one Save / Open / Review in the overflow');
+  assert.match(html, /id="conn-state"[^>]*>Draft</);
+  assert.match(app, /data-drum-source="draft">Draft</);
   assert.doesNotMatch(app, /mountFirmwareLink|' · Draft|Simulator connected/);
   assert.match(app, /function soundSourceBar\(\)\{return '';\}/);
   assert.match(app, /function mixSourceBar\(\)\{return '';\}/);
-  assert.match(app, /function connectionLabel\(\)\{return remoteLink\?\.connected\(\)\?'Connected':'Disconnected';\}/);
+  assert.match(app, /function connectionLabel\(\)\{return remoteLink\?\.connected\(\)\?'Live':'Draft';\}/);
 });
 
 test('drum tracks open the drum sequencer from the Sequence tab', () => {
@@ -155,7 +155,7 @@ test('drum pages: four pages of 16 cover the firmware 64 steps; steps past LENGT
   const nav = renderDrumNav({page: 1, params: false, length: 20});
   assert.deepEqual([...nav.matchAll(/data-drum-page="(\d)"/g)].map(m => m[1]), ['0', '1', '2', '3']);
   assert.match(nav, /data-drum-page="1" aria-pressed="true"/);
-  assert.match(nav, /data-drum-page="2" aria-pressed="false" class="beyond"/);
+  assert.match(nav, /data-drum-page="2" aria-pressed="false" style="--beyond:1"/);
   const hits = Array.from({length: 11}, (_, v) => Array.from({length: 16}, (_, s) => v === 0 && s === 0));
   const grid = renderFunkyBeatsDrums({kit: '909', notes: [], endSample: 88200, accents: Array(16).fill(false), offset: 16, hits, length: 20});
   assert.equal((grid.match(/data-drum-step=/g) ?? []).length, 176);

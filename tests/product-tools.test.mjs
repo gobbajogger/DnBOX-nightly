@@ -8,8 +8,11 @@ test('Tools describes the Remote as connected control, without draft or emulator
  assert.match(page,/Edit patterns, sounds and tempo on a connected DnBOX over USB or Bluetooth MIDI/);
  assert.doesNotMatch(page,/Start emulator|Mix → Emulator|keep working in Draft/);
  assert.match(page,/href="\.\.\/remote\/">Open Remote/);
- assert.match(read('remote/index.html'),/aria-label="More actions"/);
- assert.doesNotMatch(read('remote/index.html'),/emulator-start|emulator-stop/);
+ const remote=read('remote/index.html');
+ assert.match(remote,/aria-label="Roll actions"/);
+ assert.match(remote,/data-view="files">Projects/);
+ assert.match(remote,/id="draft-actions" hidden/);
+ assert.doesNotMatch(remote,/aria-label="More actions"|emulator-start|emulator-stop/);
  assert.doesNotMatch(read('remote/app.mjs'),/data-mix-source="emulator"/);
  assert.match(page,/Earlier DnBOX \.dnpr and ZIP files/);
 });

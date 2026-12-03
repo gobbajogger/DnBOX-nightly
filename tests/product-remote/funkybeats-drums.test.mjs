@@ -8,7 +8,7 @@ test('ported upstream sequencer renders all typed drum cells with safe, stable i
   const html=renderFunkyBeatsDrums({kit,notes,endSample:88200});
   assert.equal((html.match(/data-drum-note=/g)||[]).length,176);
   assert.equal((html.match(/class="seq-step-group"/g)||[]).length,48);
-  assert.match(html,/BD step 1 velocity 88/);assert.match(html,/BD step 5 velocity 104/);assert.doesNotMatch(html,/data-hit="foreign"/);
+  assert.match(html,/KICK step 1 velocity 88/);assert.match(html,/KICK step 5 velocity 104/);assert.doesNotMatch(html,/data-hit="foreign"/);
   assert.equal(DRUM_VOICES[kit].length,11);assert.doesNotMatch(html,/seq-mute|seq-solo|seq-eucl|AudioContext|Not loaded/);
   const escaped=renderFunkyBeatsDrums({kit,notes:[{...notes[0],id:'"<script>'}],endSample:88200});assert.doesNotMatch(escaped,/<script>/);assert.match(escaped,/&quot;&lt;script&gt;/);
  }
@@ -36,7 +36,7 @@ test('near-grid hit toggles the displayed event rather than adding a duplicate',
   const model=new SequenceDraft({trace:{sampleRate:44100,endSample:88200,events:[]}});
   model.toggleHit(track,36,1);
   const html=renderFunkyBeatsDrums({kit,notes:model.notes,endSample:88200});
-  const tag=html.match(/<button[^>]*aria-label="BD step 1 velocity 100[^>]*>/)?.[0];
+  const tag=html.match(/<button[^>]*aria-label="KICK step 1 velocity 100[^>]*>/)?.[0];
   assert.ok(tag);
   const start=Number(tag.match(/data-drum-start="(\d+)"/)[1]);
   model.toggleHit(track,36,start);
@@ -45,7 +45,7 @@ test('near-grid hit toggles the displayed event rather than adding a duplicate',
  }
 });
 
-test('both kits show native R22 voice pictograms, not abbreviations, without changing step names', async()=>{
+test('both kits show native R22 voice pictograms and full firmware voice names, not abbreviations', async()=>{
  const {renderFunkyBeatsDrums}=await import('../../web/product-site/remote/funkybeats-view.mjs');
  for(const kit of ['909','808']){
   const html=renderFunkyBeatsDrums({kit,notes:[],endSample:88200,accents:Array(16).fill(false),selected:0});
@@ -55,6 +55,6 @@ test('both kits show native R22 voice pictograms, not abbreviations, without cha
   assert.match(html,/data-voice-glyph="ACCENT"/);
   assert.match(html,new RegExp('data-voice-glyph="'+(kit==='909'?'RIDE':'COWBELL')+'"'));
   assert.doesNotMatch(html,/class="seq-channel-name"[^>]*>(BD|SD|AC)</);
-  assert.match(html,/aria-label="BD step 1 empty"/);
+  assert.match(html,/aria-label="KICK step 1 empty"/);assert.match(html,/class="voice-word">KICK</);
  }
 });

@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 from playwright.async_api import async_playwright, expect
+DRAFT_LABEL=re.compile(r'^Draft( · .+)?$')  # DAW map: Draft / Live connection label
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = None
@@ -75,7 +76,7 @@ async def open_remote(browser, w, h):
     page.on('pageerror', lambda e: errors.append(str(e)))
     await page.add_init_script('navigator.requestMIDIAccess=()=>{throw Error("no device in this test")};' + MOCK)
     await page.goto(ORIGIN + '/remote/')
-    await expect(page.locator('#conn-state')).to_have_text('Disconnected')
+    await expect(page.locator('#conn-state')).to_have_text(DRAFT_LABEL)
     return context, page, errors
 
 async def drums_default(page, w, h):
@@ -160,11 +161,13 @@ async def tempo(page, w, h):
     await tap.click()
     await expect(tap).to_have_attribute('aria-pressed', 'true')  # the first tap is acknowledged
     await expect(t).to_have_text('126 BPM')
-    await t.dblclick()
+    await t.click()
+    await page.get_by_role('dialog', name='Tempo').get_by_role('button', name='Reset').click()
     await expect(t).to_have_text('125 BPM')
     await t.focus(); await page.keyboard.press('PageUp')
     await expect(t).to_have_text('135 BPM')
-    await t.tap(); await t.tap()
+    await t.tap()
+    await page.get_by_role('dialog', name='Tempo').get_by_role('button', name='Reset').tap()
     await expect(t).to_have_text('125 BPM')
 
 async def keybed(page, w, h):
@@ -184,16 +187,19 @@ async def keybed(page, w, h):
 async def reset_knob(page, w, h):
     await page.locator('[data-engine="chicago"]').click()
     await page.locator('.tab[data-view="sound"]').click()
-    knob = page.locator('#other-view input[type="range"]').first
+    # DAW map: Sound controls are cards (label + glyph + value + unit); Enter types a value, double-click resets.
+    knob = page.locator('#other-view .fwc[data-param]').first
     await expect(knob).to_be_visible()
-    start = await knob.input_value()
-    mx = await knob.get_attribute('max')
-    target = '0' if start != '0' else (mx or '1')
-    await knob.fill(target); await knob.dispatch_event('change')
-    knob = page.locator('#other-view input[type="range"]').first
-    assert await knob.input_value() == target
+    level = lambda k: k.evaluate("e=>parseFloat(e.style.getPropertyValue('--v'))")
+    start = await level(knob)
+    await knob.press('Enter'); field = page.locator('#parameter-value')
+    lo, hi = await field.get_attribute('min'), await field.get_attribute('max')
+    await field.fill(lo); await field.press('Tab')
+    if abs(await level(knob) - start) < 1e-6:
+        await knob.press('Enter'); await field.fill(hi); await field.press('Tab')
+    assert abs(await level(knob) - start) > 1e-6
     await knob.dblclick()
-    await expect(page.locator('#other-view input[type="range"]').first).to_have_value(start)
+    await page.wait_for_function("s=>Math.abs(parseFloat(document.querySelector('#other-view .fwc[data-param]').style.getPropertyValue('--v'))-s)<1e-4", arg=start)
     # Step lanes: double-click (mouse) and double-tap (touch) reset the step to the default velocity 100.
     await page.locator('[data-engine="drum909"]').click()
     await page.locator('.tab[data-view="roll"]').click()
@@ -213,7 +219,7 @@ async def midi_unavailable_and_denied(page, w, h):
         {configurable: true, value: undefined})""")
     await page.locator('#connect').tap()
     await expect(page.locator('#connection-message')).to_contain_text('Web MIDI isn’t available')
-    await expect(page.locator('#conn-state')).to_have_text('Disconnected')
+    await expect(page.locator('#conn-state')).to_have_text(DRAFT_LABEL)
     await expect(page.locator('#draft-project-label')).to_be_visible()
     await page.locator('#close-connection').tap()
     await expect(page.locator('#connection-result')).to_be_hidden()
@@ -228,15 +234,15 @@ async def midi_unavailable_and_denied(page, w, h):
           }});
     }""")
     await page.locator('#connect').tap()
-    await expect(page.locator('#connection-message')).to_contain_text('Allow MIDI access')
-    await expect(page.locator('#conn-state')).to_have_text('Disconnected')
+    await expect(page.locator('#connection-message')).to_contain_text('Permission denied')  # DAW map: a status, not a how-to
+    await expect(page.locator('#conn-state')).to_have_text(DRAFT_LABEL)
     assert await page.evaluate('window.__requestedMidi') == [{'sysex': True}]
     await page.locator('#close-connection').tap()
     await expect(page.locator('#draft-project-label')).to_be_visible()
     await expect(page.locator('#tempo')).to_have_text('125 BPM')
     await page.locator('[data-tempo="up"]').tap()
     await expect(page.locator('#tempo')).to_have_text('126 BPM')
-    await expect(page.locator('#tempo-state')).to_have_text('Local')
+    await expect(page.locator('#tempo-state')).to_have_text('Draft')
     assert await page.evaluate('window.__dnr3Sent') == []
 
 
@@ -246,18 +252,18 @@ async def connection(page, w, h):
         assert gone not in html, gone
     await page.evaluate('window.__installDnbox(false)')
     await page.locator('#connect').click()
-    await expect(page.locator('#conn-state')).to_have_text('Disconnected', timeout=5000)
+    await expect(page.locator('#conn-state')).to_have_text(DRAFT_LABEL, timeout=5000)
     await page.wait_for_timeout(1200)
-    await expect(page.locator('#conn-state')).to_have_text('Disconnected')
+    await expect(page.locator('#conn-state')).to_have_text(DRAFT_LABEL)
     await page.evaluate('window.__installDnbox(true)')
     await page.locator('#connect').click()
-    await expect(page.locator('#conn-state')).to_have_text('Connected', timeout=5000)
+    await expect(page.locator('#conn-state')).to_have_text('Live', timeout=5000)
     await page.wait_for_function('window.__dnr3Replies.some(r => r.op === 0x30 && r.fields.bpm_x10 === 1250)')
     await expect(page.locator('#tempo')).to_have_text('125 BPM')
     await expect(page.locator('#tempo-state')).to_have_text('Device')
     await page.evaluate('window.__dnr3Sent.length = 0')
     await page.locator('[data-engine="drum909"]').click()
-    await expect(page.locator('[data-drum-source=draft]')).to_contain_text('not sent')
+    await expect(page.locator('[data-drum-source=draft]')).to_have_text('Draft')
     await page.locator('#other-view [data-drum-note="38"]').nth(4).click()
     await page.locator('#other-view [data-drum-accent="5"]').click()
     await page.locator('[data-tempo="up"]').click()
@@ -282,34 +288,19 @@ async def connection(page, w, h):
     await page.evaluate('window.__dnr3Replies.length = 0')
     await page.locator('#connect').click()
     await page.wait_for_function('window.__dnr3Replies.some(r => r.op === 0x07)')
-    await expect(page.locator('#conn-state')).to_have_text('Disconnected')
+    await expect(page.locator('#conn-state')).to_have_text(DRAFT_LABEL)
     await page.locator('#connect').click()
-    await expect(page.locator('#conn-state')).to_have_text('Connected')
+    await expect(page.locator('#conn-state')).to_have_text('Live')
     await page.wait_for_function('window.__dnr3Replies.some(r => r.op === 0x30 && r.fields.bpm_x10 === 1260)')
     await expect(page.locator('#tempo')).to_have_text('126 BPM')
     await expect(page.locator('#tempo-state')).to_have_text('Device')
 
-async def fw_motion(page, w, h):
-    # Firmware glyph motion: playhead column, hit flash, held pad, play beat flash, BREAK step playhead.
+async def draft_motion_feedback(page, w, h):
+    # Draft shows local touch feedback. Firmware position and voice feedback need Live.
     await page.locator('[data-engine="drum909"]').click()
-    cell = page.locator('#other-view .fw-drum-grid [data-channel="0"][data-step="0"]')
-    if await cell.get_attribute('aria-pressed') != 'true':
-        await cell.click()
-    await page.evaluate("() => { const t = document.getElementById('tempo'); if (t) t.textContent = '300'; }")
-    await page.locator('#play').click()
-    cols = await page.evaluate("""() => new Promise(done => { const seen = new Set(); let fired = false, beat = false;
-      const t0 = performance.now(); (function tick() {
-        document.querySelectorAll('#other-view .fw-drum-grid .seq-step.ph').forEach(c => seen.add(c.dataset.col));
-        if (document.querySelector('#other-view .fw-drum-grid .seq-step.fired')) fired = true;
-        if (document.getElementById('play').classList.contains('beat')) beat = true;
-        if (performance.now() - t0 > 4200) done({cols: [...seen], fired, beat}); else requestAnimationFrame(tick); })(); })""")
-    assert len(cols['cols']) >= 4, cols
-    assert not cols['fired'], 'Draft playhead cannot claim that a firmware voice fired'
-    assert cols['beat'], 'play triangle flashes white on the beat'
-    ph_rows = await page.eval_on_selector_all('#other-view .fw-drum-grid .seq-step.ph', 'e => new Set(e.map(c => c.dataset.col)).size')
-    assert ph_rows <= 1, 'one playhead column'
-    await page.locator('#stop').click()
+    await expect(page.locator('#play')).to_be_disabled()
     await expect(page.locator('#other-view .fw-drum-grid .seq-step.ph')).to_have_count(0)
+    await expect(page.locator('#other-view .fw-drum-grid .seq-step.fired')).to_have_count(0)
     box = await page.locator('#other-view .fw-drum-grid [data-channel="2"][data-step="5"]').bounding_box()
     await page.mouse.move(box['x'] + box['width'] / 2, box['y'] + box['height'] / 2)
     await page.mouse.down()
@@ -319,9 +310,7 @@ async def fw_motion(page, w, h):
     assert await page.locator('#play svg.fw-transport').count() == 1
     assert await page.locator('.engine .fw-lane').count() == 5
     await page.locator('[data-engine="breaks"]').click()
-    await page.locator('#play').click()
-    await expect(page.locator('#break-sequence .break-on.ph')).to_have_count(1)
-    await page.locator('#stop').click()
+    await expect(page.locator('#play')).to_be_disabled()
     await expect(page.locator('#break-sequence .break-on.ph')).to_have_count(0)
 
 async def preset_banks(page, w, h):
@@ -379,7 +368,7 @@ async def adjacent_arp_steps(page, w, h):
     await page.evaluate(TYPED_SEQUENCE_MOCK)
     await page.evaluate('window.__installDnbox(true)')
     await tap('#connect')
-    await expect(page.locator('#conn-state')).to_have_text('Connected')
+    await expect(page.locator('#conn-state')).to_have_text('Live')
     for track, slot, cid, target, raw in [('chicago',0,82,'1',13), ('miami',1,162,'11',11)]:
         await tap(f'[data-engine="{track}"]')
         await expect(roll).to_be_visible()
@@ -416,9 +405,9 @@ async def adjacent_arp_steps(page, w, h):
     await expect(roll).to_be_hidden()
     await expect(page.locator('#break-sequence')).to_be_visible()
     await expect(nav).to_be_hidden()
-    await tap('[data-break-view="notes"]')
-    await expect(roll).to_be_visible()
-    await expect(nav).to_be_hidden()
+    # DAW map: BREAK Sequence has no Notes roll.
+    await expect(page.locator('[data-break-view]')).to_have_count(0)
+    await expect(roll).to_be_hidden()
     await tap('[data-engine="miami"]')
     await expect(roll).to_be_visible()
     await expect(panel).to_be_hidden()
@@ -434,7 +423,7 @@ async def main():
             n = 0
             try:
                 for w, h in SIZES:
-                    for case in (drums_default, pages_and_params, accent_row, break_screen, tempo, keybed, reset_knob, midi_unavailable_and_denied, connection, fw_motion, preset_banks, adjacent_arp_steps):
+                    for case in (drums_default, pages_and_params, accent_row, break_screen, tempo, keybed, reset_knob, midi_unavailable_and_denied, connection, draft_motion_feedback, preset_banks, adjacent_arp_steps):
                         context, page, errors = await open_remote(browser, w, h)
                         await case(page, w, h)
                         assert not errors, errors

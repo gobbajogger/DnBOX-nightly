@@ -279,8 +279,8 @@
     },
     {
       "path": "index.html",
-      "bytes": 5428379,
-      "sha256": "8ebcbd8339b81be3a2a325664155d159f9df827389f672c9be1e94e707cb7597"
+      "bytes": 5428388,
+      "sha256": "4fad561e4eb19b77f1fbc9d4d10abf1766339a15402da24647ef2423dbd96116"
     },
     {
       "path": "install-reports.mjs",
@@ -769,8 +769,8 @@
     },
     {
       "path": "remote/app.mjs",
-      "bytes": 107711,
-      "sha256": "ef1f26d1faf0c8eb2c1cc139c93e4bd777a59c56d0d04541f0e0780f03b53680"
+      "bytes": 150005,
+      "sha256": "bc0471db2dad3e7e8663f0189fe1f3f8c14721314b0e4b8a174a4ec18bbaf777"
     },
     {
       "path": "remote/assets/Barlow-OFL.txt",
@@ -789,18 +789,18 @@
     },
     {
       "path": "remote/bass-engines.mjs",
-      "bytes": 6722,
-      "sha256": "66b0ed3948c69ea61004c81fd9ec0b4ab1a22c36579d137e16130e30e680adce"
+      "bytes": 6739,
+      "sha256": "3d778fa7e89c91276d0cf674f151d44410c0cdb26f23f306a3580f7bf2bdd28d"
     },
     {
       "path": "remote/bass-live-roll.css",
-      "bytes": 2295,
-      "sha256": "f952f0bc00274cbb5b96b8b03d94a01bd793e98744be5a0ca254d26f29a235df"
+      "bytes": 2356,
+      "sha256": "209c3e0eba0a1b8cb9f449707881482d844678222b5c68a2a113ba5573d762c1"
     },
     {
       "path": "remote/break-sequence.mjs",
-      "bytes": 12587,
-      "sha256": "0e475bf9aff8a93b9b510bb2dec7831cc5a1fc02231e405b84b0f82a70bb451c"
+      "bytes": 16467,
+      "sha256": "21807fa61907db8ff14f64028be4a8c4f648936dafc61555ace3f37851e6dab8"
     },
     {
       "path": "remote/catalog.json",
@@ -823,6 +823,16 @@
       "sha256": "7aea9eb2db084653cf261fc75f3b437ec7c324299fb29cfd722cd4d1cc815977"
     },
     {
+      "path": "remote/daw-ui.mjs",
+      "bytes": 13242,
+      "sha256": "921536ce9b5c01b33473c63369361c16a6bb753982d107a682b1fd6fb1ac16c2"
+    },
+    {
+      "path": "remote/daw.css",
+      "bytes": 103706,
+      "sha256": "c988f38608d9838b7e885648eec0f04ac6b6828ace554000863c30ce8139137a"
+    },
+    {
       "path": "remote/device/app.mjs",
       "bytes": 152,
       "sha256": "e2b87b25b03a1340958154b593692f254f94201b9bfb1e7096199089d351d8ae"
@@ -839,8 +849,8 @@
     },
     {
       "path": "remote/device/index.html",
-      "bytes": 2157,
-      "sha256": "d1acd2401e1c1f6b27680cc99d6009e648fdafb9f5b6e6025ae289c312e60a4d"
+      "bytes": 301,
+      "sha256": "4be7140ec29a343dab633db754e94e6c06737149dcd362c88435d312992e9539"
     },
     {
       "path": "remote/device/page.mjs",
@@ -874,8 +884,8 @@
     },
     {
       "path": "remote/dnr3-bass-roll.mjs",
-      "bytes": 12816,
-      "sha256": "7c08b23d9e33a267f5259695be7dd820a87fbcf6cacb3177bc57987d2dc69ecf"
+      "bytes": 16819,
+      "sha256": "7d078a8cfc593eeab608f6cb6c8e56595501a58674e015b22033cb847fb6d978"
     },
     {
       "path": "remote/dnr3-break-steps.mjs",
@@ -889,8 +899,8 @@
     },
     {
       "path": "remote/dnr3-client.mjs",
-      "bytes": 10983,
-      "sha256": "d6d4a4479995be2df4af0d0e5cb5c325e5a29117eb87084c8b6ad2894bc89ae9"
+      "bytes": 11092,
+      "sha256": "7e0567be0422555f73ec2f5b3dd8bbb83ae248670b2e901af4ae59db22b68488"
     },
     {
       "path": "remote/dnr3-clips.mjs",
@@ -899,18 +909,18 @@
     },
     {
       "path": "remote/dnr3-link.mjs",
-      "bytes": 13120,
-      "sha256": "c28f03aae39cecd393cd3554b6812777b43c2c5f5e5d5082cc77cdb47cef7bfd"
+      "bytes": 14991,
+      "sha256": "f611a0624acacb4221affe6f7ad60b8b066ac858da83a63f453997fe66e17925"
     },
     {
       "path": "remote/dnr3-mix.mjs",
-      "bytes": 3267,
-      "sha256": "aeaa385d052dad9d72668d77a2ffa0fabbd6cbdc93d91ffae9ec18dcec63098e"
+      "bytes": 7149,
+      "sha256": "f17e3decfbe56e1ae0f970ba1eb9bd3a7871eb0d2985328ecb6f9a70039457f6"
     },
     {
       "path": "remote/dnr3-motion.mjs",
-      "bytes": 5162,
-      "sha256": "2173ef5c6de9f6bd49b91d6cd370f52e5dccb8f95cda4bf2ca883e483cee4121"
+      "bytes": 5141,
+      "sha256": "5f0f9d5a89a388f1cc9dae0b2ba50834e8730a98c914db367fda3b0112072850"
     },
     {
       "path": "remote/dnr3-sj6-catalog.mjs",
@@ -954,8 +964,8 @@
     },
     {
       "path": "remote/drum-options.mjs",
-      "bytes": 4770,
-      "sha256": "d54952507892a6e4c367ce1cc626b344b28c2fddf21c049059c1c2683e1fbc13"
+      "bytes": 5237,
+      "sha256": "3f76920fed8d1a156ada030e6c704f24df647fba5690b1d086758fd19fcdd442"
     },
     {
       "path": "remote/drum-voice-icons.generated.mjs",
@@ -1004,8 +1014,8 @@
     },
     {
       "path": "remote/funkybeats-view.mjs",
-      "bytes": 13285,
-      "sha256": "2ee7651e88d90531bb7ce3fc66da4ad06d219158759c4089a425b4d3948cc0bb"
+      "bytes": 14044,
+      "sha256": "be61a732da151bc65d10cd6defad44bcd4d2777dcfa347941ea06379a01b1506"
     },
     {
       "path": "remote/fw-glyphs.mjs",
@@ -1014,8 +1024,8 @@
     },
     {
       "path": "remote/glyph-live.mjs",
-      "bytes": 5050,
-      "sha256": "cfdb0e2f6bb65ade671cf1027b593a84da34fc3b3bea247dbdb8830692c5d404"
+      "bytes": 8101,
+      "sha256": "bec0dadcbc1b13a27cdc6b8fc2fe1ba8cf9b96a53bde60e8faf46129cf072b76"
     },
     {
       "path": "remote/glyph-registry.mjs",
@@ -1024,8 +1034,8 @@
     },
     {
       "path": "remote/glyph-render.mjs",
-      "bytes": 19028,
-      "sha256": "254d10fb6a669f8fe861dc3b7df7be777841ed98106ccd20637d557213cb5bdb"
+      "bytes": 42564,
+      "sha256": "46f99cfce71284ab02b5f77bb3fbefe07e5971ae6685dad42390089cb781d2ba"
     },
     {
       "path": "remote/glyphs.mjs",
@@ -1044,8 +1054,8 @@
     },
     {
       "path": "remote/identity/index.html",
-      "bytes": 1119,
-      "sha256": "af6c4c0f407473962038e05843a68cfe29f4b4f9c3f9eaa002c2dd29451ae26f"
+      "bytes": 301,
+      "sha256": "4be7140ec29a343dab633db754e94e6c06737149dcd362c88435d312992e9539"
     },
     {
       "path": "remote/identity/remote.mjs",
@@ -1054,8 +1064,8 @@
     },
     {
       "path": "remote/index.html",
-      "bytes": 9347,
-      "sha256": "1fdbf497db602ed6e0833fcd39128786900a2fadb4457f26ea9abb4b23efa1ce"
+      "bytes": 11567,
+      "sha256": "a656617feeac2680823d6fb25ded5d93e9a9d5fef845dc87dedd825727bb7ac2"
     },
     {
       "path": "remote/keybed-scroll.mjs",
@@ -1124,8 +1134,8 @@
     },
     {
       "path": "remote/parameter.mjs",
-      "bytes": 3335,
-      "sha256": "0cad6cffbc0f5ff58765eed37082303380045a9517dd9de02deb4c7d6d8b63d6"
+      "bytes": 3377,
+      "sha256": "ebc10e46057bbe367c6b28e753d0e71e8f751f145711eb0dffbe5aed410f832c"
     },
     {
       "path": "remote/playhead.mjs",
@@ -1149,8 +1159,8 @@
     },
     {
       "path": "remote/roll.mjs",
-      "bytes": 5341,
-      "sha256": "7167c3c9c3c892244026dc2660176336b3b43d1dc4af2279b71c5a70c046bc3d"
+      "bytes": 7507,
+      "sha256": "3a7fcb3aac91d1231963ade85464d9ef97df323d7853d06537a9f25f102046ca"
     },
     {
       "path": "remote/runtime-mix-map.mjs",
@@ -1159,8 +1169,8 @@
     },
     {
       "path": "remote/runtime-mix-state.mjs",
-      "bytes": 4853,
-      "sha256": "1faa83a4ab18ddb2825c251abdb6539ea3b00d887e3decc32afb99d28645e62e"
+      "bytes": 5772,
+      "sha256": "5bb727548efbab6688a1b8b3fcf51a660020a6032ad71f5d50d0f632be68e8f5"
     },
     {
       "path": "remote/runtime-sound-map.mjs",
@@ -1199,18 +1209,18 @@
     },
     {
       "path": "remote/step-lane.mjs",
-      "bytes": 5685,
-      "sha256": "161cc08b2648486bafc4582e93e90a54b1c2c72ece57d6ec30df8ecb21a0a473"
+      "bytes": 6921,
+      "sha256": "0fe3de8307b3ba913b1003872799c5201cb1db2c5e1215cf31677cc311e59d2d"
     },
     {
       "path": "remote/style.css",
-      "bytes": 52637,
-      "sha256": "3b20ac71320004810f3e6d9b250f08ab4211723f65d8ddc9ba613ce14eca7aa2"
+      "bytes": 52658,
+      "sha256": "dbef014a3a3f70b9282c243e2ce5480ce1cbac26d3750db4c6498b0b739f9eb5"
     },
     {
       "path": "remote/tempo-control.mjs",
-      "bytes": 6388,
-      "sha256": "3b64983d6ea9c8ea8285c9bfedd3b989c1c7583d5262483c6b8e5aabbf553c07"
+      "bytes": 6220,
+      "sha256": "5e1bfc4d2a53dbbd95730f99b8a67a220d28afff6082573db221a264aa9a0532"
     },
     {
       "path": "remote/timeline.mjs",
@@ -1249,8 +1259,8 @@
     },
     {
       "path": "remote/workspace.mjs",
-      "bytes": 4399,
-      "sha256": "76463f7c72f99c7db06233260eaad590eea23df7b635d1fc8ee502ea60cd12bc"
+      "bytes": 5019,
+      "sha256": "13d6ef9f7682c8032d1370cd6565883d19ff6e663c0c0d726da90cc8c3107237"
     },
     {
       "path": "replay.mjs",

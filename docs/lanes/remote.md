@@ -1,5 +1,15 @@
 # Lane: remote   (copy to docs/lanes/remote.md; update in every push)
-Owner: Classic Remote (sole lane writer; Dot Remote frozen). Branch: `lane/remote`. Previous PR: #167, merged as `dd3e2cfb7a0cde404415029e6d1bca3aefb7960a`; next Chicago/R22 slice uses the same lane. Intake head: `fd6bcf8fee2841466de3291ea46a78952c440ee7`; current consolidated base: `dd3e2cfb7a0cde404415029e6d1bca3aefb7960a`.
+Owner: Codex integration lead (sole Remote lane writer, assigned by the User on 2026-12-03). Existing draft chain: #215 (`lane/remote-ux-20261201`) and child #216 (`lane/remote-ux-usb-plan`). Historical owner and lane receipts are retained below and in Git history.
+
+## 2026-12-03 redesign baseline
+
+The User selected desktop prototype A and touch prototype B. [Versioned design baseline](../design/remote-daw-baseline-20261203/README.md). Keep the old Rule 20/R1 reference and historical review evidence until the versioned rule transition is recorded. Both prototypes were independently tested in sandboxed Chromium at six viewport sizes. This checkpoint records the design and ownership handoff. Combined UI, firmware parity, native scheduling, stock qualification, and release gates are still open. Existing PRs remain drafts.
+
+## BREAK audition recovery
+
+Restore browser audition for the five admitted starting BREAK samples on the Remote Sequence page. The local audition panel sits below the device step and generator controls. It uses the existing pinned sample contract, clears playback on route exit, and leaves the step editor available if previews fail.
+
+Independent sandboxed Chromium checks played the admitted WAVs, verified cancellation and failure isolation, and saw no outgoing frames during audition with a connected simulated device. Baseline-versus-candidate checks preserved the existing BREAK editor geometry at desktop and phone sizes. Installer and publication remain on their existing delivery paths.
 
 ## Delivered footer correction and current native scope
 - Fix #167 feedback layout regression: reserve a stable compact status row so Undo does not shrink the piano roll or hide a resize edge; keep real errors visible and keyboard reachable.
@@ -124,3 +134,36 @@ unit and source-event regressions pass. Browser acceptance is NOT_RUN: the
 required standard headless-shell executable is absent, its CDN download returns
 HTTP403, and the cloud test devices are offline. No sandbox or gate was changed.
 The Remote live overlay is held; the installer/package publication is separate.
+
+### Pass24 Remote UX candidate, 2026-12-02
+
+Continuation of draft PR #215 and the [Pass22 evidence](https://github.com/gobbajogger/DnBOX-nightly/tree/docs/remote-ux-pass22-evidence). Candidate addresses all seven visual findings: compact stage-specific connection notice, reserved portrait band (including 320px wrap), matched lane-switch spacing, responsive drum Sound groups, sparse RIMSHOT and BREAK Sound. The revised grouping is a candidate design choice, not owner visual approval. No control, parameter identity, glyph implementation, MIDI/DNR3 framing, device write, installer, or Pages change. Production browser regression coverage added for all 22 voices and sequence routing on all five parts. The reduced sandboxed Chromium fixture (representative markup and copied layout declarations, substitute font and placeholder glyph geometry) ran 49 drum/BREAK cases with no geometry failures and four header cases with no text clipping, no 844/1024 transport displacement. Production browser qualification and independent visual review remain open; the connector supplies exact files and prior screenshots, but cannot mount the full production checkout into the local browser runner and direct clone is unavailable. Corrected the prior unsubstantiated Chromium claim in the PR comment. No merge or publication.
+
+### Live mixer drag and touch follow-up
+
+Browser candidate based on draft PR #215 (`06de35e`). A connected track-level
+drag sends guarded DNR3 edits while the pointer is down. One request may be
+in flight and the newest unsent level replaces older ones. A final device
+read confirms the level and the entire gesture owns one Undo. Cancellation
+restores the original level when the device still holds a value attributable
+to the gesture. External changes win on conflict. Retired sessions discard
+queued writes. The wire format and v1 Draft schema are unchanged.
+
+The browser proof uses a delayed DNR3 test peer for pointer and touch
+coverage. Physical USB/Bluetooth latency and audible response require device
+verification. The available public emulator has no DNR3 handler.
+
+Touch layouts use two banks of 16 Patterns with 44 px pads. Track shortcuts
+use the same routing as the track strip. The Bass rolls use modeless edits
+and a tap-accessible action dialog. Drum Voice steps and tempo have larger
+touch controls. Phone landscape shares the lower lane between Bass B MIAMI
+Motion and the standard parameter lane. Legacy Remote URL aliases retain
+their redirects. This is a local draft follow-up for browser review.
+
+Verified in sandboxed Chromium: all 25 FunkyBeats cases and all 48 Remote
+control cases, Mix and draft recovery at three viewport sizes, 844×390 route
+coverage, and delayed-peer mouse and touch fader tests. Remote unit tests,
+Workspace and product tests passed. Eight Remote unit checks require
+optional native inputs. The installer continuity fixture (two failures)
+and the legacy visual gate's removed header selector also fail on the
+unmodified draft baseline.
