@@ -25,14 +25,14 @@ test('Disconnected, unadvertised, and clip-mode states cannot issue a live write
     assert.equal(await controller.cue(2,3),false);
   }
 });
-test('No optimistic selection and no double writes while confirmation is in flight',async()=>{
+test('No optimistic selection and no duplicate write for the same in-flight pattern',async()=>{
   let release, count=0;
   const {controller,shown}=setup({confirmClip:()=>{++count;return new Promise(ok=>{release=ok;});}});
   controller.activate();await settle();
   const pending=controller.cue(2,3);
   assert.equal(shown.at(-1).firmware.ppat[2],0);
   assert.equal(shown.at(-1).busy,true);
-  assert.equal(await controller.cue(2,4),true);
+  assert.equal(await controller.cue(2,3),true);
   assert.equal(count,1);
   release({...state,pcue:[127,127,3,127,127]});
   await pending;

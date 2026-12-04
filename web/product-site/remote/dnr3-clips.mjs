@@ -2,74 +2,90 @@
 import {CAP,NOTIFY_KIND} from './dnr3.mjs';
 
 const activePattern=v=>Number.isInteger(v)&&v>=0&&v<32;
+const clipMode='Turn off controller clip mode to launch patterns here. These are Draft selections.';
 function cues(state){
- const valid=(array)=>Array.isArray(array)&&array.length===5&&array.every(v=>activePattern(v)||v===127);
+ const valid=array=>Array.isArray(array)&&array.length===5&&Array.from(array).every(v=>activePattern(v)||v===127);
  if(!valid(state?.ppat)||!valid(state?.pcue))throw Error('Invalid pattern state');
- return {ppat:state.ppat,pcue:state.pcue};
+ return {ppat:[...state.ppat],pcue:[...state.pcue]};
 }
 export function createLiveClips({link,onChange}){
- let session=0,visible=false,snapshot=null,source='draft',inFlight=false,revision=0,lastMessage;
- function show(next,fields,message){
-  source=next;snapshot=fields;lastMessage=message;onChange({source,firmware:snapshot,message,busy:inFlight});
+ let session=0,visible=false,snapshot=null,source='draft',active=null,recovering=false,revision=0,readId=0,lastMessage;
+ const waiting=new Map();
+ function current(mine,transport){return visible&&mine===session&&transport===link()&&transport?.connected();}
+ function accepting(){return visible&&source==='firmware'&&!recovering&&link()?.connected();}
+ function show(next=source,fields=snapshot,message=lastMessage){
+  source=next;snapshot=fields;lastMessage=message;
+  const requests=Array(5).fill(null);
+  if(active&&!active.cancelled)requests[active.part]={pattern:active.pat,phase:'submitting'};
+  for(const [part,pat] of waiting)requests[part]={pattern:pat,phase:'waiting'};
+  onChange({source,firmware:snapshot,message,busy:!!active||recovering||waiting.size>0,requests,accepting:!!accepting()});
  }
- function current(mine,transport){return visible&&mine===session&&transport===link();}
- async function read(mine,transport){
-  if(!current(mine,transport)||!transport?.connected())return;
-  const seen=revision;
+ function retire(){++session;waiting.clear();if(active)active.cancelled=true;active=null;recovering=false;revision=0;++readId;lastMessage=undefined;}
+ async function read(mine,transport,message){
+  if(!current(mine,transport))return;
+  const seen=revision,ticket=++readId;
   try{
    const state=await transport.readClips();
-   if(!current(mine,transport))return;
+   if(!current(mine,transport)||ticket!==readId)return;
    if(!state)throw Error('Connection changed');
-   if(state.clip_mode){show('unsupported',null,'Turn off controller clip mode to launch patterns here. These are Draft selections.');return;}
-   if(seen===revision||!snapshot)show('firmware',cues(state));
+   if(state.clip_mode){waiting.clear();if(active)active.cancelled=true;show('unsupported',null,clipMode);return;}
+   if(seen===revision||!snapshot)show('firmware',cues(state),message??'');
   }catch{
-   if(current(mine,transport))show('unavailable',null,'Firmware pattern state unavailable. These are Draft selections.');
+   if(current(mine,transport)&&ticket===readId){waiting.clear();if(active)active.cancelled=true;show('unavailable',null,'Firmware pattern state unavailable. These are Draft selections.');}
   }
  }
  function activate(){
-  visible=true;const mine=++session;revision=0;inFlight=false;
-  const transport=link();
-  if(!transport?.connected()){show('draft',null);return;}
+  retire();visible=true;const mine=session,transport=link();
+  if(!transport?.connected()){show('draft',null,'');return;}
   const caps=transport.hello()?.caps??0;
-  if((caps&(CAP.CUE|CAP.WATCH))!==(CAP.CUE|CAP.WATCH)) {
-   show('unsupported',null,'This firmware does not offer live pattern launch. These are Draft selections.');return;
+  if((caps&(CAP.CUE|CAP.WATCH))!==(CAP.CUE|CAP.WATCH)){show('unsupported',null,'This firmware does not offer live pattern launch. These are Draft selections.');return;}
+  show('loading',null,'');void read(mine,transport);
+ }
+ async function drain(){
+  if(active||!accepting()||!waiting.size)return;
+  const [part,pat]=waiting.entries().next().value;waiting.delete(part);
+  const mine=session,transport=link(),seen=revision;
+  const request=active={part,pat,cancelled:false};
+  const canSend=()=>current(mine,transport)&&active===request&&!request.cancelled;
+  show('firmware',snapshot,'Confirming pattern…');
+  let message='';
+  try{
+   const state=await transport.confirmClip(part,pat,{canSend});
+   if(!current(mine,transport)||active!==request)return;
+   if(request.cancelled)throw Error('Launch retired');
+   if(state?.blocked){waiting.clear();show('unsupported',null,clipMode);return;}
+   const confirmed=cues(state);
+   if(confirmed.ppat[part]!==pat&&confirmed.pcue[part]!==pat)throw Error('Device did not select the requested pattern');
+   // An independent notification may have arrived after the command started.
+   // Never replace that newer observation with the command's unversioned reply.
+   if(seen===revision){++readId;snapshot=confirmed;}else await read(mine,transport);
+   if(!current(mine,transport)||active!==request)return;
+   if(request.cancelled)throw Error('Launch retired');
+   if(source==='firmware')message=snapshot.pcue[part]===pat?'Pattern '+(pat+1)+' queued.':snapshot.ppat[part]===pat?'Pattern '+(pat+1)+' active.':'Pattern selection changed.';
+  }catch{
+   if(current(mine,transport)&&active===request){waiting.clear();recovering=true;show(source,snapshot,'Reading pattern state…');await read(mine,transport);message=request.cancelled?'Pending launches cancelled.':'Pattern was not confirmed.';}
+  }finally{
+   if(current(mine,transport)&&active===request){active=null;recovering=false;show(source,snapshot,source==='firmware'?message:lastMessage);void drain();}
   }
-  show('loading',null);void read(mine,transport);
  }
  async function cue(part,pat){
-  if(!visible||!Number.isInteger(part)||part<0||part>4||!activePattern(pat))return false;
-  if(source!=='firmware')return false;
-  if(inFlight)return true;
-  inFlight=true;
-  const mine=session,transport=link();
-  show('firmware',snapshot,'Confirming pattern…');
-  let message;
-  try{
-   const state=await transport.confirmClip(part,pat);
-   if(!current(mine,transport))return true;
-   if(state?.blocked){show('unsupported',null,'Turn off controller clip mode to launch patterns here. These are Draft selections.');return true;}
-   const confirmed=cues(state);
-   const active=confirmed.ppat[part]===pat,queued=confirmed.pcue[part]===pat;
-   if(!active&&!queued)throw Error('Device did not select the requested pattern');
-   snapshot=confirmed;
-   message='Pattern '+(pat+1)+(queued?' queued.':' active.');
-  }catch{
-   if(current(mine,transport)){await read(mine,transport);message='Pattern was not confirmed.';}
-  }finally{
-   if(mine===session){
-    inFlight=false;
-    show(source,snapshot,source==='firmware'?message:lastMessage);
-   }
-  }
-  return true;
+  if(!Number.isInteger(part)||part<0||part>4||!activePattern(pat)||!accepting())return false;
+  if(active?.part===part&&active.pat===pat){waiting.delete(part);show();return true;}
+  waiting.set(part,pat);
+  if(active){show();return true;}
+  await drain();return true;
+ }
+ function cancelPending(){
+  waiting.clear();if(active){active.cancelled=true;recovering=true;}
+  if(visible)show();
  }
  function notify(event){
   const transport=link();
   if(!visible||!transport?.connected()||!['firmware','loading'].includes(source))return;
-  if(event.type==='resync'){void read(session,transport);return;}
+  if(event.type==='resync'){if(!recovering)void read(session,transport);return;}
   if([NOTIFY_KIND.CUE,NOTIFY_KIND.PATTERN].includes(event.kind)&&source==='firmware'){
-   try{const state=cues(event.fields);++revision;show('firmware',state);}catch{void read(session,transport);}
+   try{const state=cues(event.fields);++revision;show('firmware',state);}catch{if(!recovering)void read(session,transport);}
   }
  }
- return {activate,cue,notify,close(){visible=false;++session;inFlight=false;source='draft';snapshot=null;}};
+ return {activate,cue,notify,cancelPending,close(){visible=false;retire();source='draft';snapshot=null;}};
 }

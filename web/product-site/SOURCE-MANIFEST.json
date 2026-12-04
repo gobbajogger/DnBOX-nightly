@@ -769,8 +769,13 @@
     },
     {
       "path": "remote/app.mjs",
-      "bytes": 164558,
-      "sha256": "751c6b46a790b7a8eafdc23ed76b83b10c11d80852d941e6de0a665ff42bf811"
+      "bytes": 166134,
+      "sha256": "0369ab3a46aefd2defa11429974239eb372eb80429e4127d38fbe5a365f627c5"
+    },
+    {
+      "path": "remote/arrangement-view.mjs",
+      "bytes": 4786,
+      "sha256": "4b1a63f448fb5b921d75bb8518507a8ff45631290d484f04f5fd26103871035a"
     },
     {
       "path": "remote/assets/Barlow-OFL.txt",
@@ -829,8 +834,8 @@
     },
     {
       "path": "remote/daw.css",
-      "bytes": 103515,
-      "sha256": "6161da9636372697cd770ea6406ff0986520d38ef77cbe74b46a4bf8d3c9542f"
+      "bytes": 105705,
+      "sha256": "05ed354e066dca13b7128db92d9e9b7d7df5897d872523f86a31c9b4e395426e"
     },
     {
       "path": "remote/device/app.mjs",
@@ -899,18 +904,18 @@
     },
     {
       "path": "remote/dnr3-client.mjs",
-      "bytes": 13574,
-      "sha256": "2b78b471f5ceaddc260526bbc5855e29cb24ba2778a5e72b04add224a6635c07"
+      "bytes": 13601,
+      "sha256": "66c39e3bcfb8672c2a9b680d2b0e3102dbc0e564cc118dfd05f5146c5db87878"
     },
     {
       "path": "remote/dnr3-clips.mjs",
-      "bytes": 3444,
-      "sha256": "1b7e5ac04797e030d17e028ea9f7226a3a3025dd328386f8bda1e019862061d3"
+      "bytes": 5358,
+      "sha256": "bd00fcbc794ebc05cfeb0fc40c0719331c309d8df58244b6439969bca9081c0c"
     },
     {
       "path": "remote/dnr3-link.mjs",
-      "bytes": 16965,
-      "sha256": "4e47b51d4e147bebc7847a6e4987d173faccc404eae6d303f5a1d3674b39b9d2"
+      "bytes": 17124,
+      "sha256": "dd98401c0be2e88b71fa43fe97cda833c30b48eb9ea0d6c80e6553808744f68a"
     },
     {
       "path": "remote/dnr3-mix.mjs",
@@ -1019,8 +1024,8 @@
     },
     {
       "path": "remote/funkybeats-view.mjs",
-      "bytes": 14257,
-      "sha256": "9bfb8ab2ca4e18c6f392228665e894ea2d5f213f2d5b0c038a4aee100e9bc962"
+      "bytes": 14617,
+      "sha256": "11eeffc5f4a2bbddd7ebc3d0567e85469a9acfe3646d3378b90a16528d458366"
     },
     {
       "path": "remote/fw-glyphs.mjs",

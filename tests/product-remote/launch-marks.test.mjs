@@ -28,3 +28,13 @@ test('rendered launcher: per-part colour and current mark land on the right rows
   assert.match(cell(3,4),/--cell-part:#46cdff/);assert.match(cell(3,4),/data-current="true"/);
   assert.match(cell(4,0),/--cell-part:#d678ff/);assert.match(cell(2,0),/--cell-part:#82f05a/);
 });
+
+test('launcher keeps browser requests distinct from device playback and admits other tracks',()=>{
+ const opts={parts:PARTS,targets:Array(5).fill(null),busy:true,firmware:{ppat:[0,0,3,0,0],pcue:[127,127,127,127,6]},requests:[null,null,{pattern:3,phase:'submitting'},null,{pattern:7,phase:'waiting'}]};
+ const html=renderFunkyBeatsLauncher(opts);
+ const cell=(h,ch,p)=>h.match(new RegExp('<button[^>]*data-pattern="'+p+'" data-launch-part="'+ch+'"[^>]*>'))[0];
+ assert.match(cell(html,2,3),/data-firmware-pattern="active"/);assert.match(cell(html,2,3),/data-launch-request="submitting"/);
+ assert.match(cell(html,4,7),/data-firmware-pattern="inactive"/);assert.match(cell(html,4,7),/data-launch-request="waiting"/);assert.match(cell(html,4,7),/aria-pressed="false"/);
+ assert.match(cell(html,4,6),/data-firmware-pattern="queued"/);assert.doesNotMatch(cell(html,0,2),/aria-disabled="true"/);
+ assert.match(cell(renderFunkyBeatsLauncher({...opts,accepting:false}),0,2),/aria-disabled="true"/);
+});

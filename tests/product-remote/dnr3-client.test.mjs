@@ -179,3 +179,12 @@ test('only peers advertising guarded tempo get the exact expected tenths extensi
   await old.tempo(1251);
   assert.equal(d.decodeFrame(unguarded.sent.at(-1)).payload.length,6);
 });
+
+test('a retired clip command fails its send guard before any CUE frame is sent',async()=>{
+ const t=peer({handler:firmware({[d.OP.CUE]:q=>d.encodeReply(q.op,q.seq,d.STATUS.QUEUED,2,{part:q.fields.part,pat:q.fields.pat,ppat:[0,0,0,0,0],pcue:[127,127,127,127,7]})})});
+ const c=new Dnr3Client({transport:t,timers:fast});await c.connect({watch:0});
+ let admitted=false;await assert.rejects(c.cue(4,7,{canSend:()=>admitted}),/session changed/);
+ assert.equal(t.sent.filter(f=>f[5]===d.OP.CUE).length,0);
+ admitted=true;const reply=await c.cue(4,7,{canSend:()=>admitted});assert.equal(reply.fields.pcue[4],7);
+ assert.equal(t.sent.filter(f=>f[5]===d.OP.CUE).length,1);await c.close();
+});

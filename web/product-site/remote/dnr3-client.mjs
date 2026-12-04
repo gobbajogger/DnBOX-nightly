@@ -147,7 +147,7 @@ export class Dnr3Client {
   stepGet(part, pat, step, track) { return this.request(d.OP.STEP_GET, {part, pat, step, track}).then(r => r.fields); }
   stepSet(part, pat, step, record, expectCrc = d.KEEP) { return this.request(d.OP.STEP_SET, {epoch: this.epoch, part, pat, step, expect_crc: expectCrc, record}); }
   partSet(part, pat, field, value) { return this.request(d.OP.PART_SET, {epoch: this.epoch, part, pat, field, value}); }
-  cue(part, pat) { return this.request(d.OP.CUE, {epoch: this.epoch, part, pat: pat ?? 127}); }
+  cue(part, pat, {canSend} = {}) { return this.request(d.OP.CUE, {epoch: this.epoch, part, pat: pat ?? 127}, {canSend}); }
   transportAction(action) { return this.request(d.OP.TRANSPORT,{epoch:this.epoch,action},{priority:'urgent'}); }
   async record(command = 2) {
     if (!this.has(d.CAP.RECORD)) throw new Dnr3Unavailable('Firmware cannot read or change Record');

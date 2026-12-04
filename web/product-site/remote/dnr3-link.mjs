@@ -256,13 +256,14 @@ export function mountDnr3Link({document: doc = globalThis.document, navigator: n
         onNotify(cb){notifications.add(cb);return ()=>notifications.delete(cb);}},groups);
     },
     readClips: () => readSession(c => c.state()),
-    confirmClip: (part,pat) => readSession(async c => {
-      const before=await c.state();
-      if(c!==client)throw Error('Connection changed');
+    confirmClip: (part,pat,{canSend=()=>true}={}) => readSession(async c => {
+      const admit=()=>c===client&&canSend();
+      const before=await c.state({canSend:admit,priority:'interactive'});
+      if(!admit())throw Error('DNR3 session changed');
       if(before.clip_mode)return {blocked:true};
-      const reply=(await c.cue(part,pat)).fields;
+      const reply=(await c.cue(part,pat,{canSend:admit})).fields;
       if(reply.part!==part||reply.pat!==pat)throw Error('Wrong native pattern receipt');
-      const state=await c.state();
+      const state=await c.state({canSend:admit,priority:'interactive'});
       return state.clip_mode?{blocked:true}:state;
     }),
     synthSession(slot) { const own=client; return createSynthSession(own,slot,()=>client===own); },

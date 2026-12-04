@@ -197,3 +197,9 @@ connection overflow, portrait PAN labels, focused Motion steps, modal history,
 and focus restoration when device readback retires an edit. Exact-head test
 results are recorded on #216. Physical Elite and Pro USB/audio timing remains
 open alongside the existing lane qualification items.
+
+## 2026-12-04 isolated DAW contribution (not a competing lane)
+
+Owner requested implementation and real mockups. Based on #216 b9d8621316d3cc5d2562f1d6e65d5499826d1a56; hand back to the assigned lead. Candidate adds a bounded 16-repetition window of the existing Draft Song, preserving row editing, native indices and no device playback claim. It also repairs dropped rapid launches: one submitting request, newest unsent per track, confirmed cues distinct, retired send guards and uncertain-state reconciliation. Existing DNR3 wire encoding is unchanged. No new firmware capability is claimed.
+
+Local focused evidence: 19/19 Node checks (8 projection, 7 controller queue, 4 predecessor controller checks with intentional duplicate-click expectation updated). Original controller and old test blob identities verified; local controller tests imported an isolated fixture with the exact codec CAP/NOTIFY_KIND exports, not the full codec or native runtime. Red runs: projection 7 failures before implementation, queue 6 failures on original source, duplicate regression 1 failure before fix. New app/client/link/launcher wiring and two added integration tests are **NOT_RUN** on a full checkout; full Remote/Workspace/build/browser/native/physical and independent review remain open. No sandbox was disabled. Browser preview PNGs are local SVG design renders, not production browser evidence. Continue #216; do not mark ready, merge or publish. No hardware writes.

@@ -1267,3 +1267,24 @@ body:has(#conn-state[data-session="connected"]) .fwc[data-sound-control="draft"]
 @media (max-width: 440px) {
  #firmware-motion .motion-live-grid { grid-template-columns: repeat(4, minmax(0,1fr)); }
 }
+
+/* Song projection: same Draft rows, bounded horizontal window; existing row editor remains. */
+#other-view .song-timeline{min-width:0;margin:6px 0 10px}
+#other-view .song-timeline-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:4px 0;font-size:12px;color:var(--muted)}
+#other-view .song-timeline-toolbar strong{color:var(--fg);font-size:14px}
+#other-view .song-timeline-pages{display:flex;gap:4px;margin-left:auto}
+#other-view .song-timeline-pages button{min-height:40px;padding:0 10px}
+#other-view .song-timeline-layout{display:flex;min-width:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--bg)}
+#other-view .song-timeline-scroll{min-width:0;flex:1 1 0;overflow:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y}
+#other-view .song-timeline-scroll:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+#other-view .song-timeline-svg{display:block;width:896px;min-width:896px;height:228px;max-width:none;font-family:var(--font)}
+#other-view .song-time-bg{fill:var(--bg)}
+#other-view .song-time-grid,#other-view .song-track-divider{stroke:var(--grid-beat)}
+#other-view .song-time-grid.major{stroke:var(--grid-bar)}
+#other-view .song-time-tick{fill:var(--muted)}
+#other-view .song-timeline-heads{flex:0 0 112px;background:var(--panel);border-left:1px solid var(--line)}
+#other-view .song-track-header{height:28px;display:flex;align-items:center;padding:0 8px;font-size:10px;color:var(--muted)}
+#other-view .song-track-head{height:40px;display:flex;align-items:center;padding:0 8px;border-top:1px solid var(--line);border-left:3px solid var(--part);color:var(--part);font-weight:700}
+@media (max-width:600px),(pointer:coarse){#other-view .song-timeline-heads{order:-1;flex-basis:82px;border-left:0;border-right:1px solid var(--line)}#other-view .song-timeline-pages{margin-left:0}}
+#other-view .daw-patterns .perform-cell[data-launch-request]::after{content:"";position:absolute;inset:3px 3px auto auto;width:5px;height:5px;border:1px solid currentColor;border-radius:1px;pointer-events:none}
+#other-view .daw-patterns .perform-cell[data-launch-request=submitting]::after{background:currentColor}
