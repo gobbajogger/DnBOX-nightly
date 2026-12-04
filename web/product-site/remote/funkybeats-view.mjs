@@ -1,5 +1,6 @@
 import{renderSvg}from'./glyph-render.mjs';
 import{DRUM_VOICE_GEOMETRY}from'./drum-voice-icons.generated.mjs';
+import{pictogramPixels}from'./fw-glyphs.mjs';
 // SPDX-License-Identifier: GPL-3.0-only
 // DnBOX adapter for the actual MIT FunkyBeats DOM builder. The upstream methods,
 // not a screenshot recreation, construct the tree. Typed captured DnBOX events
@@ -24,7 +25,7 @@ export const DRUM_VOICES=Object.freeze({
 });
 function addDrumVoiceIcon(info,kit,voice,selected=false){
  const accent=voice===11;
- const [label,d]=accent?['ACCENT','M7000 5000L12000 1000L17000 5000M7000 8000L12000 4000L17000 8000']:DRUM_VOICE_GEOMETRY[kit][voice];
+ const [label,d]=accent?['ACCENT','']:DRUM_VOICE_GEOMETRY[kit][voice];
  const name=info.children.find(n=>n.className==='seq-channel-name');
  name.textContent='';
  if(selected)name.style.color='var(--bg)';
@@ -32,8 +33,8 @@ function addDrumVoiceIcon(info,kit,voice,selected=false){
  info.setAttribute('aria-label',label);info.setAttribute('title',label);
  const svg=new Element('svg'),path=new Element('path');
  for(const [key,value] of Object.entries({class:'fw-drum-voice-icon','data-voice-glyph':label,
-   viewBox:accent?'2000 -2000 20000 13000':'0 0 23000 12500',focusable:'false','aria-hidden':'true'}))svg.setAttribute(key,value);
- path.setAttribute('d',d);svg.appendChild(path);name.appendChild(svg);
+   viewBox:accent?'0 0 9 9':'0 0 23000 12500',focusable:'false','aria-hidden':'true'}))svg.setAttribute(key,value);
+ if(accent){for(const [x,y,a] of pictogramPixels('UP',1)){const rect=new Element('rect');for(const [k,v] of Object.entries({x,y,width:1,height:1,fill:'currentColor',stroke:'none',opacity:a/16}))rect.setAttribute(k,String(v));svg.appendChild(rect);}}else{path.setAttribute('d',d);svg.appendChild(path);}name.appendChild(svg);
  // Keep the firmware voice name and a direct entry to its enlarged steps.
  const word=new Element('span');word.className='voice-word';word.children=[label];name.appendChild(word);
  info.tag='button';

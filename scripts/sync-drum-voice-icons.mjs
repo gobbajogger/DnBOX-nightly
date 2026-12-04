@@ -14,13 +14,14 @@ const array=name=>{
  return match[1];
 };
 const ints=text=>[...text.matchAll(/\d+/g)].map(m=>Number(m[0]));
-const xy=ints(array('DV_XY_PACKED')),packed=ints(array('DV_POLY_PACKED'));
+const xy=ints(array('DV_XY_PACKED')),packed=ints(array('DV_POLY_PACKED')),dict=ints(array('DV_XY_DICT'));
+if(dict.length!==32)throw Error('Unexpected native coordinate dictionary');
 const rows=ints(array('DV_BODY')), labels=[...array('DV_VOICE_NAMES').matchAll(/"([A-Z ]+)"/g)].map(m=>m[1]);
 const tail=ints(array('DV_808_TAIL'));
 if(rows.length!==44||labels.length!==13||tail.length!==4)throw Error('Unexpected native drum roster');
 const draw=ui.match(/static UI_DRAW void draw_drum\(int band\)\s*\{([\s\S]+?)\n\}/)?.[1];
-if(!draw?.includes('dv_body_pictogram')||!draw.includes('.26f, env')||!draw.includes('cv_line(7, y + 5 + 3*c, 12, y + 1 + 3*c, C_WHITE)')||
- !draw.includes('cv_line(12, y + 1 + 3*c, 17, y + 5 + 3*c, C_WHITE)'))throw Error('Native selected row or Accent geometry changed');
+if(!draw?.includes('dv_body_pictogram(engine,v,-18,y-12,.23f,0,ink)')||
+ !draw.includes('ui_pictogram(11,y,UI_G_UP,1,ink)'))throw Error('Native selected row or Accent geometry changed');
 function voice(first,count){
  const parts=[];
  for(let j=first;j<first+count;j++){
@@ -32,8 +33,8 @@ function voice(first,count){
   if(n<2||n>64)throw Error('Unexpected native polyline length');
   const coord=()=>{
    const a=xy[offset++];
-   if(a===undefined||a>=128&&xy[offset]===undefined)throw Error('Truncated native coordinate');
-   return a<128?(a+8)*100:((a&127)<<8)|xy[offset++];
+   if(a===undefined||a>=128&&a<224&&xy[offset]===undefined)throw Error('Truncated native coordinate');
+   return a>=224?dict[a-224]:a<128?(a+8)*100:((a&127)<<8)|xy[offset++];
   };
   parts.push(Array.from({length:n},(_,i)=>(i?'L':'M')+coord()+' '+coord()).join(''));
  }

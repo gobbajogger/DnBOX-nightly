@@ -829,8 +829,8 @@
     },
     {
       "path": "remote/daw-ui.mjs",
-      "bytes": 13779,
-      "sha256": "5cf8181694dad8807dff1b29fcc8e9d8a4abaac901f4145a5bad04f4aaf5570c"
+      "bytes": 14130,
+      "sha256": "c9b2bbbdf3603e13a2f7df06e6ebb2d587b5bbed6486bc4b7ffaf32d16cc964f"
     },
     {
       "path": "remote/daw.css",
@@ -980,7 +980,7 @@
     {
       "path": "remote/drum-voice-icons.generated.mjs",
       "bytes": 9855,
-      "sha256": "fcd8a2a9e863601e6fbb14536a2d2cf9d1d3bce12f922c70366a94fc351d74ff"
+      "sha256": "627e909cb92973e8e5cd4c1248ca8d19f1b77a919c43b08d30fa8ba619a5730a"
     },
     {
       "path": "remote/envelope-observations.mjs",
@@ -1024,8 +1024,8 @@
     },
     {
       "path": "remote/funkybeats-view.mjs",
-      "bytes": 14617,
-      "sha256": "11eeffc5f4a2bbddd7ebc3d0567e85469a9acfe3646d3378b90a16528d458366"
+      "bytes": 14838,
+      "sha256": "ed74515406083923c35014cb7885f3c8679cad739e0489834c24cfc805787f6e"
     },
     {
       "path": "remote/fw-glyphs.mjs",
@@ -1044,8 +1044,8 @@
     },
     {
       "path": "remote/glyph-render.mjs",
-      "bytes": 42564,
-      "sha256": "46f99cfce71284ab02b5f77bb3fbefe07e5971ae6685dad42390089cb781d2ba"
+      "bytes": 42885,
+      "sha256": "35a00705428ed4c2847d642db7637228b8145bea579233faff09e501ee916ef0"
     },
     {
       "path": "remote/glyphs.mjs",

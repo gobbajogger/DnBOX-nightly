@@ -115,7 +115,7 @@ export function moveFocus(root, from, key) {
   return best;
 }
 // The shared role glyph for a firmware label: FILTER ATTACK and AMP ATTACK draw the same ATTACK
-// glyph, every TUNE the same 909 KICK pitch contour (PITCH keeps its carrier wave), and so on (one firmware glyph per role).
+// glyph where the native renderer shares a role. Contextual TUNE routing distinguishes steady pitch from the 909 KICK sweep.
 export function roleGlyph(label) {
   const l = String(label ?? '').toUpperCase().trim();
   if (/ATTACK$/.test(l)) return 'ATTACK';
@@ -146,6 +146,8 @@ export function firmwareGlyph(label, {engine = '', ref = ''} = {}) {
   const l = String(label ?? '').toUpperCase().trim(), e = String(engine).toLowerCase().replace(/\s+/g, ' ');
   const p = ref ? firmwareParam(ref, BASS.test(e) ? e : undefined) : null, table = p?.values ? tableArg(p.values, p.max) : '';
   if (/^drum(909|808)$/.test(e)) {
+    // Native dv_glyph: only the 909 KICK TUNE at R_ENG,T_909,DR_BD,0 uses its sweep.
+    if (l === 'TUNE') return e==='drum909'&&String(ref).split('@')[0]==='1:0:0:0'?'TUNE':'STEADYTUNE';
     if (l === 'TAIL') return 'DECAY';                    // dv_glyph: Decay or Tail -> DG_DECAY
     if (l === 'ACCENT') return 'ACCENT';                 // DG_ACCENT: four ticks
     if (l === 'DIST' && table) return 'STRIPPIPS:' + table; // a mode: knob-strip pips, never the DRIVE ramp
@@ -193,6 +195,8 @@ export function firmwareGlyph(label, {engine = '', ref = ''} = {}) {
     return null;
   }
   if (e === 'miami') {
+    // Native orig_strip_glyph c==7: XMOD TUNE sets a steady pitch offset.
+    if(l==='TUNE'&&/^1:2:[01]:7$/.test(String(ref).split('@')[0]))return 'STEADYTUNE';
     if (l === 'SUB') return 'SUB';
     if (l === 'STEREO') return 'STEREO';
     if (l === 'DEPTH') return 'FM';

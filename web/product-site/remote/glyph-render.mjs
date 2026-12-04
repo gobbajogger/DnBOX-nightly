@@ -43,7 +43,7 @@ export const ID_FAMILY=Object.freeze(Object.fromEntries([
 ]));
 const NAMES={
  WAVE:'WAVE',WIDTH:'WIDTH',PWM:'WIDTH',PULSE:'WIDTH',ENV:'ENV',ADSR:'ADSR',LFO:'LFO',
- FILTER:'FILTER',CUTOFF:'FILTER',RES:'FILTER',TUNE:'TUNE',PITCH:'PITCH',
+ FILTER:'FILTER',CUTOFF:'FILTER',RES:'FILTER',TUNE:'TUNE',STEADYTUNE:'STEADYTUNE',PITCH:'PITCH',
  DECAY:'DECAY',ATTACK:'ATTACK',BEATER:'BEATER',DJF:'DJF',MSTPUMP:'MSTPUMP',PIPS2:'PIPS2',PIPS3:'PIPS3',PIPS4:'PIPS4',TAPE:'TAPE',WEAR:'TAPE',TONE:'TONE',LEVEL:'LEVEL',
  GLIDE:'GLIDE',PAN:'PAN',HPF:'HPF',LOWCUT:'HPF',PEAK:'FILTER',BALANCE:'PAN',
  BITE:'DRIVE',GNAW:'DRIVE',CRUSH:'DRIVE',DRIVE:'DRIVE',DIST:'DRIVE',SNAPPY:'DECAY',PDEPTH:'PDEPTH',PDPTH:'PDEPTH',DDEPTH:'PDEPTH',
@@ -249,11 +249,16 @@ export function bd909Hz(tau,m,pm,tMs){
  const t=tMs-16;
  return base+(t>0?df*Math.exp(-t/tau):df);
 }
-// TUNE is one shared role glyph on every part and engine: the polished 909 KICK
+// TUNE is the legacy 909 KICK sweep role, distinct from steady tuning. The 909 KICK
 // pitch contour from fw-ux LOOK.md (hold, then drop; antialiased contour over a dim
 // baseline, dim tick at the hold end + time constant, white hit cursor riding it).
 // The curve is bd909Hz (drum909.c). Never a tuning fork, a slash or a sine.
 const TUNE_MS=100,TUNE_X=t=>t*40/TUNE_MS,TUNE_Y=hz=>22-Math.max(0,Math.min(1,Math.log2(hz/40)/3.32))*18;
+// #1039 dv_tune_shape: x 1..31, y 2+9*(1-q), baseline y 13 in logical slot 32x17.
+function steadyTunePath(_engine,value){
+ const x=n=>n*40/32,y=n=>n*24/17,p=2+9*(1-unit(value));
+ return {d:path([[x(1),y(p)],[x(31),y(p)]]),dim:path([[x(1),y(13)],[x(31),y(13)]])};
+}
 function tuneTau(value){return 6+unit(value)*26;}  // drum909.c: TUNE time constant 6..32 ms; 0% drops fastest (firmware frames)
 function tunePath(_engine, value){
  const u=unit(value),tau=tuneTau(value);
@@ -546,7 +551,7 @@ const DRAW={
  WAVE:wavePath, WIDTH:widthPath, ADSR:adsrPath, ENV:adsrPath,
  // These take (value,state); the engine argument is dropped. Before this fix they
  // received the engine name as the value, so they never moved with the control.
- FILTER:(e,v,s)=>filterPath(v,s), TUNE:tunePath, PITCH:(e,v)=>pitchPath(v), PDEPTH:(e,v)=>pdepthPath(v), DECAY:(e,v)=>decayPath(v), ATTACK:(e,v)=>/^(chicago|juno|superj6|synth ?one)$/i.test(String(e))?envAttackPath(e,v):attackPath(v), BEATER:(e,v)=>beaterPath(v),
+ FILTER:(e,v,s)=>filterPath(v,s), TUNE:tunePath, STEADYTUNE:steadyTunePath, PITCH:(e,v)=>pitchPath(v), PDEPTH:(e,v)=>pdepthPath(v), DECAY:(e,v)=>decayPath(v), ATTACK:(e,v)=>/^(chicago|juno|superj6|synth ?one)$/i.test(String(e))?envAttackPath(e,v):attackPath(v), BEATER:(e,v)=>beaterPath(v),
  SUB:subGlyph, STEREO:stereoGlyph, FM:fmGlyph, CRUSHWAVE:crushGlyph, RATEHOLD:rateHoldGlyph, METER:meterGlyph, ENVGATE:envGateGlyph, STAIRS:stairsGlyph, FXTYPE:fxTypeGlyph,
  POWER:powerGlyph, ARROW:arrowGlyph, CLOCK:clockGlyph, RAIL:railGlyph,BRKCOMPLEX:brkComplexGlyph,BRKANCHOR:brkAnchorGlyph,BRKFILL:brkFillGlyph, BAR:barGlyph, SCALE:scaleGlyph, DLEN:dlenGlyph, SEQSWING:seqSwingGlyph, OFF:offGlyph, SHAPE:shapeGlyph, ACCENT:accentGlyph, ENVKNEE:envKneeGlyph, JHPF:junoHpfGlyph, CHORUSMIX:chorusMixGlyph,
  LFO:(e,v,s)=>lfoPath(v,s), TAPE:(e,v,s)=>tapePath(v,s), TONE:(e,v)=>tonePath(v), LEVEL:(e,v)=>levelPath(v),
