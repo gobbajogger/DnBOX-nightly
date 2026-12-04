@@ -1,5 +1,5 @@
 {
- "firmwareSha": "adf3eee64fcbfd9971fd402fd67ec6809c58251b",
+ "firmwareSha": "198c1b072ecd2f9dfedd8789d7e5427b8b59edb5",
  "pictograms": {
   "NONE": [
    ".........",
@@ -409,6 +409,12 @@
    "#########"
   ]
  },
+ "pictogramRaster": {
+  "minScale": 1,
+  "maxScale": 3,
+  "edgeCoverage16": 4,
+  "innerCoverage16": 12
+ },
  "colours": {
   "palette": "AMBER",
   "LINE": "#28383d",
@@ -591,12 +597,13 @@
  "drumGrid": {
   "rowPitch": 11,
   "columnX": {
-   "left": 27,
-   "pitch": 13,
+   "left": 36,
+   "pitch": 12,
+   "beatGap": 3,
    "beatGapShift": 2
   },
   "cell": {
-   "w": 12,
+   "w": 11,
    "h": 9,
    "r": 3,
    "empty": "LINE",
@@ -608,7 +615,7 @@
   "fired": {
    "x": 2,
    "y": 2,
-   "w": 8,
+   "w": 7,
    "h": 5,
    "r": 2,
    "colour": "WHITE",
@@ -616,29 +623,28 @@
   },
   "accentOn": {
    "x": 2,
-   "y": 1,
-   "w": 8,
-   "h": 6,
+   "y": 2,
+   "w": 7,
+   "h": 5,
    "r": 2,
    "colour": "WHITE"
   },
   "accentOff": {
    "x": 2,
-   "y": 3,
-   "w": 8,
-   "h": 2,
-   "r": 1,
+   "y": 4,
+   "w": 7,
+   "h": 1,
    "colour": "LINE"
   },
   "beyondLength": {
-   "x": 5,
-   "y": 3,
-   "w": 2,
-   "h": 2,
+   "x": 4,
+   "y": 4,
+   "w": 3,
+   "h": 1,
    "colour": "LINE"
   },
   "lockNotch": {
-   "x": 8,
+   "x": 7,
    "y": 1,
    "w": 3,
    "h": 3,

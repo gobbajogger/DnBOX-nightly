@@ -999,8 +999,8 @@
     },
     {
       "path": "remote/firmware-glyphs.json",
-      "bytes": 9532,
-      "sha256": "6f0e5d579bcf838f79c46c4a25d8c12630d389c260503969d2549efc742e0178"
+      "bytes": 9645,
+      "sha256": "a40b52d2eb35145f7826e3ebfc39822e850f37d51b64de3e93fa2564c344c95c"
     },
     {
       "path": "remote/firmware-labels.json",
@@ -1029,8 +1029,8 @@
     },
     {
       "path": "remote/fw-glyphs.mjs",
-      "bytes": 4601,
-      "sha256": "2659bc483532c4e6b923ec2d60e6496fbee4eb186e6fcc0c740074c70537ac9c"
+      "bytes": 5611,
+      "sha256": "bf50af1b3dbe38988b5cc34f8af3a3e1c41cb619b361171a7aa7189981af3360"
     },
     {
       "path": "remote/glyph-live.mjs",

@@ -30,7 +30,12 @@ export function parseFirmwareGlyphs(fw) {
   if (names.at(-1) !== 'UI_G_COUNT') throw Error('firmware source changed: UI_G_COUNT');
   const low = nums(one(/UI_PICTOGRAM_LOW\[\]\s*=\s*\{([^}]*)\}/, pict, 'LOW')[1]), high = nums(one(/UI_PICTOGRAM_HIGH\[\]\s*=\s*\{([^}]*)\}/, pict, 'HIGH')[1]);
   has(pict, 'UI_PICTOGRAM_LOW[i] | ((unsigned)((UI_PICTOGRAM_HIGH[i>>3]>>(i&7))&1u)<<8)', 'pictogram row packing');
-  has(ui, 'if (!(bits & (1u<<(8-col)))) { col++; continue; }', 'pictogram column order');
+  has(ui, 'for (unsigned bit=256;bit;bit>>=1,cell+=scale)', 'pictogram column order');
+  for (const t of ['for (int corner=0;corner<4;corner++)', 'int right=corner&1, lower=corner>>1;', 'int edge_x=cell+right*(scale-1), edge_y=y+lower*(scale-1);', 'int dx=right?-1:1, dy=lower?-1:1;', 'if (scale==1) break;'])
+    has(ui,t,'pictogram corner coverage');
+  const raster=one(/px_blend\(px,edge_y,ink,left==1\?(\d+):(\d+)\);/,ui,'pictogram edge coverage');
+  has(ui,'scale<1 || scale>3','pictogram scale range');
+  const pictogramRaster={minScale:1,maxScale:3,edgeCoverage16:+raster[1],innerCoverage16:+raster[2]};
   const pictograms = {};
   names.slice(0, -1).forEach((name, g) => {
     pictograms[name.replace(/^UI_G_/, '')] = Array.from({length: 9}, (_, row) => {
@@ -73,23 +78,25 @@ export function parseFirmwareGlyphs(fw) {
   // Drum step grid (draw_drum).
   const dd = one(/static UI_DRAW void draw_drum\(int band\)\s*\{([\s\S]*?)\n\}\n/, ui, 'draw_drum')[1];
   const drow = +one(/#define DROW (\d+)/, ui, 'DROW')[1];
-  const colx = one(/static int32_t col_x\(int c\) \{ return GX \+ c \* (\d+) \+ \(c >> (\d+)\); \}/, ui, 'col_x');
-  const gx = +one(/#define GX (\d+)/, ui, 'GX')[1];
-  for (const t of ['uint16_t col = part_col(), on_dim = dim(col, 8);', 'cv_rect(x + 5, y + 3, 2, 2, C_LINE);', 'box(x + 2, y + 1, 8, 6, C_WHITE);',
-    'rbox(x + 2, y + 3, 8, 2, 1, C_LINE);', 'box(x, y, 12, DROW - 2, hit ? (muted ? C_DIM : sel ? col : on_dim) : (s == ph ? C_DIM : C_LINE));',
-    'box(x + 2, y + 2, 8, DROW - 6, C_WHITE);', 'cv_rect(x + 8, y + 1, 3, 3, C_BLACK);', '(uint32_t)(15000.0f / (seq.bpm >= 20.0f ? seq.bpm : 120.0f)) + 20u',
-    'surface_panel(0,y-1,24,DROW,1,col,col,dim(col,5));', 'sel ? C_BLACK : muted ? C_LINE : v < NDRUM ? C_GRAY : C_WHITE'])
-    has(dd, t, 'draw_drum');
-  has(ui, 'static int32_t rad_of(int32_t h) { return h >= 30 ? 6 : h >= 18 ? 4 : h >= 9 ? 3 : 2; }', 'rad_of');
-  has(ui, 'static uint16_t dim(uint16_t c, int t) { return blend(C_BLACK, c, t); }', 'dim');
-  const radOf = h => h >= 30 ? 6 : h >= 18 ? 4 : h >= 9 ? 3 : 2;
-  const cellH = drow - 2;
-  const drumGrid = {rowPitch: drow, columnX: {left: gx, pitch: +colx[1], beatGapShift: +colx[2]},
-    cell: {w: 12, h: cellH, r: radOf(Math.min(12, cellH)), empty: 'LINE', playhead: 'DIM', hit: 'part/8', hitSelected: 'part', hitMuted: 'DIM'},
-    fired: {x: 2, y: 2, w: 8, h: drow - 6, r: radOf(Math.min(8, drow - 6)), colour: 'WHITE', windowMs: '15000/bpm+20'},
-    accentOn: {x: 2, y: 1, w: 8, h: 6, r: radOf(6), colour: 'WHITE'}, accentOff: {x: 2, y: 3, w: 8, h: 2, r: 1, colour: 'LINE'},
-    beyondLength: {x: 5, y: 3, w: 2, h: 2, colour: 'LINE'}, lockNotch: {x: 8, y: 1, w: 3, h: 3, colour: 'BLACK'},
-    label: {selectedPanel: 'part', selectedInk: 'BLACK', ink: 'GRAY', accentInk: 'WHITE', mutedInk: 'LINE'}, dimOf16: 'blend(BLACK, colour, t/16)'};
+  const gx=+one(/#define SEQ_GRID_X (\d+)/,ui,'SEQ_GRID_X')[1];
+  const cellW=+one(/#define SEQ_CELL_W (\d+)/,ui,'SEQ_CELL_W')[1];
+  const colx=one(/static int seq_col_x\(int c\) \{ return SEQ_GRID_X \+ c \* \(SEQ_CELL_W \+ (\d+)\) \+ (\d+) \* \(c >> (\d+)\); \}/,ui,'seq_col_x');
+  for(const t of ['uint16_t col = part_col(), on_dim = dim(col, 8);',
+    'cv_rect(x + SEQ_CELL_W / 2 - 1, y + 4, 3, 1, C_LINE);',
+    'box(x + 2, y + 2, SEQ_CELL_W - 4, 5, C_WHITE);','cv_rect(x + 2, y + 4, SEQ_CELL_W - 4, 1, C_LINE);',
+    'box(x, y, SEQ_CELL_W, DROW - 2, hit ? (muted ? C_DIM : sel ? col : on_dim) : (s == ph ? C_DIM : C_LINE));',
+    'box(x + 2, y + 2, SEQ_CELL_W - 4, DROW - 6, C_WHITE);','cv_rect(x + SEQ_CELL_W - 4, y + 1, 3, 3, C_BLACK);',
+    '(uint32_t)(15000.0f / (seq.bpm >= 20.0f ? seq.bpm : 120.0f)) + 20u','surface_panel(0,y-1,32,DROW,1,col,col,dim(col,5));',
+    'sel ? C_BLACK : v < NDRUM ? C_GRAY : C_WHITE'])has(dd,t,'draw_drum');
+  has(ui,'static int32_t rad_of(int32_t h) { return h >= 30 ? 6 : h >= 18 ? 4 : h >= 9 ? 3 : 2; }','rad_of');
+  has(ui,'static uint16_t dim(uint16_t c, int t) { return blend(C_BLACK, c, t); }','dim');
+  const radOf=h=>h>=30?6:h>=18?4:h>=9?3:2,cellH=drow-2;
+  const drumGrid={rowPitch:drow,columnX:{left:gx,pitch:cellW+(+colx[1]),beatGap:+colx[2],beatGapShift:+colx[3]},
+    cell:{w:cellW,h:cellH,r:radOf(Math.min(cellW,cellH)),empty:'LINE',playhead:'DIM',hit:'part/8',hitSelected:'part',hitMuted:'DIM'},
+    fired:{x:2,y:2,w:cellW-4,h:drow-6,r:radOf(Math.min(cellW-4,drow-6)),colour:'WHITE',windowMs:'15000/bpm+20'},
+    accentOn:{x:2,y:2,w:cellW-4,h:5,r:radOf(Math.min(cellW-4,5)),colour:'WHITE'},accentOff:{x:2,y:4,w:cellW-4,h:1,colour:'LINE'},
+    beyondLength:{x:Math.trunc(cellW/2)-1,y:4,w:3,h:1,colour:'LINE'},lockNotch:{x:cellW-4,y:1,w:3,h:3,colour:'BLACK'},
+    label:{selectedPanel:'part',selectedInk:'BLACK',ink:'GRAY',accentInk:'WHITE',mutedInk:'LINE'},dimOf16:'blend(BLACK, colour, t/16)'};
 
   // Pad lights: a step is lit when on, inverted at the playhead; held keys light (k |= ui.keys).
   has(ui, 'if (seq.playing && s == ph) on = !on;', 'pad playhead inversion');
@@ -111,7 +118,7 @@ export function parseFirmwareGlyphs(fw) {
   has(ui, 'cv_rect(4,y+3,2,11,accent);', 'HOME lane bar');
   const laneBar = {w: 2, h: 11, colour: 'part', muted: 'DIM'};
 
-  return {pictograms, colours, transport, drumGrid, padLights, breakSteps, patternGlyph, laneBar};
+  return {pictograms, pictogramRaster, colours, transport, drumGrid, padLights, breakSteps, patternGlyph, laneBar};
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -120,7 +127,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const sha = execFileSync('git', ['-C', fw, 'rev-parse', 'HEAD'], {encoding: 'utf8'}).trim();
   const data = {firmwareSha: sha, ...parseFirmwareGlyphs(fw)};
   if (process.argv.includes('--check')) {
-    const now = JSON.parse(readFileSync(OUT, 'utf8')); delete now.firmwareSha; delete data.firmwareSha;
+    const now = JSON.parse(readFileSync(OUT, 'utf8'));
     if (JSON.stringify(now) !== JSON.stringify(data)) { console.error('firmware-glyphs.json differs from ' + fw + ' ' + sha); process.exit(1); }
     console.log('firmware-glyphs.json matches ' + sha); process.exit(0);
   }

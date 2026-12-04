@@ -13,12 +13,33 @@ export function colour(name) {
   if (name.startsWith('night.')) return C.night[name.slice(6)];
   return C[name] ?? name;
 }
-// The 9x9 pictogram as crisp pixels, one rect per horizontal run (like ui_pictogram).
-export function pictogramSvg(name, {label = ''} = {}) {
-  const rows = G.pictograms[name]; if (!rows) throw Error('No firmware pictogram ' + name);
-  let rects = '';
-  rows.forEach((row, y) => { for (const m of row.matchAll(/#+/g)) rects += '<rect x="' + m.index + '" y="' + y + '" width="' + m[0].length + '" height="1"/>'; });
-  return '<svg class="fw-pictogram" data-fw-glyph="' + name + '" viewBox="0 0 9 9" shape-rendering="crispEdges" fill="currentColor"' + (label ? ' role="img" aria-label="' + label + '"' : ' aria-hidden="true"') + '>' + rects + '</svg>';
+// Native ordered raster coverage. SVG uses CSS compositing, not LCD RGB565 rounding.
+export function pictogramPixels(name,scale=2) {
+  const rows=G.pictograms[name],r=G.pictogramRaster;
+  if(!rows)throw Error('No firmware pictogram '+name);
+  if(!Number.isInteger(scale)||scale<r.minScale||scale>r.maxScale)throw RangeError('Invalid native pictogram scale');
+  const out=[],set=(x,y)=>rows[y]?.[x]==='#';
+  for(let y=0;y<9;y++)for(let x=0;x<9;x++){
+    if(set(x,y)){
+      for(let dy=0;dy<scale;dy++)for(let dx=0;dx<scale;dx++)out.push([x*scale+dx,y*scale+dy,16]);
+      continue;
+    }
+    for(let corner=0;corner<4;corner++){
+      const right=corner&1,lower=corner>>1;
+      if(!set(x+(right?1:-1),y)||!set(x,y+(lower?1:-1)))continue;
+      const ex=x*scale+right*(scale-1),ey=y*scale+lower*(scale-1);
+      for(let dy=0;dy<scale;dy++)for(let dx=0;dx<scale-dy;dx++)
+        out.push([ex+(right?-dx:dx),ey+(lower?-dy:dy),dx===scale-dy-1?r.edgeCoverage16:r.innerCoverage16]);
+      if(scale===1)break;
+    }
+  }
+  return out;
+}
+export function pictogramSvg(name,{label='',scale=2}={}) {
+  const pixels=pictogramPixels(name,scale),side=9*scale;
+  const escaped=String(label).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const rects=pixels.map(([x,y,a])=>'<rect x="'+x+'" y="'+y+'" width="1" height="1"'+(a<16?' fill-opacity="'+a/16+'"':'')+'/>').join('');
+  return '<svg class="fw-pictogram" data-fw-glyph="'+name+'" data-fw-scale="'+scale+'" viewBox="0 0 '+side+' '+side+'" shape-rendering="crispEdges" fill="currentColor"'+(label?' role="img" aria-label="'+escaped+'"':' aria-hidden="true"')+'>'+rects+'</svg>';
 }
 // play_icon: the anti-aliased triangle, each pixel at its firmware coverage (of 16).
 export function playIconSvg() {

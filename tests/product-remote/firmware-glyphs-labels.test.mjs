@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync, existsSync} from 'node:fs';
-import {FIRMWARE_GLYPHS, pictogramSvg, playIconSvg, playColour, firedWindowMs, cssVars} from '../../web/product-site/remote/fw-glyphs.mjs';
+import {FIRMWARE_GLYPHS, pictogramPixels, pictogramSvg, playIconSvg, playColour, firedWindowMs, cssVars} from '../../web/product-site/remote/fw-glyphs.mjs';
 import {FIRMWARE_LABELS, firmwareName, firmwareValue, firmwarePages} from '../../web/product-site/remote/firmware-labels.mjs';
 import {drumOptions, formatOption} from '../../web/product-site/remote/drum-options.mjs';
 import {firmwareSoundControls, presetSelect} from '../../web/product-site/remote/bass-engines.mjs';
@@ -28,9 +28,10 @@ test('pictograms decode the firmware atlas (9x9, one per UI_G id)', () => {
   assert.equal(Object.keys(FIRMWARE_GLYPHS.pictograms).length, src ? src.match(/enum\s*\{([^}]*)\}/)[1].split(',').map(s => s.trim()).filter(s => s && s !== 'UI_G_COUNT').length : 37);
   assert.deepEqual(FIRMWARE_GLYPHS.pictograms.PLAY, ['..#......', '..##.....', '..###....', '..####...', '..#####..', '..####...', '..###....', '..##.....', '..#......']);
   for (const name of Object.keys(FIRMWARE_GLYPHS.pictograms)) {
-    const svg = pictogramSvg(name), ink = FIRMWARE_GLYPHS.pictograms[name].join('').split('#').length - 1;
-    const area = [...svg.matchAll(/width="(\d+)" height="1"/g)].reduce((a, m) => a + Number(m[1]), 0);
-    assert.equal(area, ink, name + ' pixels');
+    const svg=pictogramSvg(name,{scale:2}),ink=FIRMWARE_GLYPHS.pictograms[name].join('').split('#').length-1;
+    const pixels=pictogramPixels(name,2);
+    assert.equal(pixels.filter(p=>p[2]===16).length,ink*4,name+' opaque pixels');
+    assert.equal((svg.match(/<rect/g)??[]).length,pixels.length,name+' raster operations');
   }
   assert.equal((playIconSvg().match(/<rect/g) ?? []).length, FIRMWARE_GLYPHS.transport.play.coverage16.flat().filter(Boolean).length);
 });
@@ -43,7 +44,7 @@ test('glyph motion follows the firmware: play flash on the beat, hit flash windo
   assert.equal(playColour(true, 4 / 32), C.HI);          // metro_view 5
   assert.equal(firedWindowMs(125), 140); assert.equal(firedWindowMs(10), 145);
   assert.deepEqual(C.parts, ['#ff9628', '#ff4840', '#82f05a', '#46cdff', '#d678ff']);
-  const v = cssVars(); assert.equal(v['--fw-line'], C.LINE); assert.equal(v['--fw-cell-aspect'], '12 / 9');
+  const v = cssVars(); assert.equal(v['--fw-line'], C.LINE); assert.equal(v['--fw-cell-aspect'], '11 / 9');
 });
 
 test('the Remote draws the firmware glyphs, not the old drawings', () => {
