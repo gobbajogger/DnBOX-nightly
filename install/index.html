@@ -31,14 +31,14 @@
       <section class="step step-build" id="pick" aria-labelledby="build-title">
         <h2 class="step-kicker" id="build-title"><span class="no">02</span> Verify keyboard</h2>
         <p id="quick-build" role="status" aria-live="polite"></p>
-        <details id="firmware-options" class="package-details"><summary data-t="advancedbuild">Other firmware or model options</summary>
+        <section id="firmware-options" aria-labelledby="firmware-options-title"><h3 id="firmware-options-title" class="step-kicker" data-t="advancedbuild">Other firmware or model options</h3>
         <p class="small" id="noversion" hidden data-t="noversion"></p>
         <fieldset class="model-select" id="modeldetails"><legend data-t="modelheading">Keyboard model</legend><div id="models" role="radiogroup" aria-label="Keyboard model"></div></fieldset>
         <div id="versionrow"><label class="field"><span data-t="versionlabel">Firmware</span><select id="version" aria-label="Firmware version"></select></label></div>
         <p id="build-kind" class="build-kind" role="status"></p>
         <div class="build-detail" id="builddetail" hidden><details id="package-details" class="package-details"><summary>Build details</summary><p class="meta" id="pkgmeta"></p><p class="small" id="public-installs" aria-live="polite"></p><div class="build-badges" id="buildbadges"></div><p class="small" id="buildsummary"></p><p class="meta" id="buildprovenance"></p><p class="small"><a id="buildevidence" href="#" rel="noopener noreferrer" target="_blank" data-t="evidencelink">Release notes</a></p><p class="small" id="controllerstatus"></p></details></div>
         <section id="ble" hidden><p class="small" data-t="blewhy"></p><label class="field"><span data-t="ctlchoose">Controller image (.img)</span><input type="file" id="ctlfile" accept=".img"></label></section>
-        </details>
+        </section>
       </section>
       <section class="step step-breaks" id="starting-breaks" aria-labelledby="breaks-title">
         <h2 class="step-kicker" id="breaks-title">Optional: choose break loops</h2>
@@ -3616,7 +3616,7 @@ function renderBuildHistory() {
     el.append(m);
     if(availableModels(v).length){
       const btn=document.createElement("button");btn.type="button";btn.textContent=t("choosebuild");
-      btn.addEventListener("click",()=>{$("firmware-options").open=true;$("version").value=v.version;refreshModelUi();loadSelectedPackage();$("pick").scrollIntoView({block:"start"});});
+      btn.addEventListener("click",()=>{$("version").value=v.version;refreshModelUi();loadSelectedPackage();$("pick").scrollIntoView({block:"start"});});
       el.append(btn);
     }
     box.append(el);
