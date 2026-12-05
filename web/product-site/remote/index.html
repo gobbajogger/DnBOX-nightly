@@ -44,15 +44,11 @@
 <strong id="part-title" class="sr-only">Bass A</strong>
 <select id="part" class="part" aria-label="Part" tabindex="-1"><option value="drum909">909</option><option value="drum808">808</option><option value="breaks">BREAK</option><option value="chicago" selected>Bass A</option><option value="miami">Bass B</option></select>
 </div>
-<nav class="tabs" aria-label="Workspace">
-<button class="tab" type="button" data-tab="1" data-view="roll" aria-current="page">Sequence</button>
-<button class="tab" type="button" data-tab="1" data-view="sound">Sound</button>
-<button class="tab" type="button" data-tab="1" data-view="mix">Mix</button>
-<button class="tab" type="button" data-tab="1" data-view="patterns">Patterns</button>
-<button class="tab" type="button" data-tab="1" data-view="song">Song</button>
-<button class="tab" type="button" data-tab="1" data-view="locks">Motion</button>
-<button class="tab" type="button" data-tab="1" data-view="files">Projects</button>
+<nav class="tabs daw-primary-tabs" aria-label="Primary workspace">
+<button class="tab" type="button" data-tab="1" data-view="patterns">Session</button>
+<button class="tab" type="button" data-tab="1" data-view="song">Arrangement</button>
 </nav>
+<button type="button" class="btn daw-project-route" data-tab="1" data-view="files">Projects</button>
 </div>
 <span id="context-title" hidden></span>
 <div id="mode-tools" hidden>
@@ -73,6 +69,14 @@
 </header>
 <main aria-describedby="edit-scope">
 <p id="edit-scope" class="sr-only"></p>
+<section id="daw-overview" aria-label="Primary DAW workspace" hidden></section>
+<nav id="daw-detail-tabs" class="tabs daw-detail-tabs" aria-label="Detail editor">
+<span class="daw-detail-label">DETAIL</span>
+<button class="tab" type="button" data-tab="1" data-view="roll" aria-current="page">Clip / Sequence</button>
+<button class="tab" type="button" data-tab="1" data-view="sound">Sound</button>
+<button class="tab" type="button" data-tab="1" data-view="mix">Mix</button>
+<button class="tab" type="button" data-tab="1" data-view="locks">Motion</button>
+</nav>
 
 <nav id="drum-views" class="view-switch" aria-label="Drum editor" hidden></nav>
 <nav id="pattern-views" class="view-switch" aria-label="Patterns and song" hidden></nav>

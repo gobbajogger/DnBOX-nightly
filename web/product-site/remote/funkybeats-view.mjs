@@ -88,9 +88,19 @@ export function renderFunkyBeatsLauncher({parts,targets,firmware=null,busy=false
  const grid=container.children.find(n=>n.className==='perform-grid');
  const labels=grid.children.filter(n=>n.className==='perform-row-label');
  const start=bank===null?0:bank*16, end=bank===null?patternCount:start+16;
- grid.children=displayOrder.flatMap(ch=>[labels[ch],...ui.performCells[ch].slice(start,end)]);
+ // These are native pattern slots, not a fictional scene scheduler.
+ if(!Array.isArray(displayOrder)||displayOrder.length!==5||new Set(displayOrder).size!==5||displayOrder.some(ch=>!Number.isInteger(ch)||ch<0||ch>4))throw Error('Invalid Session track order');
+ if(bank!==null&&bank!==0&&bank!==1)throw Error('Invalid Session bank');
+ grid.dataset.sessionLayout='columns';
+ const rowHeader=(label,kind)=>{const n=new Element('div');n.className='session-row-heading';n.textContent=label;n.setAttribute('aria-hidden','true');if(kind!==undefined)n.dataset.patternRow=kind;return n;};
+ grid.children=[...displayOrder.map(ch=>labels[ch]),rowHeader('PAT'),...Array.from({length:end-start},(_,i)=>{
+  const p=start+i;return [...displayOrder.map(ch=>ui.performCells[ch][p]),rowHeader(String(p+1),p)];
+ }).flat()];
  for(const ch of displayOrder){
   labels[ch].dataset.launchLabel=ch;
+  labels[ch].tag='button';labels[ch].setAttribute('type','button');
+  labels[ch].dataset.workspaceTrack=ch;
+  labels[ch].setAttribute('aria-label','Open '+parts[ch]+' track editor');
   if(partColors[ch])labels[ch].children[0].style.backgroundColor=partColors[ch];
   for(let p=start;p<end;p++){
   const cell=ui.performCells[ch][p];cell.dataset.launchPart=ch;cell.textContent='P'+(p+1);cell.setAttribute('type','button');if(partColors[ch])cell.style['--cell-part']=partColors[ch];if(Number.isInteger(current?.[ch])&&current[ch]===p)cell.dataset.current='true';

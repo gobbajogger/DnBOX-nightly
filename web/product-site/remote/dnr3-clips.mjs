@@ -10,9 +10,10 @@ function cues(state){
 }
 export function createLiveClips({link,onChange}){
  let session=0,visible=false,snapshot=null,source='draft',active=null,recovering=false,revision=0,readId=0,lastMessage;
- const waiting=new Map();
- function current(mine,transport){return visible&&mine===session&&transport===link()&&transport?.connected();}
- function accepting(){return visible&&source==='firmware'&&!recovering&&link()?.connected();}
+ const waiting=new Map();let owner=null,peer=null;
+ const peerOf=t=>t?.drumClient?.()??t;
+ function current(mine,transport){return visible&&mine===session&&transport===link()&&transport===owner&&transport?.connected()&&peerOf(transport)===peer;}
+ function accepting(){return source==='firmware'&&!recovering&&current(session,link());}
  function show(next=source,fields=snapshot,message=lastMessage){
   source=next;snapshot=fields;lastMessage=message;
   const requests=Array(5).fill(null);
@@ -35,7 +36,9 @@ export function createLiveClips({link,onChange}){
   }
  }
  function activate(){
-  retire();visible=true;const mine=session,transport=link();
+  const transport=link(),nextPeer=peerOf(transport);
+  if(visible&&transport===owner&&nextPeer===peer&&transport?.connected()&&['loading','firmware'].includes(source))return;
+  retire();visible=true;owner=transport;peer=nextPeer;const mine=session;
   if(!transport?.connected()){show('draft',null,'');return;}
   const caps=transport.hello()?.caps??0;
   if((caps&(CAP.CUE|CAP.WATCH))!==(CAP.CUE|CAP.WATCH)){show('unsupported',null,'This firmware does not offer live pattern launch. These are Draft selections.');return;}
@@ -87,5 +90,5 @@ export function createLiveClips({link,onChange}){
    try{const state=cues(event.fields);++revision;show('firmware',state);}catch{if(!recovering)void read(session,transport);}
   }
  }
- return {activate,cue,notify,cancelPending,close(){visible=false;retire();source='draft';snapshot=null;}};
+ return {activate,cue,notify,cancelPending,close(){visible=false;retire();owner=peer=null;source='draft';snapshot=null;}};
 }

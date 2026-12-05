@@ -769,8 +769,8 @@
     },
     {
       "path": "remote/app.mjs",
-      "bytes": 166134,
-      "sha256": "0369ab3a46aefd2defa11429974239eb372eb80429e4127d38fbe5a365f627c5"
+      "bytes": 168181,
+      "sha256": "c8df3fdd10fab236f08ef2ec8a5d54d054f50b715e05e8e1937f52a167fb55ad"
     },
     {
       "path": "remote/arrangement-view.mjs",
@@ -828,14 +828,19 @@
       "sha256": "7aea9eb2db084653cf261fc75f3b437ec7c324299fb29cfd722cd4d1cc815977"
     },
     {
+      "path": "remote/daw-layout.mjs",
+      "bytes": 600,
+      "sha256": "d99da8e845600333cf6060594bc4ef139f0afa9210447159631ee58fd0375a6d"
+    },
+    {
       "path": "remote/daw-ui.mjs",
       "bytes": 14130,
       "sha256": "c9b2bbbdf3603e13a2f7df06e6ebb2d587b5bbed6486bc4b7ffaf32d16cc964f"
     },
     {
       "path": "remote/daw.css",
-      "bytes": 105705,
-      "sha256": "05ed354e066dca13b7128db92d9e9b7d7df5897d872523f86a31c9b4e395426e"
+      "bytes": 111029,
+      "sha256": "8ce36916a3c5ae99612108549dca7d7bcab1cda1e2a784a94a0b1c6643d9d942"
     },
     {
       "path": "remote/device/app.mjs",
@@ -909,8 +914,8 @@
     },
     {
       "path": "remote/dnr3-clips.mjs",
-      "bytes": 5358,
-      "sha256": "bd00fcbc794ebc05cfeb0fc40c0719331c309d8df58244b6439969bca9081c0c"
+      "bytes": 5666,
+      "sha256": "8cd09071ff9f93597114da3e190a52f133b610391bfd5495d81c706902a5a2c8"
     },
     {
       "path": "remote/dnr3-link.mjs",
@@ -1024,8 +1029,8 @@
     },
     {
       "path": "remote/funkybeats-view.mjs",
-      "bytes": 14838,
-      "sha256": "ed74515406083923c35014cb7885f3c8679cad739e0489834c24cfc805787f6e"
+      "bytes": 15732,
+      "sha256": "331de857346ca89ec8cb15022a81654fab9861ccd9c684384e23906d871285db"
     },
     {
       "path": "remote/fw-glyphs.mjs",
@@ -1074,8 +1079,8 @@
     },
     {
       "path": "remote/index.html",
-      "bytes": 12673,
-      "sha256": "c353daa199f32ff8de7845fa9dd1fa7472774a28560b46b747d5c2b372dbd626"
+      "bytes": 12944,
+      "sha256": "5a868d0dfd16ee479b676c32e6096a34456da48953ad9ae567be46a18dd78ff0"
     },
     {
       "path": "remote/keybed-scroll.mjs",
