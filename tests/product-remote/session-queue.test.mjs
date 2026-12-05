@@ -64,3 +64,17 @@ test('blocked firmware never sends queued commands or presents the target as app
  const f=await start();const first=f.controller.cue(0,2);await f.controller.cue(4,7);f.calls[0].resolve({blocked:true});await first;await settle();
  assert.equal(f.calls.length,1);assert.equal(f.show().source,'unsupported');assert.equal(f.show().firmware,null);assert.equal(f.show().busy,false);
 });
+
+test('presentation reactivation preserves requests on the same connection but retires a replaced client',async()=>{
+ const f=fixture();let peer={};f.transport.drumClient=()=>peer;
+ f.controller.activate();await settle();
+ const first=f.controller.cue(2,3);await f.controller.cue(4,7);
+ f.controller.activate();await settle();
+ assert.equal(f.calls[0].options.canSend(),true);
+ assert.equal(f.show().requests[4].pattern,7);
+ peer={};f.controller.activate();await settle();
+ assert.equal(f.calls[0].options.canSend(),false);
+ f.calls[0].resolve({...initial(),pcue:[127,127,3,127,127]});await first;await settle();
+ assert.equal(f.calls.length,1);
+ assert.deepEqual(f.show().firmware.pcue,[127,127,127,127,127]);
+});

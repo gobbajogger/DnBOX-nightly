@@ -839,8 +839,8 @@
     },
     {
       "path": "remote/daw.css",
-      "bytes": 111029,
-      "sha256": "8ce36916a3c5ae99612108549dca7d7bcab1cda1e2a784a94a0b1c6643d9d942"
+      "bytes": 111671,
+      "sha256": "f314bdbd4a4aefa70c26dcbda55dda406f41bce7a05f92cc8fe680734185dade"
     },
     {
       "path": "remote/device/app.mjs",
@@ -1079,8 +1079,8 @@
     },
     {
       "path": "remote/index.html",
-      "bytes": 12944,
-      "sha256": "5a868d0dfd16ee479b676c32e6096a34456da48953ad9ae567be46a18dd78ff0"
+      "bytes": 13021,
+      "sha256": "1b9b3c8ac13c8687e5046ef0014a859a6a73781a2eb2cd8699f5b0fd5c5dc3c9"
     },
     {
       "path": "remote/keybed-scroll.mjs",

@@ -1337,3 +1337,11 @@ main[data-daw-pane=detail] #roll-view{min-height:0}
  .session-caption small{font-size:10px}
  .session-row-heading{font-size:9px}
 }
+
+/* Keep Projects on the primary row, including narrow phones. Its existing
+   data-view route remains available to keyboard and browser-test navigation. */
+.strip-row .daw-primary-row{display:flex;align-items:center;gap:6px;min-width:0;margin-inline-start:auto}
+.strip-row .daw-primary-row .daw-primary-tabs{margin:0;flex:0 1 auto}
+.strip-row .daw-project-nav{display:flex;flex:0 0 auto;margin:0;width:auto}
+@media(max-width:800px){.strip-row .daw-primary-row{flex:1 0 100%;width:100%;margin:0}}
+@media(max-width:600px){.strip-row .daw-primary-row .daw-primary-tabs{flex:1 1 auto;width:auto}.strip-row .daw-project-route{align-self:center}}
