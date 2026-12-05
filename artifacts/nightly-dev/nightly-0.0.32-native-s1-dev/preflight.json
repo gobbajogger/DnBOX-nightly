@@ -1,0 +1,43 @@
+{
+  "build": "nightly-0.0.32-native-s1-dev",
+  "feature_set_sha256": "06d0663d0479aa6be6cc64977d0d44562821df8484d2267ed034be2dc3113133",
+  "hardware_tested": false,
+  "models": {
+    "elite": {
+      "elf_sha256": "beb1827e362774dd8cf25cbffe7b0ca7b0daf6f957292adba0ea8916082053a3",
+      "fit_table_sha256": "ec0b197148b9366475bc4ba80647112b937422197ee6bcc11e4b74bc862c77e6",
+      "loader_sha256": "631e290f841c0540b2ea2d26e7db785072fff2bdefb2ff4e154fab63da7fd733",
+      "native_extension": {
+        "app_tail_sha256": "aecca721f7ee240d774706a3eeb98127cd01e711436fe80099d3b0dc9996b265",
+        "layout": "central3-native-16k-v1",
+        "physical_marker": "DNBOX-NATIVE-BLE-AC791N-PHYSICAL-V1:elite",
+        "physical_marker_offset": 82056,
+        "sha256": "d5df31ea6e63574babac3bbd73d7fd1c0081458f27429afd95bf17a375bad01f"
+      },
+      "package_sha256": "88d61f893726783159d7386f49bc96eea91310aba1a7685e4239f4136409631a"
+    },
+    "pro": {
+      "elf_sha256": "275339fbf89b4c3349dc67db55ed978cf512c41f704b6cdb84602aaa44210906",
+      "fit_table_sha256": "ec0b197148b9366475bc4ba80647112b937422197ee6bcc11e4b74bc862c77e6",
+      "loader_sha256": "29fe53c73edab4af9cddd8e6eefdad66f70b6a98ca9ea1732b6265ce00c1428a",
+      "native_extension": {
+        "app_tail_sha256": "aecca721f7ee240d774706a3eeb98127cd01e711436fe80099d3b0dc9996b265",
+        "layout": "central3-native-16k-v1",
+        "physical_marker": "DNBOX-NATIVE-BLE-AC791N-PHYSICAL-V1:pro",
+        "physical_marker_offset": 82056,
+        "sha256": "4025d13c4ec892bdfd92346dc56dd6b992c60f680447be9b0f143ee3964c9d8b"
+      },
+      "package_sha256": "5cbd475dbb2773c987bb183f418843357cf6bbaf732356f75ad40079d3e5d812"
+    }
+  },
+  "source_parent_commit": "ebdcf116ffdb96ab07b218ee6a85f2ebf6fbb9e2",
+  "source_parent_tree": "55a067225db26487b3be95b297294b760b68ce0a",
+  "source_snapshot_sha256": "1f3202f496a069f939db2d4b22b3d035a64ccd394f4d809b9cbe94f3d343ef3c",
+  "status": "offline-verified-hardware-test",
+  "verification": {
+    "boot": "Exact packaged payload booted in PI32v2 emulator to UI and CPU1 idle; linked SRAM renderer bytes matched and dispatch was enabled. Physical RF and electrical flash behavior not measured.",
+    "normal_loader": "Actual loader C on modeled NOR with the exact packaged app and loader. Normal update and protected-byte preservation verified.",
+    "scope": "One SMC controller plus separate phone-MIDI role, Pro and Elite. Existing DnBOX installation path."
+  },
+  "version": "0.0.32"
+}

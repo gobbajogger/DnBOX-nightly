@@ -5,6 +5,47 @@
   "latest": "nightly-94197fc8-dev",
   "versions": [
     {
+      "version": "nightly-0.0.32-native-s1-dev",
+      "display_version": "0.0.32",
+      "label": "TEST BUILD — DEVICE NOT TESTED",
+      "status": "dev-checked",
+      "config": "native single-controller radio; full combined firmware",
+      "hardware_tested": false,
+      "test_build": true,
+      "source_commit": "ebdcf116ffdb96ab07b218ee6a85f2ebf6fbb9e2",
+      "source_tree": "55a067225db26487b3be95b297294b760b68ce0a",
+      "source_snapshot_sha256": "1f3202f496a069f939db2d4b22b3d035a64ccd394f4d809b9cbe94f3d343ef3c",
+      "title": "DnBOX 0.0.32 — combined Nightly test build",
+      "description": "For Elite and Pro. Updated Bluetooth with one SMC controller, the combined firmware UI, and verified automatic data backup. Not yet tested on physical hardware.",
+      "evidence_url": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/nightly-0.0.32-native-s1-dev/preflight.json",
+      "models": {
+        "pro": {
+          "product": "SMK-37 Pro_900",
+          "sha256": "5cbd475dbb2773c987bb183f418843357cf6bbaf732356f75ad40079d3e5d812",
+          "size": 865697,
+          "pkg": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/5cbd475dbb2773c987bb183f418843357cf6bbaf732356f75ad40079d3e5d812/DnBOX-0.0.32-SMK37-Pro.fwsc",
+          "controller_strategy": "native",
+          "native_ble": {
+            "firmware_version": "0.0.32",
+            "admission": "hardware-test",
+            "preflight_sha256": "3415575f78673759fc56a0c7d4ec3c1726bd1c20e2eb8a18dbc132d7a819d316"
+          }
+        },
+        "elite": {
+          "product": "SMK-37 Elite_900",
+          "sha256": "88d61f893726783159d7386f49bc96eea91310aba1a7685e4239f4136409631a",
+          "size": 865697,
+          "pkg": "https://gobbajogger.github.io/DnBOX-nightly/artifacts/nightly-dev/88d61f893726783159d7386f49bc96eea91310aba1a7685e4239f4136409631a/DnBOX-0.0.32-SMK37-Elite.fwsc",
+          "controller_strategy": "native",
+          "native_ble": {
+            "firmware_version": "0.0.32",
+            "admission": "hardware-test",
+            "preflight_sha256": "3415575f78673759fc56a0c7d4ec3c1726bd1c20e2eb8a18dbc132d7a819d316"
+          }
+        }
+      }
+    },
+    {
       "version": "nightly-360887d6-combined-dev",
       "display_version": "0.0.31",
       "label": "TEST BUILD — DEVICE NOT TESTED",
