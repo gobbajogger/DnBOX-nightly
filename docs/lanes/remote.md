@@ -1,5 +1,38 @@
-# Lane: remote   (copy to docs/lanes/remote.md; update in every push)
-Owner: Classic Remote (sole lane writer; Dot Remote frozen). Branch: `lane/remote`. Previous PR: #167, merged as `dd3e2cfb7a0cde404415029e6d1bca3aefb7960a`; next Chicago/R22 slice uses the same lane. Intake head: `fd6bcf8fee2841466de3291ea46a78952c440ee7`; current consolidated base: `dd3e2cfb7a0cde404415029e6d1bca3aefb7960a`.
+# Lane: remote
+
+## Current ownership and scope — 2026-12-04, refreshed 2026-12-05
+
+The owner-appointed Codex integration lead coordinates writes to existing draft [#215](https://github.com/gobbajogger/DnBOX-nightly/pull/215) and stacked [#216](https://github.com/gobbajogger/DnBOX-nightly/pull/216), as recorded in the [December 3 lane handoff](https://github.com/gobbajogger/DnBOX-nightly/blob/b9d8621316d3cc5d2562f1d6e65d5499826d1a56/docs/lanes/remote.md). Authorized independent subagents can prepare isolated patches, research and tests; no competing product branch or simultaneous active-branch writers. No automatic ready, merge or publication. Read the [current execution baseline](../design/REMOTE-DAW-EXECUTION-BASELINE.md) before work. The previous Classic/Dot assignments and old PDF-specific acceptance text below are historical. The A desktop/B touch reference is already selected, not a new design-selection task. Native firmware visual and protocol qualification, actual Session/Arrangement/Motion functionality, all-page parity and physical/mobile proof remain open. No old test or result is promoted by this documentation change.
+
+## Current checklist and evidence — 2026-12-05
+
+Active Remote source: #215 `2a4e9152ba9b21a64f3b273f0d9ed11a676ff96f` and stacked #216 `b9d8621316d3cc5d2562f1d6e65d5499826d1a56`; paired firmware #1037 `abdc01b96e9a178c34a5ab6aef8435660c5a2014` and #1039 `198c1b072ecd2f9dfedd8789d7e5427b8b59edb5`. The isolated contribution at [cd362b01](https://github.com/gobbajogger/DnBOX-nightly/commit/cd362b012d633fd4b359d5bb1aa2b12b56389547) (after 86f75fb and 8d45ab87) is review input only. See the [paired report](https://github.com/gobbajogger/DnBOX-nightly/pull/216#issuecomment-7411652378) and [latest contribution report](https://github.com/gobbajogger/DnBOX-nightly/pull/216#issuecomment-7429152131). The reported qualification firmware SHA `0a89a7ccb00facfb10825007f7aecd4c65abca11` could not be retrieved via Git API in review. Neither that reported receipt nor the isolated candidate's tests establishes current full acceptance.
+
+| Item | Current state | Evidence / remaining check |
+|---|---|---|
+| C1 | PARTIAL / NOT_RUN | Focused checks reported at the exact browser/qualification pair; full current product, native and physical checks not independently rerun. |
+| C2 | OPEN | Stacked ancestry observed: #216 targets exact #215 head. Recheck current integration and no-loss before authorized integration; firmware docs #1040 lacks latest integration ancestry. |
+| C3 | OPEN | Independent non-builder review of exact combined candidate, UI/protocol/state/storage/timing/safety and docs policy still required. |
+| C4 | NOT_RUN | Current hard-limit scan and stock resource/protocol checks need exact-head evidence. |
+| C5 | OPEN | Keep current ledger with exact SHAs, PASS evidence, failures, skips and remaining work; no inherited PASS. |
+| C6 | HOLD | All six documentation and implementation PRs remain drafts. No ready, merge or publication; owner authorization is separate from technical readiness. |
+| R1 | OPEN | A/B already selected. Actual all-page source-backed parity, applicable historical corrections and state-specific references remain open. |
+| R2 | OPEN | Existing merged FunkyBeats source/MIT and historical tests retained; verify actual current source and behavior, not inherited PASS. |
+| R3 | OPEN | Retain modeless gestures, keyboard and click/tap alternatives; exact-head regression evidence remains needed. |
+| R4 | OPEN | Thin velocity/chance/pitch/pan lane retained; exact-head regression evidence remains needed. |
+| R5 | OPEN | Actual desktop/phone/tablet portrait/landscape, hybrid switching, keyboard and touch tests remain needed. |
+| R6 | OPEN | Browser readback, session retirement, conflict, external clock and physical USB/BLE qualification open. TouchOSC is deferred under FINAL-GOAL (2026-11-23), not an acceptance gate. |
+| R7 | NOT_RUN | Current exact-head normal-sandbox structural fixture evidence not independently rerun. |
+| R8 | OPEN | Review existing isolated queue and workspace contributions; verify native launch/scene/Stop/Arrangement/capture and acknowledgements, including layout switches. |
+| R9 | OPEN | Verify source-backed Motion semantics, negotiated support, storage, timing, recording/restore and actual playback. |
+| R10 | OPEN | Full combined source parity, physical mobile/Elite/Pro qualification, roundtrip/reconnect, independent review and previews remain open. |
+
+The old PDF is a historical Remote draft, not an owner-approved pixel target. The original lane entries below are archived evidence at their own revisions; their old ownership, Codex restrictions, TouchOSC requirements, numerical scores and checklist PASS values are not current instructions. No product tests, release, merge, publication or device writes are claimed by this documentation correction.
+
+## Historical lane evidence (retained; not current ownership, layout or acceptance instruction)
+
+Historical owner entry (superseded): Owner: Classic Remote (sole lane writer; Dot Remote frozen). Branch: `lane/remote`. Previous PR: #167, merged as `dd3e2cfb7a0cde404415029e6d1bca3aefb7960a`; next Chicago/R22 slice uses the same lane. Intake head: `fd6bcf8fee2841466de3291ea46a78952c440ee7`; current consolidated base: `dd3e2cfb7a0cde404415029e6d1bca3aefb7960a`.
+
 
 ## Delivered footer correction and current native scope
 - Fix #167 feedback layout regression: reserve a stable compact status row so Undo does not shrink the piano roll or hide a resize edge; keep real errors visible and keyboard reachable.
