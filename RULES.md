@@ -1,3 +1,37 @@
+# DnBOX — live authority and historical RULES v2
+
+The November 2026 v2 body below is historical. Its actor, approval, scoring and merge/publication instructions have no independent force. The live authority pointers, hard limits and scoped Remote direction before the archive divider govern current work.
+
+Live specs:
+- [FINAL-GOAL.md](https://github.com/gobbajogger/DnBOX/blob/131d8d8ce66f68201360efe214df4abf940eedaa/FINAL-GOAL.md) — product end state and dated user decisions; firmware integration 131d8d8ce66f68201360efe214df4abf940eedaa.
+- Hard limits: no PSRAM; no force-push or history rewrite; no push or merge to main; no secrets, `.ipa` or AU files in Git; no device writes or flashing; no BTIF/USRTRIM/efuse/key_mac/bootloader changes; no Cursor cloud agents; no GitHub Actions; never print the gh token.
+- Standalone evidence files are allowed in Git when sanitized. The repository’s secret and binary limits apply. Approved 2026-11-29; see [firmware RULES header](https://github.com/gobbajogger/DnBOX/blob/131d8d8ce66f68201360efe214df4abf940eedaa/RULES.md#L5-L10).
+
+DOT-BRIEF, G-FINAL and FWUI-REVIEW are not specs. Guidelines and reference GIFs help; FINAL-GOAL.md is the target.
+
+## Current Remote-specific direction — 2026-12-05
+
+Read [Remote DAW execution baseline](docs/design/REMOTE-DAW-EXECUTION-BASELINE.md) together with the live FINAL-GOAL and current hard limits above. The selected December 3 desktop A/touch B layout and handoff supersede conflicting older Remote instructions; the November v2 body below is historical, not an alternative authority. Later explicit owner decisions govern their scope. The historical Remote PDF was disowned as a target on November 23; retain its applicable functional/semantic regressions only. TouchOSC remains deferred per FINAL-GOAL (November 23), not a Remote acceptance gate unless the owner explicitly reauthorizes it.
+
+### Ownership, parallel work and reporting
+
+The owner decides product direction, authorization, acceptance and release. The owner-appointed Codex integration lead is the sole writer of the active Remote #215/#216 chain unless explicitly reassigned by the owner; authorized contributors may investigate, prepare patches, test and build previews in isolated workspaces. No concurrent writers or competing Remote implementation. Existing firmware and other lane owners coordinate dependencies. No particular agent platform is a prerequisite; do not fabricate delegation, review, or permissions. Do not copy or infer authorization from a historical kickoff. Report completed work, partial evidence, blockers and remaining qualification honestly when requested. Continue independent authorized work when a host or agent is unavailable; escalate genuine unresolved owner conflicts without bypassing restrictions.
+
+### Qualification is separate from authorization
+
+- Technical prerequisites for Remote and its firmware dependencies: exact-head content/source/link/policy checks for docs; focused no-loss and regression checks for product changes; Elite/Pro stock builds when firmware changes; independent non-builder review of affected UI, protocol, state, storage, timing and safety. Preserve verified defects as regressions; numerical visual scores are diagnostic only. No historical 10/10 score or blanket 10-minute heavy-playback test is a Remote gate. Keep applicable current realtime/audio-stress checks, exact paired native runtime, resource limits and owner physical-device qualification. NOT_RUN is not PASS. A docs-only change does not certify implementation or need hardware tests merely because documentation changed.
+- Preserve the current stacked PR ancestry; when an authorized integration update is needed, merge the relevant upstream into the existing chain, never rebase or rewrite history. No unexplained deletions. The combined full gate and site-only gate (site tests, byte-identical listed firmware release assets, independent review) remain technical checks where applicable under current owner-approved policy; a site-only pass never certifies new native behavior. A missing status flag is not an authorization.
+- Passing checks, independent review or design approval does not authorize ready, merge, deployment, release, publication or device writes. Explicit owner holds override any historical docs-only, lane-merge or site-publication exception. No push or merge to main by agents, including documentation. DnBOX #1040 and DnBOX-nightly #217 and implementation PRs #215/#216/#1037/#1039 remain drafts until their respective holds are explicitly lifted. The December 5 correction is limited to documentation in the existing two draft branches: no merge (including branch synchronization), rebase, ready transition, publication, device writes or implementation changes.
+- Preserve protected branches, archive/backup/handoff refs and existing protection/settings/access; no unauthorized branch deletion or PR closure. No file >=50 MB outside Git LFS; no .img, .component or .vst3 in Git, and no secret or unauthorized binary. Sanitized evidence is permitted under the November 29 decision above. No flash, protected-region writes or physical device writes by agents; owner-run qualification is separate. Preserve all other explicit hard limits.
+
+Unrelated product goals are not redefined by this Remote correction. Consult current dated decisions rather than reviving old November v2 text or dated checklist/roadmap evidence.
+
+The text below is kept as history only. It is not an executable instruction or grant of permission.
+
+---
+
+## Archived November v2 and December 4 transitional wording (verbatim; superseded)
+
 # DnBOX RULES v2
 2026-11-16, with scoped Remote alignment dated 2026-12-04. Later explicit owner decisions take precedence. The firmware repo's RULES header marks November v2 historical; do not revive that superseded project-wide process here. For Remote and its firmware/visual dependencies, [Remote DAW execution baseline](docs/design/REMOTE-DAW-EXECUTION-BASELINE.md) records the current owner-selected design, December 3 integration handoff and actual draft chain. It replaces conflicting older Remote layout, actor/ownership and timing-gate instructions. Other current project policies and hard limits are unchanged by this scoped update. Only the owner changes product direction and release authorization; record changes by date.
 
